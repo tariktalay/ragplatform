@@ -197,3 +197,15 @@ Parça boyu, örtüşme ve hibrit arama gibi değerleri alışkanlıkla değil, 
 ### Açık sorular
 
 - Seçilen dil modeli araç çağırma ve akışlı cevapta nasıl davranıyor? Henüz gerçek istek atılmadı.
+
+## Uygulama
+
+### Görev 1: Test belgeleri ve soru seti
+
+Koddan önce neyi doğru sayacağımı yazdım. 13 kurgusal belge ve 60 soru var: 40'ı ayar için, 20'si yalnızca son ölçümde kullanılacak.
+
+- **Belgeleri bir betik üretiyor.** Böylece her sayfadaki doğru metin elimde oluyor; OCR hatasını ve beklenen sayfayı elle değil otomatik denetleyebiliyorum.
+- **Belgeler zor yanlara göre yazıldı:** Birbirine benzeyen iki sözleşme, aynı yönetmeliğin iki sürümü, ikinci sayfasında başlığı olmayan tablo, eğik tarama, telefon fotoğrafı, ekranda doğru görünen ama metin katmanı bozuk PDF ve içinde beyaz yazıyla gizli talimat bulunan bir not.
+- **Test ilk koşuda işe yaradı:** Bir sorunun beklenen sayfasını yanlış yazmıştım (1 yerine 2). Fark edilmeseydi doğru cevabı hata sayacaktım.
+
+Sınır: Soruları da belgeleri de ben yazdım. Gerçek kurum belgeleri daha düzensizdir, bu yüzden sonuçlar üst sınır gibi okunmalı.
