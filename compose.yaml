@@ -1,0 +1,110 @@
+name: belge-analiz
+
+x-backend: &backend
+  image: belge-analiz-app
+  build: { context: backend, target: app }
+  networks: [ic]
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+
+x-model-env: &model-env
+  LLM_MODEL: ${LLM_MODEL:?.env dosyasında LLM_MODEL boş}
+  HELPER_MODEL: ${HELPER_MODEL:-}
+  VERIFIER_MODEL: ${VERIFIER_MODEL:-}
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg18
+    environment:
+      POSTGRES_DB: belge
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?.env dosyasında POSTGRES_PASSWORD boş}
+    volumes: [veritabani:/var/lib/postgresql]
+    networks: [ic]
+    restart: unless-stopped
+    shm_size: 256mb
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d belge -h 127.0.0.1"]
+      interval: 3s
+      retries: 30
+
+  migrate:
+    <<: *backend
+    restart: "no"
+    command: python -m app.migrate
+    environment:
+      ADMIN_DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD}@postgres/belge
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?.env dosyasında APP_DB_PASSWORD boş}
+      RUNNER_DB_PASSWORD: ${RUNNER_DB_PASSWORD:?.env dosyasında RUNNER_DB_PASSWORD boş}
+      WORKER_DB_PASSWORD: ${WORKER_DB_PASSWORD:?.env dosyasında WORKER_DB_PASSWORD boş}
+    depends_on: { postgres: { condition: service_healthy } }
+
+  # Modelleri bir kez indirir. İnternete çıkan tek kurulum adımıdır.
+  model-init:
+    image: belge-analiz-worker
+    build: { context: backend, target: worker }
+    command: python -m app.download_models /models
+    user: "0"
+    volumes: ["./models:/models"]
+    networks: [dis]
+    restart: "no"
+
+  embed: &tei
+    image: ghcr.io/huggingface/text-embeddings-inference:${TEI_TAG:-cpu-1.10}
+    command: --model-id /models/embed --max-batch-tokens 2048 --tokenization-workers 2 --port 80
+    environment: { HF_HUB_OFFLINE: "1" }
+    volumes: ["./models:/models:ro"]
+    networks: [ic]
+    restart: unless-stopped
+    depends_on: { model-init: { condition: service_completed_successfully } }
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/80'"]
+      interval: 3s
+      retries: 60
+
+  rerank:
+    <<: *tei
+    command: --model-id /models/rerank --max-batch-tokens 2048 --tokenization-workers 2 --port 80
+
+  # Dışarı istek atabilen tek servis; API anahtarları yalnızca burada.
+  llm-gateway:
+    build: gateway
+    environment:
+      LLM_BASE_URL: ${LLM_BASE_URL:?.env dosyasında LLM_BASE_URL boş}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL}
+      HELPER_BASE_URL: ${HELPER_BASE_URL:-}
+      HELPER_API_KEY: ${HELPER_API_KEY:-}
+      LLM_BUDGET_USD: ${LLM_BUDGET_USD:-0}
+    volumes: [harcama:/data]
+    networks: [ic, dis]
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8080/health', timeout=2)"]
+      interval: 5s
+      retries: 12
+
+  api:
+    <<: *backend
+    command: uvicorn app.api.main:app --host 0.0.0.0 --port 8000 --no-access-log
+    environment:
+      <<: *model-env
+      DATABASE_URL: postgresql://app:${APP_DB_PASSWORD}@postgres/belge
+    volumes: ["dosyalar:/data/files", "./config:/config:ro"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/health', timeout=2)"]
+      interval: 5s
+      retries: 12
+
+networks:
+  ic: { internal: true }
+  dis: {}
+
+volumes:
+  veritabani:
+  dosyalar:
+  harcama:

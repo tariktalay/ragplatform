@@ -1,0 +1,35 @@
+# RAG değerleri. Gerekçeler: docs/design/2026-12-22-rag-tasarimi.md
+# [parsing] ve [chunking] yeni belgelere uygulanır; eskiler için: python -m app.ingest.reindex
+# Diğerleri servisler yeniden başlayınca geçerli olur.
+
+[parsing]
+ocr_engine = "rapidocr"         # ya da "tesseract"
+vision_fallback = true
+heading_hierarchy = true
+
+[chunking]
+text_max_tokens = 300
+table_max_tokens = 450
+overlap_sentences = 0
+context_prefix = true           # dosya adı ve başlık yolu
+
+[retrieval]
+query_prep = "always"           # always | history | off
+max_queries = 3
+original_query_weight = 2
+candidates_per_search = 30
+keyword_rarity = true
+rrf_k = 60
+rerank_candidates = 20
+top_k = 6
+neighbors = 1
+evidence_max_tokens = 3000
+evidence_order = "edges"        # edges | score
+answer_threshold = 0.0          # ayar sorularıyla belirlenir
+grouped_candidates = 5          # karşılaştırmada sorgu ve belge başına
+grouped_results = 2
+
+[agent]
+max_tool_calls = 8
+max_seconds = 90
+max_tokens = 60000

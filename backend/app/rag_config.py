@@ -1,0 +1,88 @@
+"""config/rag.toml: RAG değerlerinin tek kaynağı. Yanlış değer servisi açtırmaz."""
+
+import hashlib
+import json
+import tomllib
+from pathlib import Path
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
+
+RERANKER_LIMIT = 512
+QUESTION_AND_PREFIX_TOKENS = 50  # soru, dosya adı ve başlık için ayrılan pay
+
+
+class _Section(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+
+class ParsingConfig(_Section):
+    ocr_engine: Literal["rapidocr", "tesseract"]
+    vision_fallback: bool
+    heading_hierarchy: bool
+
+
+class ChunkingConfig(_Section):
+    # 462'nin üstünde sıralama modeli parçanın sonunu görmez; 512 yalnızca deney içindir.
+    text_max_tokens: Annotated[int, Field(ge=50, le=512)]
+    table_max_tokens: Annotated[int, Field(ge=50, le=512)]
+    overlap_sentences: Annotated[int, Field(ge=0, le=3)]
+    context_prefix: bool
+
+    @field_validator("table_max_tokens")
+    @classmethod
+    def _fits_reranker(cls, value: int) -> int:
+        if value + QUESTION_AND_PREFIX_TOKENS > RERANKER_LIMIT:
+            raise ValueError(f"soru ve künyeyle birlikte {RERANKER_LIMIT} token'ı aşıyor")
+        return value
+
+
+class RetrievalConfig(_Section):
+    query_prep: Literal["always", "history", "off"]
+    max_queries: Annotated[int, Field(ge=1, le=5)]
+    original_query_weight: Annotated[float, Field(gt=0, le=10)]
+    candidates_per_search: Annotated[int, Field(ge=1, le=200)]
+    keyword_rarity: bool
+    rrf_k: Annotated[int, Field(ge=1, le=1000)]
+    rerank_candidates: Annotated[int, Field(ge=1, le=100)]
+    top_k: Annotated[int, Field(ge=1, le=20)]
+    neighbors: Annotated[int, Field(ge=0, le=2)]
+    evidence_max_tokens: Annotated[int, Field(ge=300, le=20000)]
+    evidence_order: Literal["edges", "score"]
+    answer_threshold: Annotated[float, Field(ge=0, le=1)]
+    grouped_candidates: Annotated[int, Field(ge=1, le=50)]
+    grouped_results: Annotated[int, Field(ge=1, le=10)]
+
+
+class AgentConfig(_Section):
+    max_tool_calls: Annotated[int, Field(ge=1, le=50)]
+    max_seconds: Annotated[int, Field(ge=5, le=900)]
+    max_tokens: Annotated[int, Field(ge=1000, le=1_000_000)]
+
+
+class RagConfig(_Section):
+    parsing: ParsingConfig
+    chunking: ChunkingConfig
+    retrieval: RetrievalConfig
+    agent: AgentConfig
+
+    def index_profile(self) -> str:
+        """Belgenin hangi ayarla işlendiğini gösterir; değişince belge "eski ayarla işlendi" olur."""
+        return _digest(self.model_dump(include={"parsing", "chunking"}))
+
+    def run_profile(self) -> str:
+        return _digest(self.model_dump())
+
+
+def _digest(data: dict) -> str:
+    return hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()[:12]
+
+
+def load_rag_config(path: Path) -> RagConfig:
+    with open(path, "rb") as f:
+        raw = tomllib.load(f)
+    try:
+        return RagConfig.model_validate(raw)
+    except ValidationError as e:
+        lines = [f"{'.'.join(map(str, err['loc']))}: {err['msg']}" for err in e.errors()]
+        raise ValueError(f"{path} geçersiz. " + "; ".join(lines)) from None
