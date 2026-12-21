@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 590" role="img" aria-labelledby="b a" font-family="'Avenir Next','Segoe UI',system-ui,sans-serif" font-size="15" fill="#16253b">
+<title id="b">Ajan modu: nerede ve nasıl çalışır?</title>
+<desc id="a">Tarayıcı sohbet servisine bağlıdır. Ajan döngüsü ayrı soru işleyici serviste çalışır. İki servis yalnızca Postgres üzerinden haberleşir.</desc>
+<defs><marker id="ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#16253b"/></marker></defs>
+<rect width="1240" height="590" fill="#ffffff"/>
+<text x="28" y="42" font-size="21" font-weight="700">Ajan modu: nerede ve nasıl çalışır?</text>
+<rect x="28" y="180" width="130" height="90" rx="7" fill="#ffffff" stroke="#16253b" stroke-width="1.5"/>
+<text x="93.0" y="213.0" font-size="16" font-weight="700" fill="#16253b" text-anchor="middle">Tarayıcı</text>
+<text x="93.0" y="233.0" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="middle">adımları canlı</text>
+<text x="93.0" y="251.0" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="middle">gösterir</text>
+<rect x="210" y="170" width="170" height="110" rx="7" fill="#ffffff" stroke="#16253b" stroke-width="1.5"/>
+<text x="295.0" y="204.0" font-size="16" font-weight="700" fill="#16253b" text-anchor="middle">Sohbet servisi</text>
+<text x="295.0" y="224.0" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="middle">api</text>
+<text x="295.0" y="242.0" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="middle">soruyu sıraya yazar,</text>
+<text x="295.0" y="260.0" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="middle">adımları iletir</text>
+<path d="M160 225H208" fill="none" stroke="#16253b" stroke-width="2" marker-end="url(#ok)" marker-start="url(#ok)"/>
+<rect x="440" y="75" width="772" height="330" rx="10" fill="#eef2f4" stroke="#76889a" stroke-width="1.5" stroke-dasharray="0"/>
+<text x="456" y="100" font-size="14.5" font-weight="600" fill="#16253b" text-anchor="start">Soru işleyici (runner): ajan burada çalışır</text>
+<rect x="466" y="125" width="200" height="86" rx="7" fill="#fff0a6" stroke="#16253b" stroke-width="1.5"/>
+<text x="566.0" y="165.0" font-size="16" font-weight="700" fill="#16253b" text-anchor="middle">Model karar verir</text>
+<text x="566.0" y="185.0" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="middle">ara, oku ya da bitir</text>
+<rect x="466" y="275" width="200" height="96" rx="7" fill="#ffffff" stroke="#16253b" stroke-width="1.5"/>
+<text x="566.0" y="311.0" font-size="16" font-weight="700" fill="#16253b" text-anchor="middle">Araç çalışır</text>
+<text x="566.0" y="331.0" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="middle">listele, ara, birebir bul,</text>
+<text x="566.0" y="349.0" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="middle">sayfa oku</text>
+<path d="M530 213V273" fill="none" stroke="#16253b" stroke-width="2" marker-end="url(#ok)"/>
+<path d="M602 273V213" fill="none" stroke="#16253b" stroke-width="2" marker-end="url(#ok)"/>
+<text x="520" y="248" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="end">istek</text>
+<text x="612" y="248" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="start">sonuç</text>
+<rect x="740" y="125" width="200" height="86" rx="7" fill="#ffffff" stroke="#16253b" stroke-width="1.5"/>
+<text x="840.0" y="156.0" font-size="16" font-weight="700" fill="#16253b" text-anchor="middle">Kapsam denetimi</text>
+<text x="840.0" y="176.0" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="middle">“yok” denen hücreyi</text>
+<text x="840.0" y="194.0" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="middle">sunucu da arar</text>
+<rect x="988" y="125" width="200" height="86" rx="7" fill="#fff0a6" stroke="#16253b" stroke-width="1.5"/>
+<text x="1088.0" y="165.0" font-size="16" font-weight="700" fill="#16253b" text-anchor="middle">Doğrulama</text>
+<text x="1088.0" y="185.0" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="middle">alıntı, sayı, destek</text>
+<path d="M668 168H738" fill="none" stroke="#16253b" stroke-width="2" marker-end="url(#ok)"/>
+<text x="703" y="158" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="middle">bitti</text>
+<path d="M942 168H986" fill="none" stroke="#16253b" stroke-width="2" marker-end="url(#ok)"/>
+<text x="740" y="290" font-size="14.5" font-weight="400" fill="#16253b" text-anchor="start">Araçlar yalnızca okur ve kullanıcının yetkisiyle çalışır.</text>
+<text x="740" y="318" font-size="14.5" font-weight="400" fill="#16253b" text-anchor="start">Sınır: 8 araç çağrısı, 90 saniye, 60 bin token.</text>
+<text x="740" y="346" font-size="14.5" font-weight="400" fill="#16253b" text-anchor="start">Kullanıcı başına aynı anda 1 ajan.</text>
+<rect x="210" y="455" width="1002" height="56" rx="7" fill="#eef2f4" stroke="#16253b" stroke-width="1.5"/>
+<text x="711.0" y="489.0" font-size="16" font-weight="700" fill="#16253b" text-anchor="middle">Postgres: iş sırası, adımlar ve cevap</text>
+<path d="M295 282V453" fill="none" stroke="#16253b" stroke-width="2" marker-end="url(#ok)" marker-start="url(#ok)"/>
+<path d="M826 407V453" fill="none" stroke="#16253b" stroke-width="2" marker-end="url(#ok)" marker-start="url(#ok)"/>
+<text x="28" y="556" font-size="15" font-weight="700" fill="#16253b" text-anchor="start">Sayfa kapanırsa</text>
+<text x="158" y="556" font-size="14.5" font-weight="400" fill="#16253b" text-anchor="start">iş sınırları içinde sürer, dönünce cevap hazırdır. Yalnızca Durdur düğmesi işi ve model isteğini keser.</text>
+</svg>

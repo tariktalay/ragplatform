@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 500" role="img" aria-labelledby="b a" font-family="'Avenir Next','Segoe UI',system-ui,sans-serif" font-size="15" fill="#16253b">
+<title id="b">Soru yolu: sorudan doğrulanmış cevaba</title>
+<desc id="a">Soru aramaya hazırlanır, anlam ve kelime araması yapılır, sonuçlar birleştirilip yeniden sıralanır, komşu parçalar eklenir, cevap yazılır ve doğrulanır.</desc>
+<defs><marker id="ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#16253b"/></marker></defs>
+<rect width="1240" height="500" fill="#ffffff"/>
+<text x="28" y="42" font-size="21" font-weight="700">Soru yolu: sorudan doğrulanmış cevaba</text>
+<rect x="28" y="115" width="120" height="90" rx="7" fill="#ffffff" stroke="#16253b" stroke-width="1.5"/>
+<text x="88.0" y="157.0" font-size="16" font-weight="700" fill="#16253b" text-anchor="middle">Soru</text>
+<text x="88.0" y="177.0" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="middle">kullanıcıdan</text>
+<rect x="192" y="115" width="190" height="90" rx="7" fill="#fff0a6" stroke="#16253b" stroke-width="1.5"/>
+<text x="287.0" y="148.0" font-size="16" font-weight="700" fill="#16253b" text-anchor="middle">1. Sorguyu hazırla</text>
+<text x="287.0" y="168.0" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="middle">asıl soru ve</text>
+<text x="287.0" y="186.0" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="middle">en fazla 3 sorgu</text>
+<rect x="432" y="75" width="190" height="76" rx="7" fill="#ffffff" stroke="#16253b" stroke-width="1.5"/>
+<text x="527.0" y="110.0" font-size="16" font-weight="700" fill="#16253b" text-anchor="middle">2. Anlam araması</text>
+<text x="527.0" y="130.0" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="middle">vektör, 30 aday</text>
+<rect x="432" y="169" width="190" height="76" rx="7" fill="#ffffff" stroke="#16253b" stroke-width="1.5"/>
+<text x="527.0" y="204.0" font-size="16" font-weight="700" fill="#16253b" text-anchor="middle">2. Kelime araması</text>
+<text x="527.0" y="224.0" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="middle">nadir kelime önde, 30 aday</text>
+<rect x="676" y="115" width="190" height="90" rx="7" fill="#ffffff" stroke="#16253b" stroke-width="1.5"/>
+<text x="771.0" y="148.0" font-size="16" font-weight="700" fill="#16253b" text-anchor="middle">3. Birleştir</text>
+<text x="771.0" y="168.0" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="middle">iki listede üstte olan</text>
+<text x="771.0" y="186.0" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="middle">öne geçer, 20 aday</text>
+<rect x="920" y="115" width="200" height="90" rx="7" fill="#ffffff" stroke="#16253b" stroke-width="1.5"/>
+<text x="1020.0" y="148.0" font-size="16" font-weight="700" fill="#16253b" text-anchor="middle">4. Yeniden sırala</text>
+<text x="1020.0" y="168.0" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="middle">soru ve parça birlikte</text>
+<text x="1020.0" y="186.0" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="middle">okunur, en iyi 6</text>
+<path d="M150 160H190" fill="none" stroke="#16253b" stroke-width="2" marker-end="url(#ok)"/>
+<path d="M384 150L430 118" fill="none" stroke="#16253b" stroke-width="2" marker-end="url(#ok)"/>
+<path d="M384 170L430 202" fill="none" stroke="#16253b" stroke-width="2" marker-end="url(#ok)"/>
+<path d="M624 118L674 150" fill="none" stroke="#16253b" stroke-width="2" marker-end="url(#ok)"/>
+<path d="M624 202L674 170" fill="none" stroke="#16253b" stroke-width="2" marker-end="url(#ok)"/>
+<path d="M868 160H918" fill="none" stroke="#16253b" stroke-width="2" marker-end="url(#ok)"/>
+<path d="M1020 207V276H123V306" fill="none" stroke="#16253b" stroke-width="2" marker-end="url(#ok)"/>
+<rect x="712" y="262" width="208" height="28" fill="#fff"/>
+<text x="816" y="281" font-size="14" font-weight="600" fill="#16253b" text-anchor="middle">yeterince iyi sonuç varsa</text>
+<rect x="28" y="308" width="190" height="90" rx="7" fill="#ffffff" stroke="#16253b" stroke-width="1.5"/>
+<text x="123.0" y="341.0" font-size="16" font-weight="700" fill="#16253b" text-anchor="middle">5. Komşuyu ekle</text>
+<text x="123.0" y="361.0" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="middle">aynı başlıktan,</text>
+<text x="123.0" y="379.0" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="middle">toplam 3.000 token</text>
+<rect x="268" y="308" width="190" height="90" rx="7" fill="#fff0a6" stroke="#16253b" stroke-width="1.5"/>
+<text x="363.0" y="341.0" font-size="16" font-weight="700" fill="#16253b" text-anchor="middle">6. Cevabı yaz</text>
+<text x="363.0" y="361.0" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="middle">her cümle</text>
+<text x="363.0" y="379.0" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="middle">alıntısıyla</text>
+<rect x="508" y="308" width="200" height="90" rx="7" fill="#fff0a6" stroke="#16253b" stroke-width="1.5"/>
+<text x="608.0" y="341.0" font-size="16" font-weight="700" fill="#16253b" text-anchor="middle">7. Doğrula</text>
+<text x="608.0" y="361.0" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="middle">alıntı, sayı, destek</text>
+<text x="608.0" y="379.0" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="middle">geçemeyen cümle atılır</text>
+<rect x="758" y="308" width="170" height="90" rx="7" fill="#ffffff" stroke="#16253b" stroke-width="1.5"/>
+<text x="843.0" y="350.0" font-size="16" font-weight="700" fill="#16253b" text-anchor="middle">Cevap</text>
+<text x="843.0" y="370.0" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="middle">belge ve sayfayla</text>
+<path d="M220 353H266" fill="none" stroke="#16253b" stroke-width="2" marker-end="url(#ok)"/>
+<path d="M460 353H506" fill="none" stroke="#16253b" stroke-width="2" marker-end="url(#ok)"/>
+<path d="M710 353H756" fill="none" stroke="#16253b" stroke-width="2" marker-end="url(#ok)"/>
+<rect x="990" y="308" width="222" height="90" rx="7" fill="#eef2f4" stroke="#16253b" stroke-width="1.5"/>
+<text x="1101.0" y="341.0" font-size="16" font-weight="700" fill="#16253b" text-anchor="middle">“Belgede yok”</text>
+<text x="1101.0" y="361.0" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="middle">sorgu bir kez değiştirilir,</text>
+<text x="1101.0" y="379.0" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="middle">yine zayıfsa böyle biter</text>
+<path d="M1070 207V306" fill="none" stroke="#16253b" stroke-width="2" marker-end="url(#ok)"/>
+<text x="1080" y="262" font-size="14" font-weight="600" fill="#16253b" text-anchor="start">zayıfsa</text>
+<rect x="28" y="432" width="22" height="16" rx="3" fill="#fff0a6" stroke="#16253b"/>
+<text x="60" y="446" font-size="14.5" font-weight="400" fill="#16253b" text-anchor="start">Dil modeli çağrısı, token harcar. Öteki adımlar kendi servislerimizde çalışır.</text>
+<text x="28" y="478" font-size="15" font-weight="700" fill="#16253b" text-anchor="start">Nerede çalışır:</text>
+<text x="146" y="478" font-size="14.5" font-weight="400" fill="#16253b" text-anchor="start">Soru işleyicide (runner). İki mod da aynı aramayı ve aynı doğrulamayı kullanır.</text>
+</svg>

@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1380 520" role="img" aria-labelledby="b a" font-family="'Avenir Next','Segoe UI',system-ui,sans-serif" font-size="15" fill="#16253b">
+<title id="b">Uygulamanın yapısı</title>
+<desc id="a">Tarayıcı web servisine, o da api servisine bağlanır. api işleri veritabanındaki sıraya yazar. Soru işleyici ve belge işleyici işleri alır, modelleri kullanır. İnternete yalnızca çıkış servisi bağlanır.</desc>
+<defs><marker id="ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#16253b"/></marker></defs>
+<rect width="1380" height="520" fill="#ffffff"/>
+<text x="28" y="42" font-size="21" font-weight="700">Uygulamanın yapısı</text>
+<rect x="172" y="62" width="996" height="308" rx="10" fill="#eef2f4" stroke="#76889a" stroke-width="1.5" stroke-dasharray="3 5"/>
+<text x="188" y="87" font-size="14.5" font-weight="600" fill="#16253b" text-anchor="start">İç ağ: internete çıkış yok</text>
+<rect x="22" y="175" width="116" height="90" rx="7" fill="#ffffff" stroke="#16253b" stroke-width="1.5"/>
+<text x="80.0" y="217.0" font-size="16" font-weight="700" fill="#16253b" text-anchor="middle">Tarayıcı</text>
+<text x="80.0" y="237.0" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="middle">arayüz</text>
+<rect x="194" y="175" width="112" height="90" rx="7" fill="#ffffff" stroke="#16253b" stroke-width="1.5"/>
+<text x="250.0" y="217.0" font-size="16" font-weight="700" fill="#16253b" text-anchor="middle">Giriş kapısı</text>
+<text x="250.0" y="237.0" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="middle">web</text>
+<rect x="346" y="165" width="140" height="110" rx="7" fill="#ffffff" stroke="#16253b" stroke-width="1.5"/>
+<text x="416.0" y="199.0" font-size="16" font-weight="700" fill="#16253b" text-anchor="middle">Sohbet servisi</text>
+<text x="416.0" y="219.0" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="middle">api</text>
+<text x="416.0" y="237.0" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="middle">giriş, yetki,</text>
+<text x="416.0" y="255.0" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="middle">canlı adımlar</text>
+<rect x="532" y="130" width="160" height="180" rx="7" fill="#ffffff" stroke="#16253b" stroke-width="1.5"/>
+<text x="612.0" y="181.0" font-size="16" font-weight="700" fill="#16253b" text-anchor="middle">Veri ve iş sırası</text>
+<text x="612.0" y="201.0" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="middle">Postgres + disk</text>
+<text x="612.0" y="219.0" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="middle"></text>
+<text x="612.0" y="237.0" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="middle">belgeler</text>
+<text x="612.0" y="255.0" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="middle">vektörler</text>
+<text x="612.0" y="273.0" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="middle">sohbetler</text>
+<rect x="738" y="115" width="186" height="96" rx="7" fill="#ffffff" stroke="#16253b" stroke-width="1.5"/>
+<text x="831.0" y="151.0" font-size="16" font-weight="700" fill="#16253b" text-anchor="middle">Soru işleyici</text>
+<text x="831.0" y="171.0" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="middle">runner</text>
+<text x="831.0" y="189.0" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="middle">standart ve ajan modu</text>
+<rect x="738" y="240" width="186" height="96" rx="7" fill="#ffffff" stroke="#16253b" stroke-width="1.5"/>
+<text x="831.0" y="276.0" font-size="16" font-weight="700" fill="#16253b" text-anchor="middle">Belge işleyici</text>
+<text x="831.0" y="296.0" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="middle">worker</text>
+<text x="831.0" y="314.0" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="middle">okuma, OCR, parçalama</text>
+<rect x="966" y="84" width="188" height="272" rx="10" fill="#ffffff" stroke="#76889a" stroke-width="1.5" stroke-dasharray="0"/>
+<text x="982" y="109" font-size="14.5" font-weight="600" fill="#16253b" text-anchor="start">Modeller</text>
+<rect x="980" y="120" width="160" height="96" rx="7" fill="#ffffff" stroke="#16253b" stroke-width="3"/>
+<text x="1060.0" y="156.0" font-size="16" font-weight="700" fill="#16253b" text-anchor="middle">Çıkış servisi</text>
+<text x="1060.0" y="176.0" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="middle">llm-gateway</text>
+<text x="1060.0" y="194.0" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="middle">API anahtarları burada</text>
+<rect x="980" y="240" width="160" height="96" rx="7" fill="#ffffff" stroke="#16253b" stroke-width="1.5"/>
+<text x="1060.0" y="276.0" font-size="16" font-weight="700" fill="#16253b" text-anchor="middle">Arama modelleri</text>
+<text x="1060.0" y="296.0" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="middle">embed: anlam</text>
+<text x="1060.0" y="314.0" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="middle">rerank: sıralama</text>
+<rect x="1212" y="120" width="146" height="96" rx="7" fill="#fff0a6" stroke="#16253b" stroke-width="1.5"/>
+<text x="1285.0" y="156.0" font-size="16" font-weight="700" fill="#16253b" text-anchor="middle">Dil modelleri</text>
+<text x="1285.0" y="176.0" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="middle">ana ve yardımcı</text>
+<text x="1285.0" y="194.0" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="middle">Wiro ya da vLLM</text>
+<path d="M140 220H192" fill="none" stroke="#16253b" stroke-width="2" marker-end="url(#ok)" marker-start="url(#ok)"/>
+<path d="M308 220H344" fill="none" stroke="#16253b" stroke-width="2" marker-end="url(#ok)" marker-start="url(#ok)"/>
+<path d="M488 220H530" fill="none" stroke="#16253b" stroke-width="2" marker-end="url(#ok)" marker-start="url(#ok)"/>
+<path d="M694 163H736" fill="none" stroke="#16253b" stroke-width="2" marker-end="url(#ok)" marker-start="url(#ok)"/>
+<path d="M694 288H736" fill="none" stroke="#16253b" stroke-width="2" marker-end="url(#ok)" marker-start="url(#ok)"/>
+<path d="M926 163H964" fill="none" stroke="#16253b" stroke-width="2" marker-end="url(#ok)" marker-start="url(#ok)"/>
+<path d="M926 288H964" fill="none" stroke="#16253b" stroke-width="2" marker-end="url(#ok)" marker-start="url(#ok)"/>
+<path d="M1142 168H1210" fill="none" stroke="#16253b" stroke-width="2" marker-end="url(#ok)" marker-start="url(#ok)"/>
+<text x="28" y="414" font-size="15" font-weight="700" fill="#16253b" text-anchor="start">Soru sorulunca</text>
+<text x="170" y="414" font-size="14.5" font-weight="400" fill="#16253b" text-anchor="start">Sohbet servisi soruyu sıraya yazar. Soru işleyici alır, arar, cevabı doğrular. Adımlar ekrana canlı gelir.</text>
+<text x="28" y="444" font-size="15" font-weight="700" fill="#16253b" text-anchor="start">Belge yüklenince</text>
+<text x="170" y="444" font-size="14.5" font-weight="400" fill="#16253b" text-anchor="start">Dosya diske, iş sıraya yazılır. Belge işleyici okur, parçalar ve aranabilir hâle getirir.</text>
+<text x="28" y="474" font-size="15" font-weight="700" fill="#16253b" text-anchor="start">Yük artınca</text>
+<text x="170" y="474" font-size="14.5" font-weight="400" fill="#16253b" text-anchor="start">Soru işleyici ve belge işleyici ayrı ayrı çoğaltılır. Sohbet servisi ağır iş yapmaz.</text>
+</svg>

@@ -1,0 +1,19 @@
+# Gizli bilgiler
+.env
+
+# Firmanın gönderdiği belge depoya girmez
+Case_Study_*.docx
+
+# Çalışma verisi ve modeller
+data/
+models/
+
+# Araçların ürettiği dosyalar
+node_modules/
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+dist/
+.DS_Store
+.superpowers/
