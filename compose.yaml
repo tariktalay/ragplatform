@@ -100,6 +100,38 @@ services:
       interval: 5s
       retries: 12
 
+  # Yüklenen dosyayı açan tek servis. Dosya onu düşürürse diğerleri etkilenmez.
+  worker:
+    <<: *backend
+    image: belge-analiz-worker
+    build: { context: backend, target: worker }
+    command: python -m app.ingest.worker
+    mem_limit: 4g
+    environment:
+      <<: *model-env
+      HF_HUB_OFFLINE: "1"
+      PARSER_THREADS: ${PARSER_THREADS:-4}
+      DATABASE_URL: postgresql://worker:${WORKER_DB_PASSWORD}@postgres/belge
+    volumes: ["dosyalar:/data/files", "./config:/config:ro", "./models:/models:ro"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      model-init: { condition: service_completed_successfully }
+      embed: { condition: service_healthy }
+
+  # Ölçüm aracı: docker compose run --rm evaluation python -m evaluation.run --split tuning
+  evaluation:
+    <<: *backend
+    profiles: [tools]
+    restart: "no"
+    working_dir: /repo
+    environment:
+      <<: *model-env
+      PYTHONPATH: /repo:/repo/backend
+      DATABASE_URL: postgresql://runner:${RUNNER_DB_PASSWORD}@postgres/belge
+      ADMIN_DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD}@postgres/belge
+      WORKER_DATABASE_URL: postgresql://worker:${WORKER_DB_PASSWORD}@postgres/belge
+    volumes: ["dosyalar:/data/files", "./config:/config:ro", "./models/embed:/models/embed:ro", "./evaluation:/repo/evaluation", "./backend:/repo/backend:ro"]
+
 networks:
   ic: { internal: true }
   dis: {}

@@ -34,6 +34,7 @@ class Settings(BaseSettings):
     rerank_model: str = "BAAI/bge-reranker-v2-m3"
     rerank_format: Literal["tei", "v1"] = "tei"
 
+    parser_threads: int = 4
     max_standard_runs: int = 8
     max_agent_runs: int = 4
 

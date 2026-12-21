@@ -4,7 +4,9 @@
 
 [parsing]
 ocr_engine = "rapidocr"         # ya da "tesseract"
-vision_fallback = true
+vision_fallback = true          # güvenilmeyen sayfayı görsel dil modeline okut
+min_ocr_confidence = 0.95       # okunan metnin güveni
+min_ocr_coverage = 0.30         # sayfadaki yazı izlerinin okunan kısmı
 heading_hierarchy = true
 
 [chunking]

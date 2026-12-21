@@ -105,8 +105,10 @@ Bütün değerler tek dosyadadır: `config/rag.toml`. Adresler ve anahtarlar `.e
 
 ```toml
 [parsing]
-ocr_engine = "tesseract"        # ya da "rapidocr"; ön denemedeki ölçümle seçilir
+ocr_engine = "rapidocr"         # ya da "tesseract"; ön denemede ölçülerek seçildi
 vision_fallback = true
+min_ocr_confidence = 0.95       # okunan metnin güveni
+min_ocr_coverage = 0.30         # sayfadaki yazı izlerinin okunan kısmı
 heading_hierarchy = true
 
 [chunking]
@@ -128,6 +130,8 @@ neighbors = 1
 evidence_max_tokens = 3000
 evidence_order = "edges"        # edges | score
 answer_threshold = 0.0          # ayar sorularıyla belirlenir
+grouped_candidates = 5          # karşılaştırmada sorgu ve belge başına
+grouped_results = 2
 
 [agent]
 max_tool_calls = 8

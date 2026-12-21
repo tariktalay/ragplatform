@@ -196,7 +196,7 @@ Parça boyu, örtüşme ve hibrit arama gibi değerleri alışkanlıkla değil, 
 
 ### Açık sorular
 
-- Seçilen dil modeli araç çağırma ve akışlı cevapta nasıl davranıyor? Henüz gerçek istek atılmadı.
+- Seçilen dil modeli araç çağırmada nasıl davranıyor? (Yanıtı: Görev 2)
 
 ## Uygulama
 
@@ -209,3 +209,39 @@ Koddan önce neyi doğru sayacağımı yazdım. 13 kurgusal belge ve 60 soru var
 - **Test ilk koşuda işe yaradı:** Bir sorunun beklenen sayfasını yanlış yazmıştım (1 yerine 2). Fark edilmeseydi doğru cevabı hata sayacaktım.
 
 Sınır: Soruları da belgeleri de ben yazdım. Gerçek kurum belgeleri daha düzensizdir, bu yüzden sonuçlar üst sınır gibi okunmalı.
+
+### Görev 2: Ön deneme
+
+Asıl koda geçmeden üç riski atılacak küçük betiklerle sınadım. Bu betikler depoda yok, sonuçları burada.
+
+**OCR motoru.** İki motoru aynı taranmış sayfalarda karşılaştırdım:
+
+| | Harf hatası | Doğru sayı | Doğru yüzde | Sayfa süresi (2 çekirdek) |
+|---|---|---|---|---|
+| RapidOCR (PP-OCRv6) | %0,96 | 214/214 | 42/42 | 10-13 sn |
+| Tesseract | %1,54 | 95/214 | 7/42 | 2,4-2,9 sn |
+
+Planım "fark 1 puandan azsa hızlı olanı seç" diyordu ve bu kural Tesseract'ı seçerdi. Ama Tesseract `%60` değerini `660` okuyordu. Harf hatası ortalaması bunu gizliyor, kullanıcı ise yanlış sayıyı doğru sanardı. Kuralımı bozup RapidOCR'ı seçtim. **Ders:** belge sistemlerinde sayı doğruluğunu ayrı ölçmek gerekiyor.
+
+**Arama ve sıralama modeli.** Asıl ağırlıklar CPU'da 20 parçayı 21 saniyede sıraladı ve 4,4 GB bellek istedi. int8 sürümü aynı işi 3,2 saniyede yaptı, puanlar neredeyse aynı kaldı. Bellek yine de 3,1 GB'dı. Nedeni model değil, metni token'a ayıran 9 alt süreçti; 2'ye indirince 1,5 GB'a düştü.
+
+**Dil modeli.** Şemalı cevap 5/5 geçerli, alıntılar 5/5 birebir. Cevabı olmayan soruda model uydurmadı. 10 istek toplam 0,001 dolar tuttu.
+
+### Görev 3-5: İskelet, yetki ve model bağlantıları
+
+- **Yetki veritabanında.** Uygulama kodu bir filtreyi unutsa bile Postgres başkasının satırını döndürmüyor. Testlerin gerçekten koruduğunu görmek için üç kuralı bilerek bozdum; üçünde de doğru test düştü.
+- **Dışarı çıkan tek kapı.** İç ağdaki servislerden internete çıkmayı denedim, hiçbiri çıkamadı. API anahtarı yalnızca çıkış servisinde. Harcama sınırı da orada: sınır dolunca istekler durur.
+- **Alıntı denetimi.** İlk planım yalnızca sayıları karşılaştırıyordu. Test yazarken "kabul edilir" ile "kabul edilmez" cümlelerinin %90'dan fazla benzediğini gördüm. Olumsuzluk da artık denetleniyor.
+
+### Görev 6: Belge işleme
+
+Docling başlık yolunu ve tabloları büyük ölçüde doğru çıkardı. Gerçek belgelerle deneyince dört sorun gördüm:
+
+1. **Birleşen sütun başlıkları.** Dar sütunlarda iki başlık tek hücre okunuyordu: `2025 gerçekleşen2026 bütçe`. Böyle kalsa model hangi tutarın hangi yıla ait olduğunu bilemezdi. Harflerin PDF'teki konumuna bakıp başlığı sütunlara ayırıyorum.
+2. **Sayfa atlayan tablo.** İkinci sayfadaki ilk veri satırı başlık sanılıyordu. Artık önceki sayfanın başlığı sürdürülüyor.
+3. **Yanlış kodlanmış metin.** `alanýna taþýnýr` gibi metinler ayırt ediliyor ve sayfa OCR ile okunuyor.
+4. **OCR güveni yanıltıcı.** Taramaları kademeli bozup ölçtüm. Bir sayfada OCR'ın güveni 0,995 iken metnin %96'sı eksikti: motor yalnızca okuduğu kısma puan veriyor. Yanına ikinci bir ölçü ekledim: sayfadaki yazı izlerinin ne kadarı okundu? İkisinden biri düşükse sayfa görsel modele gidiyor.
+
+**Plandan sapma:** Her belgeye ayrı süreç açacaktım. Modellerin yüklenmesi 5-10 saniye sürdüğü için süreç belgeler arasında açık kalıyor ve 20 belgede bir yenileniyor. Bir belge süreci çökertirse yalnızca o süreç düşüyor.
+
+**Sonuç:** 13 belge (61 sayfa) 89 saniyede işlendi. Kaynaktaki 662 sayının hiçbiri kaybolmadı.

@@ -19,6 +19,8 @@ class _Section(BaseModel):
 class ParsingConfig(_Section):
     ocr_engine: Literal["rapidocr", "tesseract"]
     vision_fallback: bool
+    min_ocr_confidence: Annotated[float, Field(ge=0, le=1)]
+    min_ocr_coverage: Annotated[float, Field(ge=0, le=1)]
     heading_hierarchy: bool
 
 
