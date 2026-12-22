@@ -1,7 +1,8 @@
 import pytest
 
-from app.ingest.chunker import chunk, split_sentences
+from app.ingest.chunker import chunk
 from app.ingest.parser import Block, ParsedDocument, Span
+from app.text.sentences import split_sentences
 
 SENTENCE = "Bu madde kapsamında yapılan işler, {} numaralı kayda göre denetlenir ve sonucu yazılı olarak bildirilir."
 

@@ -9,10 +9,7 @@ from typing import Literal
 
 from app.ingest.parser import Block, ParsedDocument, Span
 from app.rag_config import ChunkingConfig
-
-_ABBREVIATIONS = r"(?:A\.Ş|Ltd|Şti|San|Tic|Dr|Prof|Doç|Av|Sn|Bkz|bkz|vb|vs|vd|No|Nr|Md|md|Mad|Fig|Inc|Co|Mr|Mrs|Ms|e\.g|i\.e|[A-ZÇĞİÖŞÜ])\."
-_SENTENCE_END = re.compile(r"(?<=[.!?…])\s+(?=[A-ZÇĞİÖŞÜ0-9\"“(])|\n+")
-_LIST_NUMBER = re.compile(r"\(?\d+(?:\.\d+)*[.)]")
+from app.text.sentences import sentence_ranges
 
 
 @dataclass
@@ -36,25 +33,6 @@ class _Piece:
     tokens: int
 
 
-def split_sentences(text: str) -> list[str]:
-    return [text[a:b] for a, b in _sentence_ranges(text)]
-
-
-def _sentence_ranges(text: str) -> list[tuple[int, int]]:
-    ranges, start = [], 0
-    for m in _SENTENCE_END.finditer(text):
-        before = text[start:m.start()]
-        if "\n" not in m.group() and (_LIST_NUMBER.fullmatch(before.strip())
-                                      or re.search(rf"(?:^|[\s(\"]){_ABBREVIATIONS}$", before)):
-            continue
-        if before.strip():
-            ranges.append((start, m.start()))
-        start = m.end()
-    if text[start:].strip():
-        ranges.append((start, start + len(text[start:].rstrip())))
-    return ranges
-
-
 def _cut(spans: list[Span], start: int, end: int) -> list[Span]:
     return [Span(max(s.start, start) - start, min(s.end, end) - start, s.page, s.box)
             for s in spans if s.start < end and s.end > start]
@@ -62,7 +40,7 @@ def _cut(spans: list[Span], start: int, end: int) -> list[Span]:
 
 def _pieces(block: Block, limit: int, count: Callable[[str], int]) -> list[_Piece]:
     pieces = []
-    ranges = _sentence_ranges(block.text) if block.kind == "text" else \
+    ranges = sentence_ranges(block.text) if block.kind == "text" else \
         [(m.start(), m.end()) for m in re.finditer(r"[^\n]+", block.text)]
     for i, (a, b) in enumerate(ranges):
         separator = "\n" if i == 0 or block.kind == "table" else " "
@@ -136,10 +114,10 @@ def chunk(doc: ParsedDocument, cfg: ChunkingConfig, name: str, count: Callable[[
             if lead and count(lead) > limit // 2:
                 lead = ""  # başlığı satırlarından uzun tablo
             pieces = _pieces(first, limit - count(lead) - 2 if lead else limit, count)
-            for pieces in _fill(pieces, limit, 0, count, lead):
-                add("table", pieces, first, lead)
+            for part in _fill(pieces, limit, 0, count, lead):
+                add("table", part, first, lead)
         else:
             pieces = [p for b in blocks for p in _pieces(b, cfg.text_max_tokens, count)]
-            for pieces in _fill(pieces, cfg.text_max_tokens, cfg.overlap_sentences, count):
-                add("text", pieces, first)
+            for part in _fill(pieces, cfg.text_max_tokens, cfg.overlap_sentences, count):
+                add("text", part, first)
     return chunks

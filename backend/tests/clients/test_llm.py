@@ -116,3 +116,28 @@ async def test_tool_turn_parses_calls_and_marks_broken_arguments():
     assert [(c.id, c.name, c.arguments) for c in turn.calls] == [("1", "search", {"queries": ["a"]}), ("2", "search", None)]
     assert turn.message["role"] == "assistant" and len(turn.message["tool_calls"]) == 2
     assert server.requests[0][0].headers["x-pool"] == "agent"
+
+
+async def test_helper_only_gets_its_extra_settings():
+    """Küçük modellerin çoğu varsayılan olarak "düşünür"; kısa işte bu kapatılabilmeli."""
+    server = Server(reply(GOOD))
+    client = llm(server, helper_model="kucuk", helper_extra_body='{"reasoning": {"enabled": false}}')
+    await client.structured(MESSAGES, Reply, pool="chat", role="helper")
+    await client.structured(MESSAGES, Reply, pool="chat")
+    assert server.requests[0][1]["reasoning"] == {"enabled": False} and "reasoning" not in server.requests[1][1]
+    server = Server(reply(GOOD))  # yardımcı model yoksa iş ana modele gider, ek ayar gitmez
+    await llm(server, helper_extra_body='{"reasoning": {"enabled": false}}').structured(MESSAGES, Reply, pool="chat", role="helper")
+    assert "reasoning" not in server.requests[0][1]
+
+
+async def test_second_attempt_waits_a_little(monkeypatch):
+    """Kısa bağlantı kopmasında hemen yinelenen istek de aynı kopmaya düşer."""
+    waits = []
+
+    async def sleep(seconds):
+        waits.append(seconds)
+
+    monkeypatch.setattr("app.clients.llm.asyncio.sleep", sleep)
+    server = Server(httpx.ConnectError("yok"), reply(GOOD))
+    result, _ = await llm(server).structured(MESSAGES, Reply, pool="chat")
+    assert result.items and len(waits) == 1 and 0.5 <= waits[0] <= 3

@@ -88,8 +88,8 @@ def values(s: str) -> list[set[Value]]:
 
     for m in _NUMBER.finditer(text):
         before, after = text[m.start() - 1:m.start()], text[m.end():m.end() + 1]
-        if before.isalpha() and after.isalpha():
-            continue  # tes1im: OCR hatası, sayı değil
+        if before.isalpha() and after.isalpha() and not re.match(_UNITS, text[m.end():]):
+            continue  # tes1im: OCR hatası, sayı değil; "geç45gün" ise boşluğu yutulmuş bir sayıdır
         candidates = _numeric(m.group())
         if scale := _SCALE_AFTER.match(text, m.end()):
             candidates = {c * _SCALES[scale.group(1)] for c in candidates}

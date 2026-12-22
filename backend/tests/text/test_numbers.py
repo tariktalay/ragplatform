@@ -44,3 +44,7 @@ def test_ordinary_words_and_ocr_noise_are_not_numbers(text):
 
 def test_suffixes_after_numbers_are_ignored():
     assert values("parçaların 37'si uygun, 3'ü reddedilmiş, %10'unu aşamaz") == [{Decimal(37)}, {Decimal(3)}, {Decimal(10)}]
+
+
+def test_number_glued_to_a_unit_is_read_but_a_misread_letter_is_not():
+    assert values("en geç45gün içinde") == [{Decimal(45)}] and values("tes1im") == []

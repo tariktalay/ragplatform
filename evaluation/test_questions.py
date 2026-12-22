@@ -14,9 +14,9 @@ def squash(text: str) -> str:
 
 def test_question_set_is_consistent():
     tuning, final = load_questions("tuning"), load_questions("final")
-    assert (len(tuning), len(final)) == (40, 20)
-    assert {q.type for q in tuning} == {q.type for q in final}
-    assert len({q.id for q in tuning + final}) == 60
+    assert (len(tuning), len(final)) == (42, 20)
+    assert {q.type for q in tuning} - {"overview"} == {q.type for q in final}  # özet soruları sonradan eklendi, son set kilitli
+    assert len({q.id for q in tuning + final}) == 62
     assert sum(not q.answerable for q in tuning) == 8
     assert sum(not q.answerable for q in final) == 4
     for q in tuning + final:

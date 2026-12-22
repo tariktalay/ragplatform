@@ -1,5 +1,6 @@
 """Dil modeli istemcisi. OpenAI uyumlu her sunucuyla (Wiro, vLLM) aynı çalışır."""
 
+import asyncio
 import json
 from dataclasses import dataclass, field
 from typing import Any, Literal, TypeVar
@@ -60,13 +61,13 @@ class ToolTurn:
     usage: Usage = field(default_factory=Usage)
 
 
-def _strict(node: Any) -> Any:
+def strict_schema(node: Any) -> Any:
     """Pydantic şemasını katı biçime çevirir: her alan zorunlu, fazladan alan yasak."""
     if isinstance(node, list):
-        return [_strict(n) for n in node]
+        return [strict_schema(n) for n in node]
     if not isinstance(node, dict):
         return node
-    out = {k: ({n: _strict(p) for n, p in v.items()} if k in ("properties", "$defs") else _strict(v))
+    out = {k: ({n: strict_schema(p) for n, p in v.items()} if k in ("properties", "$defs") else strict_schema(v))
            for k, v in node.items() if k not in ("default", "title") or not isinstance(v, (str, int, float, bool, type(None), list))}
     if "properties" in out:
         out["required"] = list(out["properties"])
@@ -86,6 +87,7 @@ class LLM:
         def client(base_url: str) -> openai.AsyncOpenAI:
             return openai.AsyncOpenAI(base_url=base_url, api_key="gateway", http_client=http, max_retries=0)
 
+        self._helper_extra = json.loads(settings.helper_extra_body or "{}") if settings.helper_model else {}
         main = client(settings.llm_base_url)
         self._targets = {
             "main": (main, settings.llm_model),
@@ -97,9 +99,12 @@ class LLM:
     async def _create(self, role: Role, pool: Pool, timeout: float, attempts: int, **kwargs):
         client, model = self._targets[role]
         for attempt in range(1, attempts + 1):
+            if attempt > 1:
+                await asyncio.sleep(1.5)  # hemen yinelenen istek aynı kısa kesintiye düşer
             try:
                 return await client.chat.completions.create(
-                    model=model, timeout=timeout, extra_headers={"X-Pool": pool}, **kwargs)
+                    model=model, timeout=timeout, extra_headers={"X-Pool": pool},
+                    extra_body=self._helper_extra if role == "helper" else None, **kwargs)
             except openai.APIStatusError as e:
                 if e.status_code == 402:
                     raise BudgetExceeded("Harcama sınırı doldu") from e
@@ -116,11 +121,11 @@ class LLM:
             response_format: dict = {"type": "json_object"}
         else:
             response_format = {"type": "json_schema", "json_schema": {
-                "name": schema.__name__, "strict": True, "schema": _strict(schema.model_json_schema())}}
+                "name": schema.__name__, "strict": True, "schema": strict_schema(schema.model_json_schema())}}
         messages = list(messages)
-        for attempt in range(1 if role == "helper" else 2):
+        for _ in range(1 if role == "helper" else 2):
             response = await self._create(role, pool, timeout, 1 if role == "helper" else 2,
-                                          messages=messages, response_format=response_format)
+                                          messages=messages, response_format=response_format, temperature=0)
             usage += _usage(response)
             content = response.choices[0].message.content or ""
             try:
@@ -132,7 +137,7 @@ class LLM:
         raise InvalidModelOutput(error)
 
     async def with_tools(self, messages: list[dict], tools: list[dict], *, pool: Pool, timeout: float = 60) -> ToolTurn:
-        response = await self._create("main", pool, timeout, 2, messages=messages, tools=tools)
+        response = await self._create("main", pool, timeout, 2, messages=messages, tools=tools, temperature=0)
         message = response.choices[0].message
         calls = []
         for call in message.tool_calls or []:

@@ -82,7 +82,10 @@ def yaz(hedef, baslik: str | None, akis: list, ust: str | None = None) -> None:
 
 def butce_satirlari() -> list[list[str]]:
     rng = random.Random(7)
-    bin_ayrac = lambda n: f"{n:,}".replace(",", ".")
+
+    def bin_ayrac(n: int) -> str:
+        return f"{n:,}".replace(",", ".")
+
     satirlar, no = [], 100
     for bolum, kalemler in T.BUTCE_BOLUMLER:
         for k in kalemler:
