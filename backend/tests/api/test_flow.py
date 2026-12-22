@@ -253,6 +253,19 @@ async def test_partly_unreadable_chat_is_answered_with_a_note(login, contracts_f
     assert got[-1][0] == "result" and got[-1][1]["content"]["unread_documents"] == ["bozuk.png"]
 
 
+async def test_wide_answer_names_the_documents_still_being_processed(login, contracts_for, runner):
+    """İşlenmekte olan belge aranamaz; "belgelerinde yok" denirse bunun nedeni belgenin sırada olması olabilir."""
+    c, other = await login(), await login()
+    good = await contracts_for(c.user)
+    await c.post("/api/documents", files={"file": ("sırada.png", png(13), "image/png")})
+    await other.post("/api/documents", files={"file": ("baskasinin.png", png(14), "image/png")})
+    async with runner(answered(good)):
+        wide = await events(c, await ask(c, await new_chat(c, good), wide=True))
+        narrow = await events(c, await ask(c, await new_chat(c, good)))
+    assert wide[-1][1]["content"]["pending_documents"] == ["sırada.png"]
+    assert "pending_documents" not in narrow[-1][1]["content"]
+
+
 async def test_edited_question_replaces_the_old_turn(login, contracts_for, runner):
     c = await login()
     doc = await contracts_for(c.user)

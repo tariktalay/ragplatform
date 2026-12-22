@@ -1,0 +1,28 @@
+# Kapalı ağ denemesi: hiçbir servis dışarı çıkamaz, dil modelinin yerini sahte model alır.
+#
+#   docker compose -p belge-kapali -f compose.yaml -f compose.airgap.yaml --profile tools up -d --wait
+#
+# models/ klasörü önceden dolu olmalıdır. Tarayıcı kapısı da kapalıdır; deneme `evaluation` kapsayıcısından yapılır.
+
+services:
+  fake-llm:
+    image: belge-analiz-app
+    command: uvicorn evaluation.fake_llm:app --host 0.0.0.0 --port 9000 --no-access-log
+    working_dir: /repo
+    environment: { PYTHONPATH: /repo, FAKE_SECONDS: "${FAKE_SECONDS:-2}" }
+    volumes: ["./evaluation:/repo/evaluation:ro"]
+    networks: [dis]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:9000/health', timeout=2)"]
+      interval: 3s
+      retries: 20
+
+  llm-gateway:
+    environment: { LLM_BASE_URL: "http://fake-llm:9000/v1", LLM_API_KEY: "", HELPER_BASE_URL: "", HELPER_API_KEY: "" }
+    depends_on: { fake-llm: { condition: service_healthy } }
+
+networks:
+  dis: { internal: true }
+  giris: { internal: true }

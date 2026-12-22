@@ -40,6 +40,7 @@ async def test_key_is_added_upstream_and_never_returned_or_logged(tmp_path, capl
             r = await c.post("/llm/v1/chat/completions", json=BODY, headers={"Authorization": "Bearer istemci"})
     assert seen == {"auth": "Bearer cok-gizli", "url": "https://llm.example/v1/chat/completions"}
     assert r.status_code == 401 and "cok-gizli" not in r.text
+    assert any(x.levelno == logging.WARNING and "401" in x.getMessage() for x in caplog.records)
     assert "cok-gizli" not in caplog.text and "gizli belge metni" not in caplog.text
 
 

@@ -119,7 +119,8 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
         finally:
             task.cancel()
         seconds = time.monotonic() - started
-        log.info("upstream=%s pool=%s status=%s seconds=%.2f", upstream, pool, upstream_response.status_code, seconds)
+        log.log(logging.INFO if upstream_response.is_success else logging.WARNING,
+                "upstream=%s pool=%s status=%s seconds=%.2f", upstream, pool, upstream_response.status_code, seconds)
         if upstream_response.is_success:
             body = upstream_response.json()
             record(upstream, pool, seconds, body)

@@ -71,7 +71,7 @@ class RagConfig(_Section):
     agent: AgentConfig
 
     def index_profile(self) -> str:
-        """Belgenin hangi ayarla işlendiğini gösterir; değişince belge "eski ayarla işlendi" olur."""
+        """Belgenin hangi ayarla işlendiğini gösterir; değişince `reindex` belgeyi yeniler."""
         return _digest(self.model_dump(include={"parsing", "chunking"}))
 
     def run_profile(self) -> str:

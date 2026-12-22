@@ -28,6 +28,7 @@ from app.retrieval.query_prep import Turn
 log = logging.getLogger(__name__)
 
 HISTORY_LIMIT = 6
+MAX_PENDING_SHOWN = 5
 
 
 class Answers(Protocol):
@@ -127,9 +128,9 @@ class Runner:
     async def _run(self, run: Run, answers: Answers) -> None:
         beat = asyncio.create_task(self._beat(run, asyncio.current_task()))
         try:
-            unread, history = await self._prepare(run)
+            notes, history = await self._prepare(run)
             result = await answers.answer(run.question, history, Scope(run.user_id, run.conversation_id, run.wide), self._emitter(run))
-            await self._save(run, result, unread)
+            await self._save(run, result, notes)
         except asyncio.CancelledError:
             # Kullanıcı durdurduysa durum zaten 'cancelled' olmuştur ve bu yazma bir şey değiştirmez.
             await self._fail(run, "interrupted")
@@ -141,7 +142,8 @@ class Runner:
         finally:
             beat.cancel()
 
-    async def _prepare(self, run: Run) -> tuple[list[str], list[Turn]]:
+    async def _prepare(self, run: Run) -> tuple[dict[str, list[str]], list[Turn]]:
+        """Cevabın yanında söylenecek bakılmamış belgeler ve önceki konuşma."""
         async with self.db.user_tx(run.user_id) as c:
             try:
                 await check_embedding_model(c, self.settings)
@@ -153,11 +155,15 @@ class Runner:
             unread = [name for name, status in documents if status == "error"]
             if unread and len(unread) == len(documents) and not run.wide:
                 raise Stop("documents_failed")
+            pending = [r[0] for r in await (await c.execute(
+                "SELECT name FROM documents WHERE status IN ('queued', 'processing') ORDER BY created_at DESC LIMIT %s",
+                (MAX_PENDING_SHOWN,))).fetchall()] if run.wide else []
             rows = await (await c.execute(
                 """SELECT r.question, m.content FROM messages m JOIN runs r ON r.id = m.run_id
                    WHERE m.conversation_id = %s AND m.role = 'assistant' ORDER BY m.created_at DESC LIMIT %s""",
                 (run.conversation_id, HISTORY_LIMIT))).fetchall()
-        return unread, [Turn(question, _as_text(content)) for question, content in reversed(rows)]
+        notes = {"unread_documents": unread, "pending_documents": pending}
+        return {k: v for k, v in notes.items() if v}, [Turn(question, _as_text(content)) for question, content in reversed(rows)]
 
     def _emitter(self, run: Run):
         lock, seq = asyncio.Lock(), 0
@@ -172,11 +178,10 @@ class Runner:
                     await c.execute("SELECT pg_notify('run_events', %s)", (str(run.id),))
         return emit
 
-    async def _save(self, run: Run, result: Result, unread: list[str]) -> None:
+    async def _save(self, run: Run, result: Result, notes: dict[str, list[str]]) -> None:
         usage = {**asdict(result.usage), "rejected": dict(Counter(x["reason"] for x in result.rejected))}
         content, places = _split_places(result)
-        if unread:
-            content["unread_documents"] = unread
+        content |= notes
         async with self.db.user_tx(run.user_id) as c:
             saved = await (await c.execute(
                 """UPDATE runs SET status = %s, error = %s, usage = %s, settings_profile = %s, finished_at = now()

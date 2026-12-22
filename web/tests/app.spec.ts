@@ -151,8 +151,9 @@ test('belgede olmayan bilgi uydurulmaz, en yakın bölüm ve öneri gösterilir'
 })
 
 for (const [name, changes, expected] of [
-  ['süre yetmediğinde', { incomplete: true }, 'Süre yetmedi, soru cevaplanamadı.'],
-  ['yazılan cevap doğrulanamadığında', { dropped: 1 }, 'Doğrulanabilen bir cevap çıkmadı.'],
+  ['süre yetmediğinde', { incomplete: true }, ['Süre yetmedi, soru cevaplanamadı.', 'Bilgi belgelerinde olabilir']],
+  ['yazılan cevap doğrulanamadığında', { dropped: 1 }, ['Doğrulanabilen bir cevap çıkmadı.', 'Bilgi belgelerinde olabilir']],
+  ['belge hâlâ işlenirken', { pending_documents: ['Yeni.pdf'] }, ['Bu bilgi işlenmesi biten belgelerinde yok.', 'bakılmayan belgeler: Yeni.pdf']],
 ] as const) {
   test(`${name} "belgede yok" denmez`, async ({ page }) => {
     await login(page)
@@ -166,9 +167,8 @@ for (const [name, changes, expected] of [
       await route.fulfill({ response: reply, json: chat })
     })
     await page.reload()
-    await expect(answer(page)).toContainText(expected)
-    await expect(answer(page)).toContainText('Bilgi belgelerinde olabilir')
-    await expect(answer(page)).not.toContainText('belgelerinde yok')
+    for (const text of expected) await expect(answer(page)).toContainText(text)
+    await expect(answer(page)).not.toContainText('Bu bilgi belgelerinde yok')
   })
 }
 

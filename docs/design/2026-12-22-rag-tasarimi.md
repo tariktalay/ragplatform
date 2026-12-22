@@ -148,7 +148,7 @@ Her ayar aynı sonucu doğurmaz:
 | Grup | Değişince ne olur? |
 |---|---|
 | `retrieval`, `agent` | Servis yeniden başlayınca bütün sorularda geçerli olur |
-| `parsing`, `chunking` | Yeni belgelere uygulanır. Eskiler çalışmaya devam eder, "eski ayarla işlendi" diye işaretlenir ve `reindex` komutuyla arka planda yenilenir |
+| `parsing`, `chunking` | Yeni belgelere uygulanır. Eskiler çalışmaya devam eder. Her belgenin hangi ayarla işlendiği veritabanında durur; `reindex` komutu eskileri bulup arka planda yeniler |
 | Arama modeli (`.env`) | Vektörler uyuşmaz. Yeniden işleme bitene kadar arama açılmaz |
 | Yetki, alıntı ve sayı denetimi, asıl sorunun aranması | **Ayar değildir, kapatılamaz** |
 
