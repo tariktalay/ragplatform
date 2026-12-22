@@ -87,8 +87,7 @@ class LocalParser:
         if full_page_ocr not in self._converters:
             from docling.datamodel.accelerator_options import AcceleratorOptions
             from docling.datamodel.base_models import InputFormat
-            from docling.datamodel.pipeline_options import (
-                HeadingHierarchyOptions, OcrMode, PdfPipelineOptions, RapidOcrOptions, TesseractCliOcrOptions)
+            from docling.datamodel.pipeline_options import HeadingHierarchyOptions, OcrMode, PdfPipelineOptions, RapidOcrOptions, TesseractCliOcrOptions
             from docling.document_converter import DocumentConverter, ImageFormatOption, PdfFormatOption
 
             mode = OcrMode.FULL_PAGE if full_page_ocr else OcrMode.DEFAULT

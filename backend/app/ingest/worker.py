@@ -20,6 +20,7 @@ from app.config import Settings
 from app.db import Database
 from app.ingest.chunker import Chunk, chunk
 from app.ingest.parser import LocalParser, ParsedDocument, Parser
+from app.ingest.paths import original_path, page_image_path
 from app.ingest.vision import apply_vision
 from app.rag_config import RagConfig
 from app.text.turkish import detect_lang, fold, lower_tr
@@ -37,14 +38,6 @@ class ParseFailed(Exception):
 
 class ServiceUnavailable(Exception):
     """Arama modeli yanıt vermiyor. Belgenin suçu değildir, deneme hakkından düşülmez."""
-
-
-def original_path(files_dir: Path, document_id: UUID) -> Path:
-    return files_dir / "originals" / str(document_id)
-
-
-def page_image_path(files_dir: Path, document_id: UUID, page: int) -> Path:
-    return files_dir / "pages" / str(document_id) / f"{page}.webp"
 
 
 def _parse_loop(factory: Callable[[], Parser], pipe) -> None:

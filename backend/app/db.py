@@ -1,10 +1,15 @@
-from collections.abc import AsyncIterator
+import asyncio
+import logging
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from uuid import UUID
 
+import psycopg
 from pgvector.psycopg import register_vector_async
-from psycopg import AsyncConnection
+from psycopg import AsyncConnection, sql
 from psycopg_pool import AsyncConnectionPool
+
+log = logging.getLogger(__name__)
 
 
 class Database:
@@ -35,3 +40,19 @@ class Database:
         async with self.tx() as conn:
             await conn.execute("SELECT set_config('app.user_id', %s, true)", (str(user_id),))
             yield conn
+
+
+async def listen(url: str, channels: tuple[str, ...], heard: Callable[[str, str], None]) -> None:
+    """Bildirim kanallarını dinler. Bağlantı koparsa yeniden bağlanır; arada kaçan haber için dinleyenler ayrıca yoklama yapar."""
+    while True:
+        try:
+            async with await AsyncConnection.connect(url, autocommit=True) as conn:
+                for channel in channels:
+                    await conn.execute(sql.SQL("LISTEN {}").format(sql.Identifier(channel)))
+                for channel in channels:
+                    heard(channel, "")  # bağlantı yokken olanlara bakılsın
+                async for n in conn.notifies():
+                    heard(n.channel, n.payload)
+        except psycopg.Error as e:
+            log.warning("bildirim bağlantısı koptu: %s", type(e).__name__)
+        await asyncio.sleep(1)

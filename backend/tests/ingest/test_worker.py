@@ -8,8 +8,9 @@ import pytest
 from app.config import Settings
 from app.ingest.accept import Accepted, create_document
 from app.ingest.parser import Block, ParsedDocument, ParsedPage, Span
+from app.ingest.paths import original_path
 from app.ingest.reindex import reindex
-from app.ingest.worker import ParseFailed, ParserProcess, ServiceUnavailable, Worker, original_path
+from app.ingest.worker import ParseFailed, ParserProcess, ServiceUnavailable, Worker
 
 TEXT = "Ürünler, sipariş onayından itibaren 30 gün içinde teslim edilir."
 
@@ -157,6 +158,8 @@ async def test_reindex_keeps_old_version_searchable_until_new_one_is_ready(make_
     await make_worker(process).run_once()
     new_cfg = cfg.model_copy(update={"chunking": cfg.chunking.model_copy(update={"text_max_tokens": 200})})
     async with worker_db.tx() as c:
+        # Başka testlerin sırada bıraktığı belgeler sayıma karışmasın.
+        await c.execute("UPDATE documents SET status = 'error' WHERE status = 'queued'")
         assert await reindex(c, cfg, Settings()) == 0
         assert await reindex(c, new_cfg, Settings()) >= 1
         assert await reindex(c, new_cfg, Settings()) == 0  # sırada olan yeniden eklenmez
