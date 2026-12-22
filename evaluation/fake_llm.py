@@ -24,7 +24,7 @@ def _question(shown: str) -> str:
 
 def _answer(shown: str) -> dict:
     question, best = _words(_question(shown)), (0, "", "")
-    for id_, body in re.findall(r'<kanit id="(K\d+)"[^>]*>\n(.*?)\n</kanit>', shown, re.S):
+    for id_, body in re.findall(r'<kanit id="(K\d+)"[^\n]*>\n(.*?)\n</kanit>', shown, re.S):
         for sentence in re.split(r"(?<=[.!?])\s+|\n", body):
             score = len(question & _words(sentence))
             if score > best[0] and len(sentence) > 20:

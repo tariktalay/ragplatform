@@ -341,6 +341,20 @@ async def test_value_is_not_attached_to_a_thing_its_document_never_mentions(ques
     assert (v.ok, v.reason, v.detail) == (False, "foreign_subject", words) and llm.calls == []
 
 
+@pytest.mark.parametrize("question, c, reason", [
+    # Ölçümde: belgede olmayan birim fiyat, bir belgedeki bedel öbür belgedeki adede bölünerek uyduruldu.
+    ("Menteşe braketlerinin birim fiyatı nedir?", calc("ratio", ("2236,57", *PRICE_QUOTE), ("200", *PART_QUOTE)), "foreign_subject"),
+    ("Menteşe braketlerinin birim fiyatı nedir?", calc("ratio", ("2236,57", *PRICE_QUOTE), ("18", "K2", "Fiyat 18 ay boyunca sabittir")), "foreign_subject"),
+    # Soru değerin belgesini adıyla anıyor.
+    ("Doruk sözleşmesindeki fiyat ile menteşe braketi adedinin oranı nedir?", calc("ratio", ("2236,57", *PRICE_QUOTE), ("200", *PART_QUOTE)), None),
+])
+async def test_calculation_does_not_use_a_value_from_a_document_that_never_mentions_the_thing(question, c, reason):
+    from app.answer.verify import judge_all
+    llm = FakeLLM({"results": [{"n": 1, "supported": True}]})
+    _, [r], _ = await judge_all(question, [], [c], BOTH, llm, vocabulary=vocabulary)
+    assert (r.ok, r.reason) == (reason is None, reason) and len(llm.calls) == (reason is None)
+
+
 FOREIGN = replace(PRICE, text="The unit price is 2236.57 TL.", document_name="Pump_Manual.pdf", document_id=PRICE.document_id, lang="en")
 
 

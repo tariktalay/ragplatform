@@ -381,6 +381,29 @@ async def test_value_tied_to_a_thing_from_another_document_is_dropped_with_a_not
     assert "Doruk.pdf" in r.missing and "Menteşe" in r.missing and "80" not in r.missing
 
 
+async def test_price_computed_from_another_document_is_dropped_with_a_note(make_retriever, rag, add, chat, make_user):
+    """Ölçümde: sözleşme bedeli muayene edilen adede bölünüp olmayan birim fiyat uydurulmuştu."""
+    user = make_user()
+    a = await add(user, "Muayene.pdf", [("Parça", "Parça: Menteşe braketi, 200 adet muayene edilmiştir.", 1)])
+    b = await add(user, "Doruk.pdf", [("Bedel", "Isıl işlem hizmetinin toplam bedeli 80.000 TL olarak belirlenmiştir.", 1)])
+
+    def write(messages):
+        text = messages[-1]["content"]
+        price = next(i for i in ("K1", "K2") if "80.000 TL" in text.split(f'id="{i}"')[1].split("</kanit>")[0])
+        count = "K2" if price == "K1" else "K1"
+        return Answer.model_validate({"sentences": [], "calculations": [{"label": "Bedelin adede oranı", "op": "ratio", "unit": "TL", "inputs": [
+            {"value": "80.000", "citation": {"evidence_id": price, "quote": "toplam bedeli 80.000 TL"}},
+            {"value": "200", "citation": {"evidence_id": count, "quote": "Menteşe braketi, 200 adet"}}]}]})
+
+    async def emit(*_):
+        pass
+
+    llm, retriever = FakeLLM(write), make_retriever(answer_threshold=0.0)
+    r = await Answerer(retriever, QueryPreparer(llm, rag.retrieval), llm).answer("Menteşe braketinin birim fiyatı nedir?", [], await chat(user, a, b), emit)
+    assert r.status == "not_found" and r.calculations == [] and len(llm.calls) == 1
+    assert "Doruk.pdf" in r.missing and "400" not in r.missing
+
+
 async def test_self_computed_result_is_sent_to_the_calculation_field(ask):
     """Model sonucu cümlede kendisi hesaplarsa düzeltme isteği ona hesap alanını gösterir."""
     wrong = answer(("İki teslim süresi toplam 60 gündür.", "K1", QUOTE))

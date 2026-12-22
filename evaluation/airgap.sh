@@ -23,4 +23,4 @@ done
 dc exec -T web sh -c "(wget -q -T 4 -O /dev/null https://1.1.1.1 || wget -q -T 4 -O /dev/null https://example.com) 2>/dev/null && echo '  AÇIK web' || echo '  kapalı web'"
 
 echo "Belge yükleme ve soru:"
-dc run --rm -T evaluation python -m evaluation.stress "$@" 2>/dev/null
+dc run --rm -T evaluation python -m evaluation.stress "$@"

@@ -83,6 +83,8 @@ class Calculated:
     value: Decimal | None = None
     shown: str = ""
     formula: str = ""
+    detail: str = ""
+    documents: frozenset[UUID] = frozenset()
 
 
 def _found(citation: Citation, evidence: dict[str, Evidence]) -> tuple[Evidence, Span] | str:
@@ -280,6 +282,11 @@ async def judge_all(question: str, sentences: list[Sentence], calculations: list
     for i, s in enumerate(sentences):
         if vocabulary and verdicts[i].ok and (found := await foreign_subject(question, s, evidence, vocabulary, lang)):
             verdicts[i] = Verdict(False, "foreign_subject", found[0], frozenset({found[1]}))
+    for i, c in enumerate(calculations):
+        # Hesap da değer verir: girdisi, sorulan nesneyi hiç anmayan bir belgeden alınamaz.
+        as_sentence = Sentence(text=f"{c.label}: {'; '.join(x.value for x in c.inputs)}", citations=[x.citation for x in c.inputs])
+        if vocabulary and calculated[i].ok and (found := await foreign_subject(question, as_sentence, evidence, vocabulary, lang)):
+            calculated[i] = Calculated(False, "foreign_subject", detail=found[0], documents=frozenset({found[1]}))
     items: list[tuple[list, int]] = [(verdicts, i) for i, v in enumerate(verdicts) if v.ok] + [(calculated, i) for i, r in enumerate(calculated) if r.ok]
     rows = []
     for group, i in items:

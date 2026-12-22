@@ -108,7 +108,9 @@ async def main() -> None:
     if {await leave(people[0], d, "queued", "processing") for d in documents} != {"ready"}:
         sys.exit("Örnek belgeler işlenemedi.")
 
-    await wave(people[:4], documents, 0)  # ısınma, sayılmaz
+    warm = await wave(people[:4], documents, 0)  # ısınma, sayılmaz
+    if not {"answered", "partial"} & {s for s, _ in warm}:
+        sys.exit(f"Cevabı belgelerde olan sorular cevapsız kaldı, deneme yazma ve doğrulamayı yüklemiyor: {warm}")
     calm = show(f"Belge işlenmezken {a.rounds}×{a.people} soru", [r for _ in range(a.rounds) for r in await wave(people, documents, a.agents)])
 
     big, started = await upload(people[1], "Yuk_Denemesi.pdf", big_pdf(a.pages), False), time.monotonic()
