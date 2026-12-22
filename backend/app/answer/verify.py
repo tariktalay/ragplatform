@@ -149,6 +149,10 @@ def _context(e: Evidence, span: Span) -> str:
     return e.text[start + (before[-1] if before else 0):max(span.end - 1, 0) + after.end() if after else end]
 
 
+# "Bu parçaların birim fiyatı": cümle nesnenin adını yazmıyor ama sorudakini kastediyor.
+_POINTS_BACK = re.compile(r"\b(?:bu|soz konusu|ilgili|anilan)\s+(?:parca|urun|malzeme|kalem|siparis|mal(?:in|lar)?\b|cihaz|ekipman)|"
+                          r"\b(?:this|these|the said)\s+(?:part|product|item|material|order|service|device)")
+
 # (belge, sözcük) çiftlerinden belgede gerçekten geçenleri döndürür; belgenin tamamına bakar.
 Vocabulary = Callable[[set[UUID], list[str]], Awaitable[set[tuple[UUID, str]]]]
 
@@ -183,8 +187,8 @@ async def foreign_subject(question: str, sentence: Sentence, evidence: dict[str,
         return ""
     names = searchable(" ".join(e.document_name for e in cited))
     others = searchable("\n".join(e.text for e in evidence.values() if e.document_id not in documents))
-    said = {word_stem(w) for w in re.findall(r"\w+(?:-\w+)*", sentence.text)}
     words = re.findall(r"\w+(?:-\w+)*", question)
+    said = {word_stem(w) for w in (*re.findall(r"\w+(?:-\w+)*", sentence.text), *(words if _POINTS_BACK.search(fold(sentence.text)) else ()))}
     usable = [len(w) >= 4 and not w.isdecimal() and (stem := word_stem(w)) in said and stem in others and stem not in names for w in words]
     groups = [(w,) for w, ok in zip(words, usable, strict=True) if ok and any(ch.isdigit() for ch in w)]
     groups += [(v, w) for v, w, a, b in zip(words, words[1:], usable, usable[1:], strict=False)
