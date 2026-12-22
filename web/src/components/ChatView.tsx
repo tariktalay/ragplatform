@@ -193,7 +193,14 @@ export function ChatView({ id, title, startWith, documents, source, menuButton, 
     stick.current = f.scrollHeight - f.scrollTop - f.clientHeight < 60
     setAway(!stick.current)
   }
-  useLayoutEffect(() => { if (stick.current && flow.current) flow.current.scrollTop = flow.current.scrollHeight }, [messages, live])
+  useLayoutEffect(() => {
+    const f = flow.current
+    const turn = f?.querySelector('.mesaj:last-of-type')
+    if (!stick.current || !f || !turn) return
+    // Uzun cevap baştan okunsun diye son sorunun başı ekranın üstünü geçmez.
+    f.scrollTop += Math.min(f.scrollHeight - f.clientHeight - f.scrollTop, turn.getBoundingClientRect().top - f.getBoundingClientRect().top - 16)
+    setAway(f.scrollHeight - f.scrollTop - f.clientHeight >= 60)  // yer değişmediyse kaydırma olayı gelmez
+  }, [messages, live])
 
   const turns = messages.filter((m) => m.role === 'user').map((q) => ({ q, a: messages.find((m) => m.role === 'assistant' && m.run_id === q.run_id) }))
   const last = turns.at(-1)

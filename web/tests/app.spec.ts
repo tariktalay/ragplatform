@@ -125,6 +125,19 @@ test('ajan modu alıntılı karşılaştırma tablosu çıkarır', async ({ page
   await expect(page.getByRole('button', { name: `Kaynak 2: ${P}, sayfa 1` })).toBeVisible()
 })
 
+test('uzun cevap gelince görünüm sona atlamaz, sorunun başında kalır', async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 480 })
+  await login(page)
+  await attach(page, K)
+  await attach(page, P)
+  await page.getByRole('switch', { name: 'Ajan modu' }).click()
+  await ask(page, 'Bu sözleşmelerin farklarını göster')
+  await expect(answer(page).getByRole('table')).toBeVisible()
+  await expect(page.locator('.akis').getByText('Bu sözleşmelerin farklarını göster')).toBeInViewport()
+  await page.getByRole('button', { name: 'Son mesaja git' }).click()
+  await expect(answer(page).getByRole('button', { name: 'Kopyala' })).toBeInViewport()
+})
+
 test('belgede olmayan bilgi uydurulmaz, en yakın bölüm ve öneri gösterilir', async ({ page }) => {
   await login(page)
   await attach(page, K)
