@@ -245,3 +245,90 @@ Docling başlık yolunu ve tabloları büyük ölçüde doğru çıkardı. Gerç
 **Plandan sapma:** Her belgeye ayrı süreç açacaktım. Modellerin yüklenmesi 5-10 saniye sürdüğü için süreç belgeler arasında açık kalıyor ve 20 belgede bir yenileniyor. Bir belge süreci çökertirse yalnızca o süreç düşüyor.
 
 **Sonuç:** 13 belge (61 sayfa) 89 saniyede işlendi. Kaynaktaki 662 sayının hiçbiri kaybolmadı.
+
+### Görev 7: Arama (Kapı 1)
+
+**Küçük arşiv hiçbir şeyi ayırt etmedi.** 13 belgede beklenen 59 bölümün 59'u adaylara, 57'si kanıta girdi; hangi ayarı değiştirsem sonuç aynıydı. Ayar seçebilmek için arşive 150 dolgu belge (birbirine benzeyen sözleşme ve talimatlar) ekledim: 1.436 parça. Farklar ancak o zaman göründü.
+
+| Ne değişti | Kanıta giren bölüm (59) | İlk sırada doğru parça (32) |
+|---|---|---|
+| Seçilen ayar | 46 | 25 |
+| Künye (dosya adı ve başlık) yok | **31** | **16** |
+| Yeniden sıralama yok | 46 | 18 |
+| Yalnız anlam araması | 45 | 23 |
+| Yalnız kelime araması | 50 | 25 |
+| Parça 200 / 512 token | 47 / 47 | 24 / 25 |
+| 1 cümle örtüşme | 47 | 26 |
+
+- **En büyük etki künyede.** "Karayel sözleşmesinde teslim" sorusundaki "Karayel" çoğu parçanın içinde geçmiyor. Her parçanın başına dosya adını ve başlığını yazmak, model seçiminden de parça boyundan da çok fark etti.
+- **Yalnız kelime araması hibritten 4 bölüm iyi çıktı.** Bunu hibritten vazgeçmek için yeterli bulmadım: sorularımı belgeleri bilerek yazdım, yani kelimeler olduğundan fazla örtüşüyor. Gerçek kullanıcı belgedeki sözcüğü bilmez. Bu bir yargı, ölçüm değil.
+- **Parça boyu ve örtüşme ayırt edilemedi.** Farklar baştan koyduğum 3 soruluk sınırın altında, sade olan kaldı.
+- **Gözden kaçan varsayılan.** Postgres başlıkta geçen kelimeyi metindekinin yaklaşık 10 katı sayıyordu. Ayara çevirip ölçtüm, 1 seçtim.
+- **Hata yaptım, yeniden ölçtüm.** Parça deneyleri sürerken kodu değiştirmişim; ilk tablo karışık sürümlerden geliyordu. Attım ve hepsini son kodla yeniden koştum.
+
+### Görev 8: Sorgu hazırlama
+
+Aramadan önceki kısa model çağrısını beğeniyordum: ara ayarlarla ölçtüğümde kanıta giren bölümü 45'ten 47'ye, ilk sırayı 23'ten 27'ye çıkarmıştı. Son ayarlarla yeniden ölçünce fark eridi (48'e karşı 49, 24'e karşı 26); uçtan uca doğru cevap sayısı da değişmedi. Bedeli soru başına ortanca 2,8 saniye. Kendi 3 soru kuralımı burada da uyguladım: **hazırlama artık yalnızca takip sorularında çalışıyor**, sohbetin ilk sorusu doğrudan aranıyor. Arama zayıf kalırsa sorgu yine yeniden yazılıyor.
+
+- **Konu değişince eski belge yapışıyordu.** Karayel konuşulurken sorulan "peki yıllık izin kaç gün?" sorusu "Karayel sözleşmesinde yıllık izin" oluyordu. Model artık önce sorunun geçmişe bağlı olup olmadığını söylüyor; bağlı değilse sunucu soruyu değiştirtmiyor.
+- **9B model beklediğim gibi çıkmadı.** Boyutu küçük ama Wiro'da ortanca 29,3 saniye sürdü, 20 sorunun 5'i 30 saniyede bitmedi, isabeti de artırmadı. Varsayılan ana model kaldı. Yardımcı model ayarı duruyor: kurum içinde kendi vLLM'inde koşan bir 9B için sonuç farklı olabilir, ama bunu ölçmedim.
+- **"Bu belge ne anlatıyor?" soruma "belgede yok" denecekti.** Hiçbir parça bu soruya benzemediği için puanı 0,001'di. Özet sorularını ayrı bir yola aldım ve sete iki soru ekledim (42 ayar + 20 son).
+
+### Görev 9: Standart mod ve doğrulama (Kapı 2)
+
+Kapı: en az %85 doğru, 0 uydurma, en fazla %5 gereksiz red. Sonuç: sohbetteki belgelerde 38/42, bütün arşivde 37/42, ikisinde de 0 uydurma.
+
+**Önce rahatsız edici bir sonuç.** Karşılaştırma tabanım, yani belgenin tamamını modele vermek, 40 sorunun 39'unu bildi; üstelik daha hızlı ve daha ucuzdu. Belgelerim 1-14 sayfa olduğu için bu şaşırtıcı değil. RAG'i yine de seçiyorum, ama "daha doğru" olduğu için değil:
+
+- Tam metnin token'ı belgeyle birlikte büyür. 300 sayfalık belgede ya da bütün arşivde kullanılamaz.
+- Tam metin, cevabın hangi satırdan geldiğini göstermiyor ve cevabı denetlemiyor.
+
+**Kayıplar aramada değil, doğrulamadaydı.** Doğru bölüm hemen her soruda bulunuyordu. Zor olan, modelin yazdığı cümleyi doğru elemekti:
+
+| Ne gördüm | Ne yaptım |
+|---|---|
+| Model "sözleşmede avans yok" dedi, oysa vardı; yalnızca kanıta girmemişti | "Yok" sözü alıntıyla kanıtlanamaz. Cümle olarak yazılamıyor, "bulunamayan" alanına gidiyor |
+| Bir sözleşmenin adediyle ötekinin birim fiyatını çarptı | Çarpma ve yüzde yalnızca aynı belgenin sayılarıyla yapılıyor |
+| Cezayı kafadan hesapladı, sunucu sayıyı eledi, cevap eksik kaldı | Düzeltme mesajı artık "hesabı sen yapma, işlemi yaz" diyor. 9 denemenin 9'u doğru |
+| "Menteşe braketinin fiyatı?" sorusuna başka sözleşmenin fiyatını verdi | Aşağıda |
+
+**En zor hata: doğru alıntı, yanlış özne.** Muayene edilen parçanın fiyatı hiçbir belgede yok. Model başka bir sözleşmedeki fiyatı alıntılayıp bu parçaya bağladı. Alıntı gerçek, sayı gerçek, bağ uydurma. Çözüm dört adımda oturdu:
+
+1. Prompt'a kural yazmak yetmedi: denetçi bu hatayı 72 yanlış cümlenin 17'sinde yine kaçırdı.
+2. Denetçiye özneyi ayrıca sordurmak da yetmedi: 54'te 10-11 kaçak.
+3. Sunucuya kural koydum: "sorudaki ad, değerin geldiği belgede geçmeli." Bu kez beş doğru cevap elendi.
+4. Kuralı daralttım: cümle ancak ad başka bir belgede geçip değerin belgesinde geçmiyorsa eleniyor. Doğru cevaplar geri geldi, uydurma sıfırlandı.
+
+**Denetçi kendi bilgisine güveniyor.** Şartnamede banyo sıcaklığı 0-4 °C yazıyor. Denetçi doğru cümleyi bazen eliyordu. Gerekçesini yazdırınca nedenini gördüm: "bu değer gerçekçi değil". Oysa sert anodik kaplama gerçekten bu sıcaklıkta yapılır, yanılan denetçiydi. "Kendi bilginle itiraz etme" demek ve gerekçe yazdırmak dâhil üç deneme sonucu değiştirmedi. Bunu bilinen zayıflık olarak bıraktım: hata, yanlış bilgi vermek yerine doğruyu elemek yönünde.
+
+**Geçersiz saydığım koşular.** Ölçüm sürerken bilgisayar uykuya geçince istekler zaman aşımına düştü. O koşuyu attım, sonrakileri uyku kapalıyken yaptım.
+
+### Görev 10: Ajan modu ve karşılaştırma (Kapı 3)
+
+Kapı: hücrelerin en az %85'i doğru, yanlış "belgede yok" en fazla %5. Sonuç: 24/24 hücre doğru. Bütün sorularda sohbette 40/42, bütün arşivde 42/42.
+
+- **"Belgede yok" kararını model veremiyor.** Model bir hücreye "yok" yazınca sunucu o başlığı o belgede kendisi arıyor. Eşiği ölçerek seçtim: belgede olan başlıkların puanı 0,20'nin üstünde, olmayanlarınki 0,06'nın altındaydı. Eşik 0,1.
+- **Ajan daha doğru ama daha pahalı.** Bütün arşivde standart mod 37, ajan 42 soruyu bildi. Token ortancası yaklaşık iki katı. Bu yüzden varsayılan değil, anahtar.
+- **Soru seti yetmedi.** Sette her şey geçerken gerçek arayüzde sorduğum bir karşılaştırmada ceza hücresi "belirsiz" çıktı. Aynı soruyu 6 kez yineleyince üç sorun gördüm:
+  1. 2 koşu 90 saniyede kesildi ve hazır tablo kayboldu. Kullanıcı "belgelerinde yok" görüyordu, bu da yanlış bir iddiaydı. Artık ilk denetimden geçen tablo hemen saklanıyor, sınır 120 saniye.
+  2. Model oranı alıntılayıp hemen yanındaki üst sınır cümlesini unutuyordu. Sayı aynı bölümdeyse sunucu o cümleyi de alıntıya ekliyor, kararı yine denetçi veriyor.
+  3. Düzeltme turunda model özeti baştan yazarken uzuyor ve alıntıları düşürüyordu. Artık yalnızca hücreleri düzeltiyor.
+
+  Sonra 8 koşunun 8'inde tablo eksiksiz geldi. **Ders:** her soruyu bir kez soran ölçüm, ara sıra çıkan hatayı göstermiyor.
+
+### Görev 11: Soru işleyici ve API
+
+- **Soruyu cevaplayan süreç sohbet servisinden ayrı** (Karar 13). api kapanıp açılsa da koşu sürüyor, sayfa yenilenince adımlar kaldığı yerden geliyor.
+- **Kuyruk için yeni bir servis kurmadım.** Postgres zaten var ve `SKIP LOCKED` ile iki işleyici aynı soruyu almıyor. Redis ya da RabbitMQ bir parça daha işletmek demekti.
+- **İşleyici bile her şeyi göremiyor.** Üzerine soru almadan hiçbir kullanıcının satırını okuyamıyor.
+- **Testler koruyor mu?** Yetki ve kuyrukla ilgili 12 kuralı bilerek bozdum, 12'sini de testler yakaladı.
+- **429 yanıtı.** Model sağlayıcısı "çok istek" deyince istemci 1,5 saniye sonra pes ediyordu. Artık çıkış servisi yerini koruyarak bekleyip yineliyor. Kotayı gören tek yer orası.
+
+### Görev 12: Arayüz
+
+Onaylanan taslağı React ile yazdım. 17 uçtan uca test gerçek api, işleyici, worker ve veritabanıyla çalışıyor; yalnızca modeller sahte. Testler ve ekran görüntüleri şunları yakaladı:
+
+- **Kaybolan soru.** Belge yüklenirken Enter'a basınca uyarı çıkıyor, yükleme bitince uyarı da kayboluyordu; soru hiç gönderilmiyordu. Artık yükleme bitince kendiliğinden gidiyor.
+- **Gereksiz bağlantılar.** Ekran her çizildiğinde canlı akış kapanıp yeniden açılıyordu. Sunucu günlüğündeki iptal satırlarından fark ettim.
+- **Üç ayrı "cevap yok".** "Belgelerinde yok" artık yalnızca arama bittiyse ve elenmiş bir cevap yoksa söyleniyor. Süre yetmediyse ya da yazılan cevap doğrulanamadıysa bu açıkça yazıyor.
+- **Dışarı çıkış.** Arayüz kapsayıcısının internete çıkışını ağ ayarıyla kapatmak istedim, denedim: Docker Desktop'ta etkisi yok. O kapsayıcıda anahtar ya da belge bulunmuyor, ama sunucuda bunu güvenlik duvarı kapatmalı.
