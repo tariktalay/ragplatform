@@ -9,6 +9,7 @@ from typing import Any
 
 from app.answer import schema
 from app.answer.evidence import EvidenceBook, order_for_prompt, render
+from app.answer.note import clean_note
 from app.answer.schema import Answer, Place, Result, Sentence, ShownSentence, Verdict
 from app.answer.verify import Calculated, Vocabulary, judge_all, locate
 from app.clients.llm import LLM, BudgetExceeded, InvalidModelOutput, ModelUnavailable, Pool
@@ -276,8 +277,13 @@ async def verify_and_fill(result: Result, answer: Answer, evidence: dict[str, Ev
     result.sentences = [ShownSentence(s.text, [locate(c, evidence[c.evidence_id]) for c in s.citations]) for s in sentences]
     result.calculations = [schema.Calculated(c.label, r.shown, r.formula, [locate(i.citation, evidence[i.citation.evidence_id]) for i in c.inputs])
                            for c, r in calculations]
-    if _has_new_fact(missing, result.question):
-        missing = "Part of the question was not found in the documents." if lang == "en" else "Sorunun bir kısmı belgelerde bulunamadı."
+    if not sentences and not calculations and not missing:
+        # Model cevabı bulduğunu söylüyor, denetçi "sorulan bu değil" diyor. Bilginin belgede olmadığı kesin değildir.
+        result.dropped = max(result.dropped, sum(v.reason == "off_topic" for v in verdicts))
+    if missing:
+        missing = clean_note(missing, result.question, [e.document_name for e in evidence.values()], lang)
+        if not missing and (sentences or calculations):
+            missing = "Part of the question was not found in the documents." if lang == "en" else "Sorunun bir kısmı belgelerde bulunamadı."
     unrelated = {(v.detail, e.document_name) for v in verdicts if v.reason == "foreign_subject" for e in evidence.values() if e.document_id in v.documents}
     notes = [f'"{name}" does not appear in {document}; its content could not be tied to what you asked.' if lang == "en" else
              f'"{name}" adı {document} belgesinde geçmiyor; oradaki bilginin sorduğun şeye ait olduğu doğrulanamadı.' for name, document in sorted(unrelated)]

@@ -110,9 +110,9 @@ async def test_free_text_is_not_an_answer(run):
 
 
 async def test_nothing_found_can_only_be_said_after_searching(run):
-    nothing = [("submit_answer", {"coverage": "none", "sentences": [], "calculations": [], "missing": "Sigorta şartı"})]
+    nothing = [("submit_answer", {"coverage": "none", "sentences": [], "calculations": [], "missing": "Teslim süresi yazmıyor."})]
     result, llm = await run(nothing, search("sigorta"), nothing)
-    assert result.status == "not_found" and result.missing == "Sigorta şartı" and result.nearest and len(llm.calls) == 3
+    assert result.status == "not_found" and result.missing == "Teslim süresi yazmıyor." and result.nearest and len(llm.calls) == 3
 
 
 async def test_unverified_sentence_gets_one_correction(run):

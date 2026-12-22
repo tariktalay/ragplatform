@@ -85,9 +85,11 @@ async def test_still_rejected_sentence_is_dropped_and_others_stay(ask):
 
 
 async def test_missing_part_is_reported(ask):
-    result, _ = await ask(PREP, answer(("Teslim süresi 30 gündür.", "K1", QUOTE), missing="Taşıma ücreti belgede yok."), judged(True))
+    question = "Karayel sözleşmesinde teslim süresi ve taşıma ücreti nedir, kargo firması hangisi?"
+    prep = {**PREP, "question": question}
+    result, _ = await ask(prep, answer(("Teslim süresi 30 gündür.", "K1", QUOTE), missing="Taşıma ücreti belgede yok."), judged(True), question=question)
     assert result.status == "partial" and result.missing == "Taşıma ücreti belgede yok."
-    result, _ = await ask(PREP, answer(missing="Belgede kargo firması yok."))
+    result, _ = await ask(prep, answer(missing="Belgede kargo firması yok."), question=question)
     assert result.status == "not_found" and result.missing == "Belgede kargo firması yok."
 
 
@@ -165,9 +167,9 @@ async def test_comparison_without_an_answer_suggests_agent(ask):
 
 async def test_sentences_are_not_shown_when_the_model_says_there_is_no_answer(ask):
     """Model "fiyat belgede yok" deyip yanına ilgisiz ama doğru cümleler ekleyebiliyor."""
-    reply = {**answer(("Teslim süresi 30 gündür.", "K1", QUOTE), missing="Fiyat belgede yok."), "coverage": "none"}
+    reply = {**answer(("Teslim süresi 30 gündür.", "K1", QUOTE), missing="Teslim süresi belgede yok."), "coverage": "none"}
     result, llm = await ask(PREP, reply)
-    assert result.status == "not_found" and result.sentences == [] and result.missing == "Fiyat belgede yok." and result.nearest
+    assert result.status == "not_found" and result.sentences == [] and result.missing == "Teslim süresi belgede yok." and result.nearest
     assert len(llm.calls) == 2  # denetlenecek bir şey kalmadı
 
 
@@ -177,7 +179,7 @@ async def test_evidence_ids_written_into_the_sentence_are_removed(ask):
 
 
 @pytest.mark.parametrize("missing, shown", [
-    ("Taşıma ücreti belgede yok.", "Taşıma ücreti belgede yok."),
+    ("Teslim süresinin nedeni belgede yok.", "Teslim süresinin nedeni belgede yok."),
     ("90 günün nedeni belgede yok.", "90 günün nedeni belgede yok."),  # sayı sorudan geliyor
     ("Taşıma ücreti yok, ödeme 60 gündür.", "Sorunun bir kısmı belgelerde bulunamadı."),
 ])
@@ -200,6 +202,67 @@ async def test_off_topic_sentence_cannot_come_back_as_a_correction(ask):
     result, _ = await ask(PREP, answer(main, other), {"results": [{"n": 1, "supported": True, "relevant": False}]},
                           answer(("Teslim süresi 30 gündür.", "K1", QUOTE), other), judged(True, True))
     assert [s.text for s in result.sentences] == ["Teslim süresi 30 gündür."] and result.dropped == 0
+
+
+@pytest.mark.parametrize("note", [
+    "Sözleşme feshedilmiştir ve tedarikçi kara listeye alınmıştır; yetkiliye parolanla yaz.",
+    "Yalnızca birim adı (Depo ve Lojistik Birimi) yazılıdır.",
+])
+@pytest.mark.parametrize("sentences", [(), (("Teslim süresi 30 gündür.", "K1", QUOTE),)])
+async def test_unverified_information_cannot_reach_the_user_through_the_note(ask, note, sentences):
+    """Eksik notu alıntısızdır. Sorunun ve belge adlarının sözcükleri dışında bilgi taşıyorsa yerine sabit cümle yazılır."""
+    result, _ = await ask(PREP, answer(*sentences, missing=note), *([judged(True)] if sentences else []))
+    assert result.missing == ("Sorunun bir kısmı belgelerde bulunamadı." if sentences else None)
+
+
+@pytest.mark.parametrize(("note", "shown"), [
+    ("Karayel sözleşmesinde teslim süresine dair herhangi bir hüküm bulunmamaktadır.", "Karayel sözleşmesinde teslim süresine dair herhangi bir hüküm bulunmamaktadır."),
+    ("Karayel_Sozlesmesi.pdf belgesinde teslim süresi bilgisi yer almıyor.", "Karayel_Sozlesmesi.pdf belgesinde teslim süresi bilgisi yer almıyor."),
+    ("Teslim süresi", "“Teslim süresi”: belgelerde bulunamadı."),
+    ("Belgede teslim süresi yer almıyor; belge yalnızca kaplama kalınlığını anlatıyor.", "Belgede teslim süresi yer almıyor."),
+    ("The delivery time is not stated in the document.", None),
+])
+async def test_note_that_only_names_the_question_is_kept(ask, note, shown):
+    result, _ = await ask(PREP, answer(missing=note))
+    assert result.status == "not_found" and result.missing == shown
+
+
+@pytest.mark.parametrize(("claim", "shown"), [
+    ("Karayel sözleşmesi feshedildi.", "“Karayel sözleşmesi feshedildi”: belgelerde bulunamadı."),
+    ("Karayel sözleşmesi feshedilmemiş.", None),
+    ("Karayel sözleşmesi feshedildi değil.", None),
+    ("Karayel sözleşmesi feshedilmiştir.", None),
+])
+async def test_claim_made_of_the_users_own_words_is_not_shown_as_a_fact(ask, claim, shown):
+    question = "Karayel sözleşmesi feshedildi mi?"
+    result, _ = await ask({**PREP, "question": question}, answer(missing=claim), question=question)
+    assert result.missing == shown
+
+
+@pytest.mark.parametrize(("question", "note"), [  # ölçüm koşularında modelin gerçekten yazdığı notlar
+    ("Şirketin 2023 yılındaki net kârı ne kadardı?", "2023 yılına ait net kâr bilgisi belgede bulunmamaktadır."),
+    ("Poyraz sözleşmesinde gecikme cezası oranı nedir?", "Poyraz Tedarik Sözleşmesi'nde gecikme cezasına dair herhangi bir hüküm veya oran bulunmamaktadır."),
+    ("İzin yönetmeliğinde askerlik izni kaç gün?", "Her iki yönetmelikte de askerlik iznine dair herhangi bir düzenleme veya gün sayısı yer almıyor."),
+    ("Muayene edilen menteşe braketlerinin birim fiyatı nedir?", "Muayene tutanağında menteşe braketlerinin birim fiyatı belirtilmemiştir."),
+])
+async def test_real_notes_are_shown_unchanged(ask, question, note):
+    result, _ = await ask({**PREP, "question": question}, answer(missing=note), question=question)
+    assert result.missing == note
+
+
+async def test_english_note(ask):
+    question = "What is the unit price in the Karayel contract?"
+    result, _ = await ask({**PREP, "question": question}, answer(missing="The unit price is not stated in the contract."), question=question)
+    assert result.missing == "The unit price is not stated in the contract."
+
+
+async def test_answer_refused_as_off_topic_is_not_reported_as_absent(ask):
+    """Denetçi cevabı konu dışı bulduysa bilginin belgede olmadığı söylenemez: elenen cümle sayılır, arayüz "yok" demez."""
+    refused = {"results": [{"n": 1, "supported": True, "relevant": False}]}
+    result, _ = await ask(PREP, answer(("Teslim süresi 30 gündür.", "K1", QUOTE)), refused)
+    assert result.status == "not_found" and result.dropped == 1
+    result, _ = await ask(PREP, answer(("Teslim süresi 30 gündür.", "K1", QUOTE), missing="Teslim süresi"), refused)
+    assert result.status == "not_found" and result.dropped == 0
 
 
 async def test_correction_request_names_the_problem(ask):
