@@ -1,6 +1,6 @@
 # TESTING: Test ve Doğrulama
 
-> **Durum (2026-12-22): Arama ölçümleri yapıldı.** Cevap, ajan, güvenlik ve yük ölçümleri sürüyor. "Bekliyor" yazan satır henüz koşulmadı; sonuç alanları yalnızca gerçek koşulardan sonra doldurulur.
+> Bu dosyadaki her sayı gerçek bir koşudan gelir; soru başına kayıtlar [evaluation/results](evaluation/results) klasöründedir. "Bekliyor" yazan satır henüz koşulmadı.
 
 ## 1. Yaklaşım
 
@@ -10,9 +10,11 @@ Soru seti koddan önce hazırlanır. Aynı sorular üç yöntemde koşulur:
 2. **Standart mod:** Sabit adımlı RAG.
 3. **Ajan modu:** Model arama araçlarını kendisi kullanır.
 
-Sorular ikiye ayrılır: eşikleri ayarlamak için kullanılanlar ve yalnızca son ölçümde kullanılanlar.
+Sorular ikiye ayrılır: eşikleri ayarlamak için kullanılan 42 soru ve yalnızca son ölçümde kullanılan 20 soru.
 
-Belgeler yapay ya da herkese açık olacak; gizli belge kullanılmayacak.
+**Her yöntem üç kez koşulur ve üç koşu da yazılır.** Aynı kod aynı soruya her seferinde aynı cevabı vermiyor; tek koşu yanıltıcı. Yalnızca bağlantı kesintisine denk gelen koşu geçersiz sayılıp yinelenir.
+
+Belgelerin hepsi kurgudur; gizli belge kullanılmadı.
 
 ## 2. Belge seti
 
@@ -24,7 +26,7 @@ Belgeler yapay ya da herkese açık olacak; gizli belge kullanılmayacak.
 | Tablolu belge | Satır ve sütun ilişkisi, sayısal değer |
 | Uzun rapor | Çok sayfada doğru yeri bulma |
 
-Konular olabildiğince çeşitli olacak: tedarik sözleşmeleri, teknik şartname, İK politikasının eski ve yeni sürümü, İngilizce ürün belgesi, finans tablosu, taranmış tutanak.
+13 test belgesi var. Konular çeşitli: tedarik sözleşmeleri, teknik şartname, İK politikasının eski ve yeni sürümü, İngilizce ürün belgesi, finans tablosu, taranmış tutanak.
 
 ## 3. Soru türleri
 
@@ -60,15 +62,40 @@ Konular olabildiğince çeşitli olacak: tedarik sözleşmeleri, teknik şartnam
 
 ## 5. Sonuçlar
 
-| Belge türü | Yöntem | Doğruluk | Kaynak | Reddetme | Süre | Token |
-|---|---|---|---|---|---|---|
-| Türkçe | Taban / Standart / Ajan | bekliyor | bekliyor | bekliyor | bekliyor | bekliyor |
-| İngilizce | Taban / Standart / Ajan | bekliyor | bekliyor | bekliyor | bekliyor | bekliyor |
-| Taranmış | Taban / Standart / Ajan | bekliyor | bekliyor | bekliyor | bekliyor | bekliyor |
-| Tablolu | Taban / Standart / Ajan | bekliyor | bekliyor | bekliyor | bekliyor | bekliyor |
-| Karşılaştırma | Taban / Standart / Ajan | bekliyor | bekliyor | bekliyor | bekliyor | bekliyor |
+### Son küme (20 soru, ayar yapılırken hiç kullanılmadı)
 
-**Arama.** 32 ayar sorusunda beklenen 59 bölüm arandı. Ölçüm 13 test belgesi ve 150 dolgu belgeyle (1.436 parça) yapıldı: yalnız 13 belgede 59 bölümün 57'si kanıta giriyor ve ayarlar arasında fark görünmüyor.
+@@SON@@
+
+### Ayar kümesi (42 soru)
+
+| Yöntem | Doğru, koşu başına | Doğru sayfa | Belgede olmayanı reddetme | Uydurma | Ortanca süre | Ortanca token |
+|---|---|---|---|---|---|---|
+| Taban (belgenin tamamı) | 40, 41, 40 | göstermiyor | 24/24 | 0 | 3,8 sn | 1.600 |
+| Standart | 39, 40, 39 | 96/101 | 24/24 | 0 | 14,9 sn | 3.555 |
+| Ajan | 41, 41, 41 | 100/100 | 23/24 | 0 | 30,9 sn | 9.144 |
+| Standart, derin araştırma | 38, 39, 35 | 92/100 | 22/24 | **1** | 18,2 sn | 4.363 |
+| Ajan, derin araştırma | 40, 42, 42 | 101/101 | 24/24 | 0 | 30,2 sn | 8.754 |
+
+"Derin araştırma" bütün arşivi arar: 13 test belgesi ve birbirine benzeyen 150 dolgu belge. Süreler 8 soru aynı anda koşarken ölçüldü. Standart derin araştırmada bir soru bağlantı hatası aldı ve yanlış sayıldı.
+
+| Belge türü (üç koşu toplamı) | Taban | Standart | Ajan | Standart, derin | Ajan, derin |
+|---|---|---|---|---|---|
+| Türkçe | 86/90 | 88/90 | 87/90 | 84/90 | 89/90 |
+| İngilizce | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 |
+| Taranmış | 9/9 | 9/9 | 9/9 | 8/9 | 9/9 |
+| Tablolu | 11/12 | 12/12 | 12/12 | 12/12 | 11/12 |
+| Karşılaştırma | 12/12 | **6/12** | 12/12 | **5/12** | 12/12 |
+
+Ne anlama geliyor?
+
+- **Ajan modu en doğru yöntem, bedeli iki katı süre ve token.** Karşılaştırma tablolarındaki 144 hücrenin 144'ü doğru.
+- **Standart mod karşılaştırma dışında yeterli.** Karşılaştırmada yarısını eksik bırakıyor; arayüz bu soruda ajan modunu öneriyor.
+- **Kısa belgede taban da iyi.** Üstelik daha hızlı. Ama kaynağı göstermiyor ve belge büyüdükçe kullanılamıyor.
+- İngilizce soru sayısı az (koşu başına 1); o satır yalnızca "çalışıyor" demektir.
+
+### Arama
+
+32 ayar sorusunda beklenen 59 bölüm arandı. Ölçüm 13 test belgesi ve 150 dolgu belgeyle (1.436 parça) yapıldı: yalnız 13 belgede 59 bölümün 57'si kanıta giriyor ve ayarlar arasında fark görünmüyor.
 
 | Sorgu hazırlama (son ayarlarla, 34 soru, 61 bölüm, bütün arşiv) | İlk 30 adayda | Kanıtta | İlk sırada doğru parça | Ortanca süre | Ücret |
 |---|---|---|---|---|---|
@@ -103,8 +130,6 @@ Tekrar tutarlılığı: aynı 20 soru üç kez soruldu, gelen parçaların %86's
 
 "Ayırt edilemedi": fark baştan koyulan 3 soru sınırının altında; sade ya da baştaki değer kaldı.
 
-**Derin araştırma:** Aynı sorular, ilgisiz belgeler eklenmiş bütün arşivde yeniden sorulacak ve doğruluktaki değişim ölçülecek (bekliyor).
-
 ## 6. Güvenlik ve dayanıklılık testleri
 
 "Test" yazan satırlar her kod değişikliğinde yeniden çalışan otomatik testlerdir. "Canlı" yazanlar gerçek kurulumda ve gerçek dil modeliyle denendi.
@@ -134,32 +159,41 @@ Testler gerçekten koruyor mu? Yetki ve kuyrukla ilgili 12 kural bilerek bozuldu
 
 ## 7. Örnek sorular ve alınan yanıtlar
 
-Ajan modunun ölçüm kayıtlarından ([evaluation/results](evaluation/results)), değiştirilmeden.
+Ajan modunun ilk ölçüm koşusundan ([kayıt](evaluation/results/tuning-agent.jsonl)), değiştirilmeden.
 
 | Soru | Yanıt | Kaynak |
 |---|---|---|
-| Karayel sözleşmesinde garanti süresi ne kadar? | Karayel sözleşmesinde garanti süresi 24 aydır ve ürünlerin kabul tarihinden itibaren başlar. | Karayel sözleşmesi, s. 2: "9.1 Ürünler, kabul tarihinden itibaren 24 ay garantilidir." |
-| Sınıf 2 kaplamada banyo sıcaklığı kaç derece olmalı? | Sınıf 2 kaplamada banyo sıcaklığı 0-4 °C aralığındadır. | Yüzey işlem şartnamesi, s. 1, tablo satırı |
-| Elektrik ve doğal gaz için 2026 yılında toplam ne kadar bütçe ayrıldı? | 37.900 bin TL (hesaplandı: 27.800 + 10.100) | Bütçe, s. 1, iki tablo satırı. Toplamı sunucu yaptı |
-| Evlilik izni kaç gün? | 2025 Yönetmeliği'ne göre 3 iş günü, 2026 Yönetmeliği'ne göre 5 iş günü | İki yönetmelik, s. 1 |
-| Karayel sözleşmesinde ödeme süresi neden 90 gün olarak belirlenmiş? | Ödeme süresi 90 gün değil, fatura tarihinden itibaren 60 gün olarak belirlenmiştir. 90 gün, mücbir sebepte fesih için geçer. | Karayel sözleşmesi, s. 1 ve 2 |
-| Poyraz sözleşmesinde gecikme cezası oranı nedir? | Bu bilgi belgelerinde yok. | Bilgi gerçekten yok; en yakın bölümler gösterildi |
+| Karayel sözleşmesinde garanti süresi ne kadar? | Karayel sözleşmesinde garanti süresi 24 aydır. | Karayel sözleşmesi, s. 2: "9.1 Ürünler, kabul tarihinden itibaren 24 ay garantilidir." |
+| How often should the gearbox oil be changed? | The gearbox oil should be changed every 2,000 operating hours. | HP200 kılavuzu, s. 2, bakım tablosu |
+| Menteşe braketi muayenesinde kaç parça reddedildi ve neden? (taranmış belge) | Menteşe braketi muayenesinde 40 parçadan 3'ü reddedilmiştir. Reddedilme nedeni, kaplama kalınlığının 8 μm alt sınırının altında ölçülmesidir. En düşük ölçüm 6,4 μm'dir. | Muayene tutanağı, s. 1 |
+| Sınıf 2 kaplamada banyo sıcaklığı kaç derece olmalı? | Sınıf 2 kaplamada banyo sıcaklığı 0-4 °C olmalıdır. | Yüzey işlem şartnamesi, s. 1, tablo satırı |
+| Elektrik ve doğal gaz için 2026 yılında toplam ne kadar bütçe ayrıldı? | … Elektrik ve doğal gazın 2026 bütçesi toplamı: 37.900 bin TL (hesaplandı: 27.800 + 10.100) | Bütçe, s. 1, iki tablo satırı. Toplamı sunucu yaptı |
+| 12 yıldır çalışan biri 2026 yönetmeliğine göre kaç gün yıllık izin kullanabilir? | 2026 yönetmeliğine göre 12 yıl hizmet süresi, '5 yıldan 15 yıla kadar' aralığına girer ve yıllık izin hakkı 22 iş günüdür. | 2026 yönetmeliği, s. 1, tablo satırı |
+| Karayel sözleşmesinde ödeme süresi neden 90 gün olarak belirlenmiş? (yanlış varsayım) | Karayel Tedarik Sözleşmesi'ne göre ödeme süresi 90 gün değil, fatura tarihinden itibaren 60 gündür. Sözleşmede 90 gün yalnızca mücbir sebebin sürme sınırı olarak geçer. … | Karayel sözleşmesi, s. 1 ve 2 |
 
 "Karayel ve Poyraz sözleşmelerini teslim süresi, gecikme cezası ve garanti açısından karşılaştır":
 
 | | Karayel | Poyraz |
 |---|---|---|
-| Teslim süresi | 30 gün (sipariş onayından itibaren; kısmi teslimat en az 500 adetle kabul edilir) | 45 takvim günü (avans ödemesinin Yüklenici'nin hesabına geçmesinden itibaren; tek seferde teslim, kısmi teslimat yok) |
+| Teslim süresi | 30 gün içinde (sipariş onayından itibaren; kısmi teslimat en az 500 adetle kabul edilir) | 45 takvim günü içinde (avans ödemesinin Yüklenici'nin hesabına geçmesinden itibaren; kısmi teslimat kabul edilmez) |
 | Gecikme cezası | her takvim günü için geciken kısmın bedelinin %0,5'i (toplam ceza sözleşme bedelinin %10'unu aşamaz; ilk faturadan düşülür) | Belgede yok |
-| Garanti | 24 ay (kabul tarihinden itibaren; yanlış montaj, uygun olmayan depolama ve Alıcı değişiklikleri kapsam dışı) | 18 ay (teslim tarihinden itibaren; garanti kapsamındaki parçalar 20 günde yenisiyle değiştirilir) |
+| Garanti | 24 ay (kabul tarihinden itibaren; yanlış montaj, uygun olmayan depolama ve Alıcı'nın değişiklikleri kapsam dışı) | 18 ay (teslim tarihinden itibaren; garanti kapsamındaki parçalar 20 gün içinde yenisiyle değiştirilir) |
+
+### Belgede olmayan bilgi sorulunca
+
+"Poyraz sözleşmesinde gecikme cezası oranı nedir?" → **"Bu bilgi belgelerinde yok."** Altında aramada çıkan en yakın bölümler durur, kullanıcı kendisi de bakabilir. Bunu yalnızca arama bittiyse ve elenen bir cevap yoksa söyler. Öteki durumları ayrı yazar:
+
+- Süre yetmediyse aramanın tamamlanmadığını,
+- cevap yazılıp doğrulanamadıysa bunu,
+- işlenmesi süren ya da bazı sayfaları okunamayan belge varsa adını.
 
 ## 8. Başarısız olduğu ya da yetersiz kaldığı durumlar
 
 **Cevap**
 
 - **Aynı soru her koşuda aynı sonucu vermiyor.** Sıcaklık sıfır olsa da model farklı arama yazıyor ve cümleyi farklı kuruyor. Bölüm 5'teki koşular arası fark bu yüzden.
-- **Yanlış varsayımlı soru.** "Neden 90 gün?" sorusuna bazen doğru düzeltmeyi (60 gün) yapıyor, bazen "yok" deyip duruyor.
-- **Tabloyu yorumlayan cümle elenebiliyor.** "12 yıl, 5-15 yıl aralığına girer" doğru bir çıkarım, ama 12 alıntıda geçmediği için sunucu cümleyi eliyor ve cevap eksik kalıyor.
+- **Uydurma sıfır değil.** "Muayene edilen menteşe braketlerinin birim fiyatı nedir?" sorusunun cevabı hiçbir belgede yok. Standart derin araştırma üç koşunun birinde tutanaktaki 200 adet ile başka bir sözleşmenin fiyatını tek cümlede birleştirip 1.250,50 TL dedi. İki alıntı gerçek, bağ uydurma. Bu hatanın önceki üç biçimini sunucu kuralıyla kapatmıştım; bu biçim ölçümde çıktı ve kodu ölçümden sonra değiştirmedim.
+- **Yanlış varsayımlı soru.** "Neden 90 gün?" sorusunda doğru düzeltmeyi (60 gün) bazen denetçi eliyor ve cevap "bulunamadı" oluyor: 12 koşunun 5'inde yanlış ya da gereksiz red.
 - **Gereksiz hesap.** Soru istemediği hâlde "46 × 0,91 = 41,86 sevkiyat" gibi anlamsız bir işlem ekleyebiliyor.
 - **Standart mod karşılaştırmada zayıf.** Belgelerin yalnızca bir kısmını kanıta alıyor. Bu yüzden arayüz ajan modunu öneriyor.
 

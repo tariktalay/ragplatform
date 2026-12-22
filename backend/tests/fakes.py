@@ -8,6 +8,7 @@ from app.clients.llm import ToolCall, ToolTurn, Usage
 class FakeLLM:
     def __init__(self, *replies, delay: float = 0):
         self.replies, self.calls, self.delay = list(replies), [], delay
+        self.paired, self._judged = [], None  # destek ve ilgi kararı aynı yanıttan beslenir
 
     def _next(self, messages):
         if not self.replies:
@@ -18,9 +19,13 @@ class FakeLLM:
         return reply(messages) if callable(reply) else reply  # kanıt kimlikleri koşu sırasında belli olur
 
     async def structured(self, messages, schema, *, pool, role="main", timeout=60):
-        self.calls.append({"messages": messages, "schema": schema.__name__, "pool": pool, "role": role, "timeout": timeout})
+        call = {"messages": messages, "schema": schema.__name__, "pool": pool, "role": role, "timeout": timeout}
+        relevance = schema.__name__ == "_Relevance"
+        (self.paired if relevance else self.calls).append(call)
         await asyncio.sleep(self.delay)
-        reply = self._next(messages)
+        reply = self._judged if relevance else self._next(messages)
+        if schema.__name__ == "_Support":
+            self._judged = reply
         return (schema.model_validate(reply) if isinstance(reply, dict) else reply), Usage(100, 20, 0.0001, 1)
 
     async def with_tools(self, messages, tools, *, pool, timeout=60):

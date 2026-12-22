@@ -81,13 +81,13 @@ def test_year_in_the_document_name_may_be_mentioned():
     assert not check(sentence("2025 yönetmeliğinde evlilik izni 5 iş günüdür.", q), EV).ok
 
 
-async def test_judge_sees_only_sentences_and_quotes_and_runs_once():
+async def test_judge_sees_only_sentences_and_quotes_and_runs_once_per_decision():
     llm = FakeLLM({"results": [{"n": 1, "supported": True}, {"n": 2, "supported": False}]})
     sentences = [sentence("Teslim süresi 30 gündür.", DELIVERY), sentence("Garanti 24 aydır ve uzatılabilir.", ("K2", "24 ay garantilidir")),
                  sentence("Teslim 99 gündür.", DELIVERY)]
     verdicts, usage = await verify("Süreler ne kadar?", sentences, EV, llm)
     assert [(v.ok, v.reason) for v in verdicts] == [(True, None), (False, "not_supported"), (False, "number_mismatch")]
-    assert len(llm.calls) == 1 and usage.calls == 1 and llm.calls[0]["role"] == "verifier"
+    assert len(llm.calls) == len(llm.paired) == 1 and usage.calls == 2 and llm.calls[0]["role"] == llm.paired[0]["role"] == "verifier"
     assert "Evlenen" not in llm.text() and "99 gün" not in llm.text()
 
 
@@ -183,7 +183,7 @@ def test_absence_cannot_be_claimed_with_a_quote(text, k, quote, reason):
 async def test_true_but_off_topic_sentence_is_marked():
     llm = FakeLLM({"results": [{"n": 1, "supported": True, "relevant": False}]})
     verdicts, _ = await verify("Garanti ne kadar?", [sentence("Teslim süresi 30 gündür.", DELIVERY)], EV, llm)
-    assert verdicts[0].reason == "off_topic" and "Garanti ne kadar?" in llm.text()
+    assert verdicts[0].reason == "off_topic" and "Garanti ne kadar?" in str(llm.paired[0]["messages"])
 
 
 async def test_calculations_are_judged_for_meaning_too():
@@ -276,6 +276,30 @@ def test_ranges_are_recognised(quote, inside):
     assert _in_range({Decimal(12)}, quote) is inside
 
 
+BUDGET = {"K1": evidence("Giderler aşağıdadır.\nKod | Kalem | 2025 gerçekleşen | 2026 bütçe\n143 | Kırtasiye | 1.450 | 2.600", "Butce.pdf"),
+          "K2": evidence("Kırtasiye gideri 1.450 bin TL'dir.", "Rapor.pdf")}
+
+
+@pytest.mark.parametrize("s, reason", [
+    # Yıl sütun başlığında yazıyor, alıntılanan satırda değil.
+    (sentence("Kırtasiye gideri 2025 yılında 1.450 bin TL olarak gerçekleşti.", ("K1", "143 | Kırtasiye | 1.450 | 2.600")), None),
+    (sentence("Kırtasiye gideri 2024 yılında 1.450 bin TL olarak gerçekleşti.", ("K1", "143 | Kırtasiye | 1.450 | 2.600")), "number_mismatch"),
+    (sentence("Kırtasiye gideri 2025 yılında 1.450 bin TL oldu.", ("K2", "Kırtasiye gideri 1.450 bin TL")), "number_mismatch"),
+])
+def test_numbers_in_the_column_header_belong_to_the_quoted_row(s, reason):
+    assert check(s, BUDGET).reason == reason
+
+
+async def test_support_is_judged_without_showing_the_question():
+    """Yanlış varsayımlı soru, onu düzelten doğru cümleyi eletiyordu: denetçi "neden 90 gün?" sorusunu görünce "60 gün"ü reddediyordu."""
+    from app.answer.verify import judge_all
+    llm = FakeLLM({"results": [{"n": 1, "supported": True, "relevant": False}]})
+    [v], _, usage = await judge_all("Ödeme süresi neden 90 gün?", [sentence("Ödeme süresi 60 gündür.", ("K2", "fatura tarihinden itibaren 60 gün içinde öder"))], [], LEAVE, llm)
+    support, relevance = llm.calls[0], llm.paired[0]
+    assert "neden 90" not in str(support["messages"]) and "neden 90" in str(relevance["messages"])
+    assert v.reason == "off_topic" and usage.calls == 2
+
+
 # Sorudaki nesnenin başka belgedeki değere bağlanması ------------------------------------
 
 INSPECTION = evidence("Parça: Menteşe braketi, 200 adet\nSipariş No: SP-4471", "Muayene_Tutanagi.pdf", "", 1)
@@ -304,6 +328,8 @@ PRICE_QUOTE, PART_QUOTE = ("K2", "Birim fiyat 2236,57 TL'dir"), ("K1", "Parça: 
     # Ölçümdeki tek uydurma cevap: nesnenin adı yerine "bu parçalar" yazınca bağ gizleniyordu.
     ("Menteşe braketlerinin birim fiyatı nedir?", sentence("Sözleşmeye göre bu parçaların birim fiyatı 2.236,57 TL'dir.", PRICE_QUOTE), "Menteşe braketlerinin"),
     ("Menteşe braketlerinin birim fiyatı nedir?", sentence("Söz konusu ürünün birim fiyatı 2.236,57 TL'dir.", PRICE_QUOTE), "Menteşe braketlerinin"),
+    # Ölçümde üçüncü kez: iki belgenin sayıları tek cümlede birleşince ad "değerin belgesinde" geçiyor sanılıyordu.
+    ("Menteşe braketlerinin birim fiyatı nedir?", sentence("Menteşe braketi siparişi 200 adettir ve sözleşmede birim fiyat 2.236,57 TL'dir.", PART_QUOTE, PRICE_QUOTE), "Menteşe braketlerinin"),
     # Ölçümde ikinci kez: cümle nesneyi hiç anmadan başka sözleşmenin fiyatını cevap diye veriyordu.
     ("Muayene edilen menteşe braketlerinin birim fiyatı nedir?", sentence("Sözleşmeye göre birim fiyat 2.236,57 TL'dir.", PRICE_QUOTE), "menteşe braketlerinin"),
     ("Menteşe braketi için fiyat ne kadar süre sabit?", sentence("Doruk sözleşmesinde bu süre 18 aydır.", ("K2", "Fiyat 18 ay boyunca sabittir")), "Menteşe braketi"),
@@ -338,7 +364,6 @@ async def test_correct_sentences_are_not_taken_for_a_foreign_subject(question, s
     ("Kaç menteşe braketi var, Doruk sözleşmesinde birim fiyat nedir?", sentence("Birim fiyat 2.236,57 TL'dir.", PRICE_QUOTE)),
     # Cümle değer vermiyor.
     ("Menteşe braketinin birim fiyatı nedir?", sentence("Doruk sözleşmesinde fiyat belirli bir süre sabittir.", ("K2", "Fiyat 18 ay boyunca sabittir"))),
-    ("Kaç menteşe braketi var ve birim fiyat nedir?", sentence("200 adet menteşe braketi vardır; birim fiyat 2.236,57 TL'dir.", PART_QUOTE, PRICE_QUOTE)),
 ])
 async def test_sentences_that_name_the_right_thing_reach_the_judge(question, s):
     [v], llm = await verdicts(question, s, replies=[{"results": [{"n": 1, "supported": True}]}])

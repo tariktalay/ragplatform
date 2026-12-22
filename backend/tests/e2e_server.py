@@ -61,7 +61,7 @@ class RuleLLM:
     async def structured(self, messages, schema, **_):
         await asyncio.sleep(0.15)  # canlı adımlar ekranda görülebilsin
         text = messages[-1]["content"]
-        if schema.__name__ == "_Judgement":
+        if schema.__name__ in ("_Support", "_Relevance"):
             reply = {"results": [{"n": r["n"], "supported": True} for r in json.loads(text)["satirlar"]]}
         elif schema.__name__ == "_Prepared":
             reply = {"question": re.findall(r"[^\n:>]+\?", text)[-1].strip(), "queries": [], "kind": "single"}

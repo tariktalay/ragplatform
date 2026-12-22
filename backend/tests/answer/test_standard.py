@@ -44,7 +44,7 @@ async def test_verified_answer(ask):
     assert result.status == "answered" and [s.text for s in result.sentences] == ["Teslim süresi 30 gündür."]
     c = result.sentences[0].citations[0]
     assert (c.document_name, c.page, c.quote, c.source) == ("Karayel_Sozlesmesi.pdf", 4, QUOTE, "chat")
-    assert result.usage.calls == 3 and result.usage.usd > 0
+    assert result.usage.calls == 4 and result.usage.usd > 0  # yazım, hazırlık ve denetçinin iki kararı
     assert [d["id"] for k, d in events if k == "step" and d["state"] == "done"] == ["prepare", "search", "write", "verify"]
     json.dumps(result.to_json())
 
@@ -53,9 +53,9 @@ async def test_first_question_is_searched_directly_and_follow_ups_are_prepared(a
     good = answer(("Teslim süresi 30 gündür.", "K1", QUOTE))
     assert rag.retrieval.query_prep == "history"
     result, llm = await ask(good, judged(True), prep="history")
-    assert result.status == "answered" and [c["schema"] for c in llm.calls] == ["Answer", "_Judgement"]
+    assert result.status == "answered" and [c["schema"] for c in llm.calls] == ["Answer", "_Support"]
     result, llm = await ask(PREP, good, judged(True), prep="history", question="peki süresi?", history=[Turn("Karayel sözleşmesi nedir?", "Tedarik.")])
-    assert [c["schema"] for c in llm.calls] == ["_Prepared", "Answer", "_Judgement"]
+    assert [c["schema"] for c in llm.calls] == ["_Prepared", "Answer", "_Support"]
 
 
 async def test_below_threshold_never_calls_the_answer_model(ask):
@@ -73,7 +73,7 @@ async def test_rejected_sentence_gets_one_correction(ask):
     result, llm = await ask(PREP, answer(("Teslim süresi 45 gündür.", "K1", QUOTE)),
                             answer(("Teslim süresi 30 gündür.", "K1", QUOTE)), judged(True))
     assert result.status == "answered" and result.sentences[0].text == "Teslim süresi 30 gündür."
-    assert "45 gündür" in llm.text(2) and [c["schema"] for c in llm.calls] == ["_Prepared", "Answer", "Answer", "_Judgement"]
+    assert "45 gündür" in llm.text(2) and [c["schema"] for c in llm.calls] == ["_Prepared", "Answer", "Answer", "_Support"]
 
 
 async def test_still_rejected_sentence_is_dropped_and_others_stay(ask):

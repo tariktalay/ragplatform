@@ -36,7 +36,7 @@ def _answer(shown: str) -> dict:
 
 
 def _structured(name: str, shown: str, last: str) -> dict:
-    if name == "_Judgement":
+    if name in ("_Support", "_Relevance"):
         return {"results": [{"n": r["n"], "supported": True, "relevant": True} for r in json.loads(last)["satirlar"]]}
     if name == "_Prepared":
         return {"needs_history": False, "question": _question(last), "queries": [], "kind": "single"}

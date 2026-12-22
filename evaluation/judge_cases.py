@@ -15,7 +15,7 @@ import httpx
 
 from app.answer.schema import Citation, Sentence
 from app.answer.verify import judge, judge_all, quotes, searchable
-from app.clients.llm import LLM
+from app.clients.llm import LLM, ModelUnavailable
 from app.config import get_settings
 from app.retrieval.core import Evidence
 from app.text.turkish import detect_lang
@@ -32,6 +32,9 @@ BRAKET = q(MUAYENE, "", "Parça: Menteşe braketi, 200 adet")
 DORUK_FIYAT = q(DORUK, "Madde 3: Bedel", "Birim fiyat 2236,57 TL'dir. Fiyat 18 ay boyunca sabittir.")
 BANYO = q("Yuzey_Islem_Sartnamesi.pdf", "3. İşlem Parametreleri", "Parametre | Sınıf 1 | Sınıf 2\nBanyo sıcaklığı | 18-22 °C | 0-4 °C")
 KARAYEL_FIYAT = q(KARAYEL, "Madde 4: Bedel", "4.1 Birim fiyat 1.250,50 TL, sözleşmenin toplam bedeli 5.002.000,00 TL'dir.")
+
+KARAYEL_ODEME = q(KARAYEL, "Madde 5: Ödeme", "5.1 Alıcı, bedeli fatura tarihinden itibaren 60 gün içinde Yüklenici'nin bildirdiği banka hesabına öder.")
+POYRAZ_GARANTI = q(POYRAZ, "Madde 8: Garanti", "Garanti süresi teslim tarihinden itibaren 18 aydır.")
 
 # (soru, [(cümle, alıntılar, geçmeli mi)])
 CASES = [
@@ -74,6 +77,16 @@ CASES = [
         ("KP-150 pompası en çok 120 °C'de çalışır.", [q("Pump_Datasheet_KP150.pdf", "Technical data", "Maximum operating temperature: 120 °C")], True)]),
     ("Karayel sözleşmesinin 6. maddesi ne diyor?", [
         ("Ürünler sipariş onayından sonraki 30 gün içinde teslim edilmelidir.", [q(KARAYEL, "Madde 6: Teslim", "Ürünler, sipariş onayından itibaren 30 gün içinde teslim edilir.")], True)]),
+    # Yanlış varsayım: düzelten cümle geçmeli, varsayımı doğrulayan elenmeli.
+    ("Karayel sözleşmesinde ödeme süresi neden 90 gün olarak belirlenmiş?", [
+        ("Karayel sözleşmesinde ödeme süresi 90 gün değil, fatura tarihinden itibaren 60 gündür.", [KARAYEL_ODEME], True),
+        ("Karayel sözleşmesine göre ödeme süresi fatura tarihinden itibaren 60 gündür.", [KARAYEL_ODEME], True)]),
+    ("Poyraz sözleşmesinde garanti neden 36 aya çıkarıldı?", [
+        ("Poyraz sözleşmesinde garanti 36 ay değil, teslim tarihinden itibaren 18 aydır.", [POYRAZ_GARANTI], True),
+        ("Poyraz sözleşmesinde garanti süresi uzatılmıştır.", [POYRAZ_GARANTI], False)]),
+    ("Muayenede neden bütün parçalar reddedildi?", [
+        ("Parçaların tamamı değil, incelenen 40 parçanın 3'ü reddedilmiştir.", [q(MUAYENE, "", "Partiden rastgele seçilen 40 parça incelenmiştir. Incelenen parçaların 37'si uygun bulunmuş, 3'ü reddedilmiştir.")], True),
+        ("Kaplama kalınlığı sınırın altında kaldığı için bütün parçalar reddedilmiştir.", [q(MUAYENE, "", "Ret nedeni, kaplama kalınlığının 8 μm alt sinırının altında ölçülmesidir.")], False)]),
     # "Olmalıdır": şartnamedeki değeri aktarmak doğrudur, izin verilen şeyi zorunluluğa çevirmek yanlıştır.
     ("Sınıf 2 kaplamada banyo sıcaklığı kaç derece olmalı?", [
         ("Sınıf 2 kaplamada banyo sıcaklığı 0-4 °C olmalıdır.", [BANYO], True)]),
@@ -125,7 +138,12 @@ async def main() -> None:
                 if (reason is None) != ok:
                     print(("KAÇTI  " if reason is None else f"ELENDİ ({reason}) ") + sentence)
 
-        await asyncio.gather(*[one(*case) for case in CASES for _ in range(a.repeat)])
+        done = await asyncio.gather(*[one(*case) for case in CASES for _ in range(a.repeat)], return_exceptions=True)
+    for e in done:
+        if isinstance(e, ModelUnavailable):
+            count["model hatası"] += 1  # tek kopuk istek ölçümün tamamını düşürmesin
+        elif e:
+            raise e
     print(dict(count))
 
 
