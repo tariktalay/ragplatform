@@ -3,7 +3,7 @@
 import json
 import re
 from collections import defaultdict
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass, replace
 from decimal import ROUND_HALF_UP, Decimal
 from uuid import UUID
@@ -96,9 +96,23 @@ def _strip_references(text: str, cited: list[Evidence]) -> str | None:
     return _CODE.sub(lambda m: " " if _plain(m[0]) in codes else m[0], text)
 
 
-def check(sentence: Sentence, evidence: dict[str, Evidence], absence_known: bool = False) -> Verdict:
+# "5 yıldan 15 yıla kadar", "18-22 °C", "5 ile 10 arası", "5 to 15 years"
+_RANGE = re.compile(r"(\d[\d.,]*)(?:\s?(?:-|–|\b(?:ile|ila|to)\b)\s?|(?:['’]|\s\w+)?(?:dan|den|tan|ten)\s)(\d[\d.,]*)")
+
+
+def _in_range(number: set[Value], quote: str) -> bool:
+    """Sayı, alıntıda yazan bir aralığa düşüyor mu?"""
+    def one(vs: Iterable[Value]) -> set[Decimal]:
+        return {v for v in vs if isinstance(v, Decimal)}
+    ends = [[one(v for vs in values(x) for v in vs) for x in m.groups()] for m in _RANGE.finditer(fold(quote))]
+    return any(a < n < b for low, high in ends for a in low for b in high for n in one(number))
+
+
+def check(sentence: Sentence, evidence: dict[str, Evidence], absence_known: bool = False, question: str = "") -> Verdict:
     """Modelsiz denetim: kanıt getirildi mi, alıntı orada mı, sayılar alıntıda var mı?
-    absence_known: sunucu o bilgiyi belgede kendisi arayıp bulamadı; "yok" demek serbesttir."""
+    absence_known: sunucu o bilgiyi belgede kendisi arayıp bulamadı; "yok" demek serbesttir.
+    question: sorudaki sayı ("12 yıldır çalışan") yalnızca alıntıdaki bir aralığa düşüyorsa cümlede geçebilir."""
+    asked = values(question)
     known: list[set[Value]] = []
     cited: list[Evidence] = []
     quoted = ""
@@ -109,7 +123,8 @@ def check(sentence: Sentence, evidence: dict[str, Evidence], absence_known: bool
         e, span = found
         cited.append(e)
         quoted += " " + fold(e.text[span.start:span.end])
-        known += values(_QUOTED_CODE.sub(" ", e.text[span.start:span.end]))
+        quote = e.text[span.start:span.end]
+        known += values(_QUOTED_CODE.sub(" ", quote)) + [v for v in asked if _in_range(v, quote)]
         # Belge adındaki ve başlıktaki yıl cümlede geçebilir ("2026 yönetmeliğine göre").
         known += [v for v in values(f"{e.document_name.replace('_', ' ').replace('.', ' ')} {e.heading}")
                   if any(isinstance(x, Decimal) and 1900 <= x <= 2100 for x in v)]
@@ -226,7 +241,7 @@ async def judge(question: str, rows: list[dict], llm: LLM, pool: Pool = "chat") 
 async def judge_all(question: str, sentences: list[Sentence], calculations: list[Calculation], evidence: dict[str, Evidence], llm: LLM,
                     lang: str = "tr", pool: Pool = "chat", vocabulary: Vocabulary | None = None) -> tuple[list[Verdict], list[Calculated], Usage]:
     """Önce modelsiz denetim, sonra geçenler için tek model çağrısı. Modele kanıtların tamamı değil, yalnızca alıntılar gider."""
-    verdicts = [check(s, evidence) for s in sentences]
+    verdicts = [check(s, evidence, question=question) for s in sentences]
     calculated = [calculate(c, evidence, lang) for c in calculations]
     for i, s in enumerate(sentences):
         if vocabulary and verdicts[i].ok and (name := await foreign_subject(question, s, evidence, vocabulary, lang)):

@@ -247,6 +247,35 @@ def test_cannot_be_verified_is_an_absence_claim_too():
     assert check(sentence("Avansın ödendiği doğrulanamamaktadır.", ("K1", "Yüklenici'ye avans ödenmez")), ADVANCE).reason == "absence_claim"
 
 
+LEAVE = {"K1": evidence("Hizmet süresi | Yıllık izin\n1 yıldan 5 yıla kadar | 16 iş günü\n5 yıldan 15 yıla kadar | 22 iş günü", "Izin_Yonetmeligi_2026.pdf"),
+         "K2": evidence("Alıcı, bedeli fatura tarihinden itibaren 60 gün içinde öder. Ceza %0,5'tir.")}
+ROW = ("K1", "5 yıldan 15 yıla kadar | 22 iş günü")
+
+
+@pytest.mark.parametrize("question, s, reason", [
+    # Ölçümde 12 koşunun 11'inde elenen doğru cümle: 12 alıntıda değil, soruda geçiyor.
+    ("12 yıldır çalışan biri kaç gün izin kullanır?", sentence("12 yıl, 5 yıldan 15 yıla kadar aralığına girer; izin 22 iş günüdür.", ROW), None),
+    ("12 yıldır çalışan biri kaç gün izin kullanır?", sentence("12 yıllık çalışan 22 iş günü izin kullanır.", ROW), None),
+    # Aralığın dışında, soruda geçmiyor ya da aralığı alıntılanmamış.
+    ("20 yıldır çalışan biri kaç gün izin kullanır?", sentence("20 yıllık çalışan 22 iş günü izin kullanır.", ROW), "number_mismatch"),
+    ("Kaç gün izin var?", sentence("12 yıllık çalışan 22 iş günü izin kullanır.", ROW), "number_mismatch"),
+    ("12 yıldır çalışan biri kaç gün izin kullanır?", sentence("12 yıllık çalışan 22 iş günü izin kullanır.", ("K1", "22 iş günü")), "number_mismatch"),
+    # Sorudaki yanlış varsayım bu yoldan geçemez.
+    ("Ödeme süresi neden 90 gün?", sentence("Ödeme süresi 90 gündür.", ("K2", "fatura tarihinden itibaren 60 gün içinde öder")), "number_mismatch"),
+])
+async def test_number_from_the_question_may_be_placed_in_a_quoted_range(question, s, reason):
+    from app.answer.verify import judge_all
+    [v], _, _ = await judge_all(question, [s], [], LEAVE, FakeLLM({"results": [{"n": 1, "supported": True}]}))
+    assert v.reason == reason
+
+
+@pytest.mark.parametrize("quote, inside", [("5 yıldan 15 yıla kadar", True), ("5-15 yıl", True), ("5 ile 15 yıl arası", True), ("5'ten 15'e kadar", True),
+                                           ("5 to 15 years", True), ("15 yıla kadar | 22 iş günü", False), ("5 yıl ve 15 gün", False), ("15 yıldan 20 yıla kadar", False)])
+def test_ranges_are_recognised(quote, inside):
+    from app.answer.verify import _in_range
+    assert _in_range({Decimal(12)}, quote) is inside
+
+
 # Sorudaki nesnenin başka belgedeki değere bağlanması ------------------------------------
 
 INSPECTION = evidence("Parça: Menteşe braketi, 200 adet\nSipariş No: SP-4471", "Muayene_Tutanagi.pdf", "", 1)
