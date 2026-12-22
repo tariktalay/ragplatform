@@ -194,7 +194,7 @@ OpenAI API'sinde sıralama ucu yok. Bu yüzden Open WebUI'ın dış sıralama se
 
 1. **Kabul:** Dosya türü içeriğinden doğrulanır. Sınırlar: 50 MB, 300 sayfa, resimde 40 megapiksel. Aynı kullanıcı aynı dosyayı yeniden yüklerse yeniden işlenmez.
 2. **Kuyruk:** `api` işi yazar ve hemen döner. `worker` sıradan alır.
-3. **İzole işleme:** Her belge ayrı alt süreçte, süre ve bellek sınırıyla işlenir. Alt süreç iş bitince kapanır; sızan bellek onunla gider.
+3. **İzole işleme:** Belgeler `worker`'ın içindeki ayrı bir alt süreçte, süre ve bellek sınırıyla işlenir. Modeli yeniden yüklemek 5-10 saniye sürdüğü için alt süreç belgeler arasında açık kalır, 20 belgede bir yenilenir; sızan bellek onunla gider.
 4. **Metin çıkarımı, sayfa bazında:**
    - Kullanılabilir metin katmanı varsa o kullanılır.
    - Yoksa OCR yapılır.
@@ -329,7 +329,7 @@ Belge silinince dosyası, sayfaları, parçaları ve vektörleri silinir; deneti
 
 | Tehdit | Önlem |
 |---|---|
-| Zararlı PDF ya da resim | İçerikten tür doğrulama, sınırlar, yetkisiz kullanıcıyla çalışan ve internete çıkamayan `worker`, belge başına alt süreç |
+| Zararlı PDF ya da resim | İçerikten tür doğrulama, sınırlar, yetkisiz kullanıcıyla çalışan ve internete çıkamayan `worker`, belgeyi `worker`'dan ayrı bir alt süreçte açma |
 | Belgeye ya da dosya adına gizlenmiş talimat | Belge metni ve bilgileri modele "veri" olarak verilir. Araçlar salt okunur; kod çalıştırma, internet ve yazma aracı yok. En kötü durumda ajan kullanıcının zaten görebildiği bir belgeyi okur |
 | Ortak listeye yanlış ya da zararlı belge eklenmesi | Kaynakta "ortak belge, ekleyen: …" yazar, ekleme ve kaldırma denetim kaydına girer. **Kalan risk:** içeriği yanlış bir belge doğru kaynakla alıntılanabilir; onay akışı hedef mimaride |
 | Cevap üzerinden veri sızdırma | Arayüz dış görsel ve bağlantı yüklemez, içerik güvenlik politikası yalnızca kendi sunucusuna izin verir |

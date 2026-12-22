@@ -275,6 +275,9 @@ PRICE_QUOTE, PART_QUOTE = ("K2", "Birim fiyat 2236,57 TL'dir"), ("K1", "Parça: 
     # Ölçümdeki tek uydurma cevap: nesnenin adı yerine "bu parçalar" yazınca bağ gizleniyordu.
     ("Menteşe braketlerinin birim fiyatı nedir?", sentence("Sözleşmeye göre bu parçaların birim fiyatı 2.236,57 TL'dir.", PRICE_QUOTE), "Menteşe braketlerinin"),
     ("Menteşe braketlerinin birim fiyatı nedir?", sentence("Söz konusu ürünün birim fiyatı 2.236,57 TL'dir.", PRICE_QUOTE), "Menteşe braketlerinin"),
+    # Ölçümde ikinci kez: cümle nesneyi hiç anmadan başka sözleşmenin fiyatını cevap diye veriyordu.
+    ("Muayene edilen menteşe braketlerinin birim fiyatı nedir?", sentence("Sözleşmeye göre birim fiyat 2.236,57 TL'dir.", PRICE_QUOTE), "menteşe braketlerinin"),
+    ("Menteşe braketi için fiyat ne kadar süre sabit?", sentence("Doruk sözleşmesinde bu süre 18 aydır.", ("K2", "Fiyat 18 ay boyunca sabittir")), "Menteşe braketi"),
     ("What is the unit price of the Menteşe braketi?", sentence("The unit price of these parts is 2,236.57 TL.", PRICE_QUOTE), "Menteşe braketi"),
     ("SP-4471 siparişinin birim fiyatı nedir?", sentence("SP-4471 için birim fiyat 2.236,57 TL'dir.", ("K1", "Sipariş No: SP-4471"), PRICE_QUOTE), "SP-4471"),
 ])
@@ -302,7 +305,10 @@ async def test_correct_sentences_are_not_taken_for_a_foreign_subject(question, s
 @pytest.mark.parametrize("question, s", [
     ("Doruk sözleşmesinin birim fiyatı nedir?", sentence("Doruk sözleşmesinde birim fiyat 2.236,57 TL'dir.", PRICE_QUOTE)),  # belge adında geçiyor
     ("Isıl işlemin fiyatı nedir?", sentence("Isıl işlem için birim fiyat 2.236,57 TL'dir.", PRICE_QUOTE)),  # belgenin başka yerinde geçiyor
-    ("Menteşe braketi için fiyat ne kadar süre sabit?", sentence("Doruk sözleşmesinde bu süre 18 aydır.", ("K2", "Fiyat 18 ay boyunca sabittir"))),  # "bu süre" bir nesne değil
+    # Soru değerin belgesini adıyla anıyor: iki ayrı şey soruluyor.
+    ("Kaç menteşe braketi var, Doruk sözleşmesinde birim fiyat nedir?", sentence("Birim fiyat 2.236,57 TL'dir.", PRICE_QUOTE)),
+    # Cümle değer vermiyor.
+    ("Menteşe braketinin birim fiyatı nedir?", sentence("Doruk sözleşmesinde fiyat belirli bir süre sabittir.", ("K2", "Fiyat 18 ay boyunca sabittir"))),
     ("Kaç menteşe braketi var ve birim fiyat nedir?", sentence("200 adet menteşe braketi vardır; birim fiyat 2.236,57 TL'dir.", PART_QUOTE, PRICE_QUOTE)),
 ])
 async def test_sentences_that_name_the_right_thing_reach_the_judge(question, s):

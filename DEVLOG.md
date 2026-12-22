@@ -276,9 +276,9 @@ Aramadan önceki kısa model çağrısını beğeniyordum: ara ayarlarla ölçt�
 
 ### Görev 9: Standart mod ve doğrulama (Kapı 2)
 
-Kapı: en az %85 doğru, 0 uydurma, en fazla %5 gereksiz red. Sonuç: sohbetteki belgelerde 38/42, bütün arşivde 37/42, ikisinde de 0 uydurma.
+Kapı: en az %85 doğru, 0 uydurma, en fazla %5 gereksiz red. Sonuç: sohbetteki belgelerde 38/42, bütün arşivde 37/42, ikisinde de 0 uydurma. (Bunlar o günkü tek koşular. Üçer koşuluk son ölçüm Görev 14'te; orada bir uydurma çıktı.)
 
-**Önce rahatsız edici bir sonuç.** Karşılaştırma tabanım, yani belgenin tamamını modele vermek, 40 sorunun 39'unu bildi; üstelik daha hızlı ve daha ucuzdu. Belgelerim 1-14 sayfa olduğu için bu şaşırtıcı değil. RAG'i yine de seçiyorum, ama "daha doğru" olduğu için değil:
+**Önce rahatsız edici bir sonuç.** Karşılaştırma tabanım, yani belgenin tamamını modele vermek, üç koşuda 42 sorunun 40, 41 ve 40'ını bildi; üstelik daha hızlı ve daha ucuzdu. Belgelerim 1-14 sayfa olduğu için bu şaşırtıcı değil. RAG'i yine de seçiyorum, ama "daha doğru" olduğu için değil:
 
 - Tam metnin token'ı belgeyle birlikte büyür. 300 sayfalık belgede ya da bütün arşivde kullanılamaz.
 - Tam metin, cevabın hangi satırdan geldiğini göstermiyor ve cevabı denetlemiyor.
@@ -305,7 +305,7 @@ Kapı: en az %85 doğru, 0 uydurma, en fazla %5 gereksiz red. Sonuç: sohbetteki
 
 ### Görev 10: Ajan modu ve karşılaştırma (Kapı 3)
 
-Kapı: hücrelerin en az %85'i doğru, yanlış "belgede yok" en fazla %5. Sonuç: 24/24 hücre doğru. Bütün sorularda sohbette 40/42, bütün arşivde 42/42.
+Kapı: hücrelerin en az %85'i doğru, yanlış "belgede yok" en fazla %5. Sonuç: 24/24 hücre doğru. Bütün sorularda sohbette 40/42, bütün arşivde 42/42 (tek koşu).
 
 - **"Belgede yok" kararını model veremiyor.** Model bir hücreye "yok" yazınca sunucu o başlığı o belgede kendisi arıyor. Eşiği ölçerek seçtim: belgede olan başlıkların puanı 0,20'nin üstünde, olmayanlarınki 0,06'nın altındaydı. Eşik 0,1.
 - **Ajan daha doğru ama daha pahalı.** Bütün arşivde standart mod 37, ajan 42 soruyu bildi. Token ortancası yaklaşık iki katı. Bu yüzden varsayılan değil, anahtar.
@@ -332,3 +332,22 @@ Onaylanan taslağı React ile yazdım. 17 uçtan uca test gerçek api, işleyici
 - **Gereksiz bağlantılar.** Ekran her çizildiğinde canlı akış kapanıp yeniden açılıyordu. Sunucu günlüğündeki iptal satırlarından fark ettim.
 - **Üç ayrı "cevap yok".** "Belgelerinde yok" artık yalnızca arama bittiyse ve elenmiş bir cevap yoksa söyleniyor. Süre yetmediyse ya da yazılan cevap doğrulanamadıysa bu açıkça yazıyor.
 - **Dışarı çıkış.** Arayüz kapsayıcısının internete çıkışını ağ ayarıyla kapatmak istedim, denedim: Docker Desktop'ta etkisi yok. O kapsayıcıda anahtar ya da belge bulunmuyor, ama sunucuda bunu güvenlik duvarı kapatmalı.
+
+### Görev 13: Bağımsız kod incelemesi
+
+Bütün dalı, geliştirme görüşmesini görmemiş ayrı bir yapay zekâ oturumuna incelettim. Her bulguyu önce kodda doğruladım, sonra kırılan bir test yazıp düzelttim. Kritik bulgu çıkmadı; sekiz önemli bulgunun sekizi de haklıydı:
+
+| Bulgu | Düzeltme |
+|---|---|
+| "Bulunamayan" notu denetlenmiyordu. Model oraya istediği bilgiyi yazabilirdi | Notta yalnızca sorunun, belge adlarının ve "yer almıyor" gibi sözlerin sözcükleri geçebiliyor. Kuralı kayıtlı 104 gerçek notla denedim; ilk hâli zararsız notları da atıyordu, gevşettim |
+| Hiç okunamayan tarama "metinli sayfa" sayılıyordu, en kötü sayfalar görsel modele gitmiyordu | Boş metin katmanı artık metin sayılmıyor. Okunamayan sayfa sayısı listede ve cevabın yanında yazıyor |
+| Denetçinin "konu dışı" dediği cevap için "belgelerinde yok" deniyordu | O durumda "doğrulanabilen bir cevap çıkmadı" yazıyor |
+| Uzun taramaya sayfa sayısından bağımsız 10 dakika veriliyordu | Süre sayfa sayısıyla uzuyor |
+| İşlenirken silinen belgenin sayfa görüntüleri diskte kalıyordu | Siliniyor |
+| İnternetsiz kurulum anlatılmıştı ama betik yine derlemeye çalışıyordu | `baslat.sh --internetsiz` |
+| Model sunucusu ücret bildirmezse harcama sınırı sessizce çalışmıyordu | Fiyat ayardan veriliyor; ücret bilinmiyorsa istekler duruyor |
+| 500'den fazla ortak belge olunca kullanıcının kendi belgesi listeden düşüyordu | Önce kendi belgeleri kalıyor, sohbet de belgelerini listeden bağımsız biliyor |
+
+İncelemenin "olası" dediği bir şeyi de testle gösterdim: soru, yeni eklenen belgeden önce sunucuya varabiliyordu. Artık belgenin kaydını bekliyor.
+
+**Ders:** "Doğrulanmamış cümle kullanıcıya gitmez" kuralını kendim koymuştum, ama yalnızca cümleler için denetlemiştim. Not alanı aklıma gelmemişti.

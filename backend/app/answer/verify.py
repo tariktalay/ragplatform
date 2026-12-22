@@ -180,6 +180,7 @@ async def foreign_subject(question: str, sentence: Sentence, evidence: dict[str,
     """Sorudaki nesne, değerin alındığı belgede hiç geçmiyor ama başka bir belgede geçiyorsa onun adını döndürür.
 
     Model, bir belgedeki parçaya başka belgedeki fiyatı bağlayabiliyor; denetleyen küçük model de bunu çoğu kez kaçırıyor.
+    Cümle nesneyi anmasa da verdiği değer sorunun cevabı diye okunur; soru değerin belgesini adıyla anıyorsa sorun yoktur.
     Doğru cümleleri elememek için dar tutuldu: ad ya bir koddur ya da yan yana iki sözcüktür ve belgeyle soru aynı dildedir."""
     documents = _value_documents(sentence, evidence)
     cited = [evidence[c.evidence_id] for c in sentence.citations]
@@ -188,7 +189,10 @@ async def foreign_subject(question: str, sentence: Sentence, evidence: dict[str,
     names = searchable(" ".join(e.document_name for e in cited))
     others = searchable("\n".join(e.text for e in evidence.values() if e.document_id not in documents))
     words = re.findall(r"\w+(?:-\w+)*", question)
-    said = {word_stem(w) for w in (*re.findall(r"\w+(?:-\w+)*", sentence.text), *(words if _POINTS_BACK.search(fold(sentence.text)) else ()))}
+    sources = searchable(" ".join(e.document_name for e in cited if e.document_id in documents))
+    asked_there = any(len(w) >= 4 and word_stem(w) in sources for w in words)
+    implied = _POINTS_BACK.search(fold(sentence.text)) or (values(_QUOTED_CODE.sub(" ", sentence.text)) and not asked_there)
+    said = {word_stem(w) for w in (*re.findall(r"\w+(?:-\w+)*", sentence.text), *(words if implied else ()))}
     usable = [len(w) >= 4 and not w.isdecimal() and (stem := word_stem(w)) in said and stem in others and stem not in names for w in words]
     groups = [(w,) for w, ok in zip(words, usable, strict=True) if ok and any(ch.isdigit() for ch in w)]
     groups += [(v, w) for v, w, a, b in zip(words, words[1:], usable, usable[1:], strict=False)
