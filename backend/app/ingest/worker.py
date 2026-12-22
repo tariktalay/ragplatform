@@ -4,6 +4,7 @@ import asyncio
 import base64
 import logging
 import multiprocessing
+import shutil
 import signal
 import time
 from collections.abc import Awaitable, Callable
@@ -59,8 +60,8 @@ class ParserProcess:
     20 belgede bir yenilenir.
     """
 
-    def __init__(self, factory: Callable[[], Parser], timeout: float = 600, max_documents: int = 20):
-        self._factory, self._timeout, self._max = factory, timeout, max_documents
+    def __init__(self, factory: Callable[[], Parser], timeout: float = 600, seconds_per_page: float = 30, max_documents: int = 20):
+        self._factory, self._timeout, self._per_page, self._max = factory, timeout, seconds_per_page, max_documents
         self._process = self._pipe = None
         self._count = 0
         self._lock = asyncio.Lock()
@@ -80,14 +81,14 @@ class ParserProcess:
             self._pipe.close()
             self._process = None
 
-    def _run(self, path: Path) -> ParsedDocument:
+    def _run(self, path: Path, pages: int) -> ParsedDocument:
         if self._process is None or not self._process.is_alive() or self._count >= self._max:
             self.close()
             self._start()
         self._count += 1
         try:
             self._pipe.send(path)
-            if not self._pipe.poll(self._timeout):
+            if not self._pipe.poll(max(self._timeout, pages * self._per_page)):  # taranmış sayfanın OCR'ı 10-13 saniye sürüyor
                 self.close()
                 raise ParseFailed("süre doldu")
             result = self._pipe.recv()
@@ -98,9 +99,9 @@ class ParserProcess:
             raise result
         return result
 
-    async def parse(self, path: Path) -> ParsedDocument:
+    async def parse(self, path: Path, pages: int = 1) -> ParsedDocument:
         async with self._lock:
-            return await asyncio.to_thread(self._run, path)
+            return await asyncio.to_thread(self._run, path, pages)
 
 
 @dataclass(frozen=True)
@@ -174,17 +175,18 @@ class Worker:
 
     async def _process(self, job: Job) -> None:
         async with self.db.tx() as c:
-            row = await (await c.execute("SELECT name FROM documents WHERE id = %s", (job.document_id,))).fetchone()
+            row = await (await c.execute("SELECT name, page_count FROM documents WHERE id = %s", (job.document_id,))).fetchone()
         if row is None:
             return
-        doc = await self.process.parse(original_path(self.settings.files_dir, job.document_id))
+        doc = await self.process.parse(original_path(self.settings.files_dir, job.document_id), row[1] or 1)
         await apply_vision(doc, self.read_image, self.cfg.parsing)
         chunks = chunk(doc, self.cfg.chunking, row[0], self.count_tokens)
         if not chunks:
             raise ParseFailed("belgede okunabilir metin yok")
         vectors = await self.embed([f"{c.prefix}\n{c.text}".strip() for c in chunks])
         await asyncio.to_thread(self._write_images, job.document_id, doc)
-        await self._save(job, doc, chunks, vectors)
+        if not await self._save(job, doc, chunks, vectors):
+            await asyncio.to_thread(shutil.rmtree, page_image_path(self.settings.files_dir, job.document_id, 1).parent, True)
 
     def _write_images(self, document_id: UUID, doc: ParsedDocument) -> None:
         for page in doc.pages:
@@ -192,14 +194,15 @@ class Worker:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(page.image)
 
-    async def _save(self, job: Job, doc: ParsedDocument, chunks: list[Chunk], vectors: list[list[float]]) -> None:
+    async def _save(self, job: Job, doc: ParsedDocument, chunks: list[Chunk], vectors: list[list[float]]) -> bool:
+        """Belge bu arada silindiyse False döner."""
         document_id = job.document_id
         lang = detect_lang(" ".join(p.text for p in doc.pages))
         stem = "english" if lang == "en" else "turkish"
         async with self.db.tx() as c:
-            # Belge bu arada silindiyse kaydedilecek bir şey yoktur; iş kaydı da onunla silinmiştir.
+            # Silinen belgenin iş kaydı da onunla silinmiştir.
             if not await (await c.execute("SELECT 1 FROM documents WHERE id = %s FOR UPDATE", (document_id,))).fetchone():
-                return
+                return False
             await c.execute("DELETE FROM chunks WHERE document_id = %s", (document_id,))
             await c.execute("DELETE FROM pages WHERE document_id = %s", (document_id,))
             async with c.cursor() as cur:
@@ -223,6 +226,7 @@ class Worker:
                             (embedding_signature(self.settings),))
             await c.execute("UPDATE ingestion_jobs SET status = 'done', error = NULL WHERE id = %s", (job.id,))
             await self._announce(c, document_id)
+        return True
 
     async def _announce(self, c, document_id: UUID) -> None:
         await c.execute("SELECT pg_notify('documents', %s), pg_notify('runs', '')", (str(document_id),))

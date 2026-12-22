@@ -24,6 +24,7 @@ class Document(BaseModel):
     error: str | None
     page_count: int | None
     vision_pages: int  # görsel modelle okunan sayfa sayısı
+    unread_pages: int  # ne OCR'ın ne görsel modelin güvenle okuyabildiği sayfa sayısı
     shared: bool
     mine: bool
     added_by: str
@@ -32,7 +33,8 @@ class Document(BaseModel):
 
 COLUMNS = """d.id, d.name, d.mime, d.status, d.error, d.page_count, d.visibility = 'shared' AS shared, d.owner_id = current_user_id() AS mine,
              u.display_name AS added_by, d.created_at AS added_at,
-             (SELECT count(*) FROM pages p WHERE p.document_id = d.id AND p.method = 'vision') AS vision_pages"""
+             (SELECT count(*) FROM pages p WHERE p.document_id = d.id AND p.method = 'vision') AS vision_pages,
+             (SELECT count(*) FROM pages p WHERE p.document_id = d.id AND p.low_quality) AS unread_pages"""
 
 
 async def list_documents(c, where: str = "true", params: dict | None = None, limit: int = 500) -> list[Document]:

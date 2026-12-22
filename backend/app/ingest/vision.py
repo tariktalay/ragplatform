@@ -20,6 +20,8 @@ def is_unreliable(page: ParsedPage, cfg: ParsingConfig) -> bool:
     """Güven, okunan metnin doğruluğunu; kapsama, sayfanın ne kadarının okunduğunu gösterir. İkisi de gerekir."""
     if page.method != "ocr":
         return False
+    if page.confidence is None and not page.text and not page.pictures:  # OCR hiçbir şey bulmadı: ya boş sayfadır ya hiç okunamamıştır
+        return (page.coverage or 0) < cfg.min_ocr_coverage
     return (page.confidence or 0) < cfg.min_ocr_confidence or (page.coverage or 0) < cfg.min_ocr_coverage
 
 
