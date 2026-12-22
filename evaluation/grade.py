@@ -20,15 +20,20 @@ def has_fact(fact: str, text: str) -> bool:
     return any(_has(option, text) for option in fact.split("|"))
 
 
+def _split_ranges(text: str) -> str:
+    """0-4 iki sayıdır, 2026-06-30 tek tarih."""
+    return re.sub(r"\d{4}-\d{2}-\d{2}|(?<=\d)-(?=\d)", lambda m: " " if m[0] == "-" else m[0], text)
+
+
 def _has(fact: str, text: str) -> bool:
     wanted, given = _plain(fact), _plain(text)
     if re.search(rf"(?<![\w.,]){re.escape(wanted)}(?![\d])(?![.,]\d)", given):
         return True
-    numbers = values(re.sub(r"(?<=\d)-(?=\d)", " ", fact))
+    numbers = values(_split_ranges(fact))
     if not numbers:
         return False
     # Sayı başka biçimde yazılmış olabilir (yirmi dört ay, 30.06.2026); birimiyle birlikte aranır.
-    known = values(re.sub(r"(?<=\d)-(?=\d)", " ", text))
+    known = values(_split_ranges(text))
     if not all(any(n & k for k in known) for n in numbers):
         return False
     if any(not isinstance(v, Decimal) for n in numbers for v in n):

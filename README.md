@@ -5,11 +5,14 @@ Belgelerine Türkçe ya da İngilizce soru sorarsın; cevap yalnızca belgelerde
 - PDF, JPG ve PNG okur, taranmış sayfaları tanır.
 - **Standart mod** sabit adımlarla cevaplar. **Ajan modu** belgeleri kendisi araştırır ve belgeleri tablo hâlinde karşılaştırır.
 - **Derin araştırma** açıkken yalnızca sohbetteki belgeler değil, erişebildiğin bütün belgeler aranır.
+- Selam, teşekkür ya da belge dışı bir mesaja da karşılık verir, ama **yalnızca belgelerden cevap verdiğini söyler**. Bu cevapların metni sabittir, model yazmaz.
 - Kurum içinde, internete kapalı çalışacak biçimde kuruldu. Dışarı çıkan tek bağlantı dil modeli adresidir; o da kurum içindeki bir modele çevrilebilir.
 
 > Dil modeli adresi dışarıdaysa (örnek ayarda Wiro) soruyla ilgili belge bölümleri ve iyi okunamayan sayfaların görüntüleri o adrese gider. Gizli belgeleri yalnızca kurum içi modelle kullan.
 
 ![Mimari](docs/design/mimari.svg)
+
+Modların karşılaştırması ve bütün özellikler: [docs/ozellikler.md](docs/ozellikler.md)
 
 ## Kurulum
 
@@ -27,6 +30,16 @@ Kullanıcı eklemek ya da parola yenilemek için:
 
 ```bash
 docker compose run --rm migrate python -m app.users ayse "Ayşe Yılmaz"
+```
+
+Yeni sürüme geçerken servisleri yeniden kur, sonra eski belgeleri yeni ayrıştırıcıyla yenile. Belgeler yenilenirken aranmaya devam eder:
+
+```bash
+docker compose up -d --build --wait
+```
+
+```bash
+docker compose exec worker python -m app.ingest.reindex
 ```
 
 Denemek için hazır belgeler [evaluation/documents](evaluation/documents) klasöründedir. Hepsi kurgudur.
@@ -95,7 +108,7 @@ docker compose run --rm evaluation python -m evaluation.load
 docker compose run --rm evaluation python -m evaluation.answers --mode agent
 ```
 
-İlk komut test belgelerini yükler, ikincisi soruları sorar ve cevapları beklenenle karşılaştırır. `--mode` değerleri: `baseline`, `standard`, `agent`. Sonuçlar ve bilinen zayıflıklar [TESTING.md](TESTING.md) dosyasında.
+İlk komut test belgelerini yükler, ikincisi soruları sorar ve cevapları beklenenle karşılaştırır. `--mode` değerleri: `baseline`, `standard`, `agent`. Sohbet mesajlarını ve kandırma denemelerini koşmak için aynı komutta `evaluation.messages` yazılır; o koşudan önce `docker compose stop worker` gerekir. Sonuçlar ve bilinen zayıflıklar [TESTING.md](TESTING.md) dosyasında.
 
 ## Testler
 
@@ -117,6 +130,7 @@ Testler Docker'da geçici bir Postgres açar. Arayüz testleri kurulu Chrome'u k
 - `web` kapsayıcısının dışarı çıkışını sunucunun güvenlik duvarı kapatmalı; ayrıntı [compose.yaml](compose.yaml) içinde.
 - Word ve Excel dosyaları okunmaz.
 - Doğrulama bazen doğru bir cümleyi eler. Böyle durumda ekranda kaç cümlenin gösterilmediği yazar.
+- Bir belge silinince ondan alınan alıntılar da silinir, ama eski sohbetlerdeki cevap cümleleri kalır. Cümlenin de gitmesi için sohbet silinmelidir.
 
 ## Belgeler
 
@@ -124,5 +138,6 @@ Testler Docker'da geçici bir Postgres açar. Arayüz testleri kurulu Chrome'u k
 |---|---|
 | [DEVLOG.md](DEVLOG.md) | Geliştirme günlüğü: kararlar, denemeler, hatalar |
 | [TESTING.md](TESTING.md) | Ölçümler, örnek cevaplar, başarısız durumlar |
+| [Özellikler](docs/ozellikler.md) | Modların, case isteklerinin ve hazır bir ürünün karşılaştırması |
 | [Tasarım](docs/design/2026-12-22-belge-analiz-tasarim.md) | Mimari ve kararlar |
 | [RAG tasarımı](docs/design/2026-12-22-rag-tasarimi.md) | Belge işleme, arama, ayarlar |

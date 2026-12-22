@@ -11,6 +11,7 @@ from evaluation.questions import ExpectedCell, Question
     ("36 ay|36 months", "The warranty is 36 months.", True), ("96,5 milyon", "Harcama 96,5 milyon TL oldu.", True),
     ("0-4", "Banyo sıcaklığı 0-4 °C olmalıdır.", True), ("0-4", "Banyo sıcaklığı 0 ile 4 °C arasındadır.", True),
     ("Ankara", "Uyuşmazlıkları Ankara Mahkemeleri çözer.", True), ("30 Haziran 2026", "Sonraki bakım 30.06.2026 tarihindedir.", True),
+    ("30 Haziran 2026", "Sonraki bakım tarihi 2026-06-30.", True), ("30 Haziran 2026", "Sonraki bakım tarihi 2026-07-30.", False),
     ("500.200", "Sonuç: 500.200 TL", True), ("mal kabul", "Süre malın kabulünden sonra başlar.", False),
     ("2,000", "Change the oil every 2,000 operating hours.", True),
 ])
@@ -66,3 +67,11 @@ def test_cells():
              cell("Gecikme cezası", "B.pdf", "found", "%2")]
     assert grade_cells(q, table) == ["correct", "false_missing", "uncertain", "correct", "fabricated"]
     assert grade_cells(q, []) == ["wrong"] * 5
+
+
+def test_full_text_answer_that_admits_the_absence_is_judged_like_ours():
+    """Tabanın ayrı bir "bulunamayan" alanı yok; yokluğu cevabın içinde söylüyor."""
+    from evaluation.answers import admits_absence
+    honest = "Belgede depo sorumlusunun adı verilmemiştir. Sorumlu olarak 'Depo ve Lojistik Birimi' belirtilmiştir."
+    assert admits_absence(honest) == honest and admits_absence("Sorumlunun adı Ali Kaya'dır.") is None
+    assert grade(question(answerable=False), honest, refused=False, missing=admits_absence(honest)) == "related"

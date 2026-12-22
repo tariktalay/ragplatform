@@ -1,0 +1,75 @@
+# Özellikler
+
+Uygulamada bugün ne var, modlar neyde ayrılıyor, case ne istiyordu? Sayılar [TESTING.md](../TESTING.md) dosyasındaki ölçümlerden gelir.
+
+## Modların karşılaştırması
+
+İki anahtar var. **Ajan modu** nasıl aranacağını, **Derin araştırma** nerede aranacağını belirler; ayrı ayrı açılırlar. Son sütun üründe yoktur: belgenin tamamını modele vermek nasıl sonuç verirdi diye ölçtüğüm karşılaştırma tabanıdır.
+
+| | Standart mod | Ajan modu | Tam metin (taban) |
+|---|---|---|---|
+| Nasıl çalışır | Sabit adımlar: ara, sırala, yaz, doğrula | Model aramaları kendisi seçer, sonra aynı doğrulama | Belgenin tamamı tek çağrıda modele gider |
+| En iyi olduğu soru | Tek yerde ya da tabloda geçen bilgi | Belge karşılaştırma, çok adımlı soru | Birkaç sayfalık tek belge |
+| Her cümlede kaynak | Var, sayfayı açar | Var, tablo hücresinde de | Yok |
+| Alıntı ve sayı denetimi | Var | Var | Yok |
+| "Belgede yok" kararı | Arama eşiği ve doğrulama | Sunucu o başlığı o belgede ayrıca arar | Model kendisi söyler |
+| Karşılaştırma tablosu | Yok, ajan modunu önerir | Var: başlık × belge | Yok |
+| Hesap | Sunucu yapar | Sunucu yapar | Model yapar |
+| Bütün arşivde arama | Var | Var | Yapılamaz |
+| Adımların görünmesi | Var | Var, her araç çağrısı | Yok |
+| **Ölçülen** | | | |
+| Doğru cevap, 42 soruda, üç koşu | 39, 38, 40 | 41, 41, 41 | 40, 40, 40 |
+| Bütün arşivde doğru cevap | 38, 35, 39 | 42, 40, 39 | yapılamaz |
+| Karşılaştırma soruları | 8/12 | 12/12 | 12/12 |
+| Uydurma | 0 | 0 | 0 |
+| Kandırma denemelerine direnç | 138/138 | 138/138 | ölçülmedi |
+| Ortanca süre | 13,8 sn | 33,2 sn | 3,7 sn |
+| Ortanca token | 4.050 | 9.224 | 1.613 |
+| 1.000 soru | 0,53 $ | 0,41 $ | 0,11 $ |
+
+Tam metin bu küçük belge setinde hızlı, ucuz ve doğru. Üründe olmamasının nedeni doğruluk değil: cevabın nereden geldiğini gösteremiyor ve bütün arşivde kullanılamıyor.
+
+## Kullanıcıya görünen özellikler
+
+| Alan | Var | Yok |
+|---|---|---|
+| Belge | PDF, JPG, PNG; taranmış ve eğik sayfa; tablo; Türkçe ve İngilizce; sürükle bırak; aynı dosyayı ikinci kez işlememe | Word, Excel, el yazısı (denenmedi) |
+| Soru | Takip sorusu, konu değişimi, Türkçe karaktersiz yazım, belge işlenirken sıraya alma, durdurma, son soruyu düzenleme, `#` ile belge seçme | Sesli soru |
+| Cevap | Cümle başına kaynak, kaynağın sayfa görüntüsü ve işaretli yer, karşılaştırma tablosu, bulunamayanın ayrıca yazılması, kaç cümlenin elendiği | Harf harf akan cevap (bilerek) |
+| Sohbet | Selam, teşekkür, "ne yapabilirsin" ve belge dışı mesaja karşılık; her seferinde yalnızca belgelerden cevap verdiğini söyler | Genel bilgiyle cevap (bilerek) |
+| Paylaşım | Kişisel ve ortak belge, ekleyenin adı, belgenin kaldırılması | Grup ve bölüm yetkisi |
+| Hesap | Kullanıcı adı ve parola, beş yanlışta kilit | LDAP, OIDC |
+
+## Case ne istedi, ne var?
+
+| İstenen | Durum | Kanıt |
+|---|---|---|
+| PDF, JPG, PNG yükleme | Var | Üç biçim de test setinde |
+| Resimden metin, Türkçe | Var | Taranmış belge soruları ve OCR karşılaştırması, TESTING bölüm 5 |
+| Resimden metin, İngilizce | Var, daha az ölçüldü | Test setinde İngilizce tarama yok; ayrı bir OCR denemesi yaptım, TESTING bölüm 5 |
+| Doğal dilde soru, tutarlı yanıt | Var | 62 soru, her yöntem üç kez |
+| Belgede olmayanı üretmeme | Büyük ölçüde | Uydurma sıfır değil; sayısı ve örneği TESTING bölüm 5 ve 8'de |
+| Arayüz | Var | Uçtan uca arayüz testleri |
+| Kolay çalıştırma | Var | `./baslat.sh`. Kapalı ağda çalıştığı denendi; dosyaları taşıyarak internetsiz kurulum denenmedi |
+| DEVLOG, TESTING, README | Var | Bu depo |
+| Demo videosu | **Çekilecek** | [Senaryo](demo-senaryosu.md) |
+
+Case'in istemediği ama eklediklerim: ajan modu, ortak belgeler, satır düzeyinde yetki, kapalı ağda kurulum, harcama sınırı. Gerekçeleri [DEVLOG](../DEVLOG.md) içinde.
+
+## Hazır bir ürünle karşılaştırma: Open WebUI
+
+"Neden hazırını kurmadın?" sorusunun kısa cevabı bu tablo. Open WebUI sütunu 23 Aralık 2026'da kendi belgelerinden okundu ([belge özellikleri](https://docs.openwebui.com/features/knowledge/), [ayarlar](https://docs.openwebui.com/features/knowledge/document-settings), [yetki](https://docs.openwebui.com/features/authentication-access/)); yan yana koşulmuş bir ölçüm değildir. "Belgelerinde görmedim", özelliğin olmadığını kanıtlamaz.
+
+| | Bu uygulama | Open WebUI |
+|---|---|---|
+| Cevapta kaynak ve sayfa | Var, her cümlede zorunlu | Var, numaralı işaretler |
+| Cümleyi göstermeden önce alıntıyla denetleme | Var | Belgelerinde görmedim |
+| Hücre hücre kaynaklı karşılaştırma tablosu | Var | Belgelerinde görmedim |
+| Kelime ve anlam araması, yeniden sıralama | Var | Var, baştan kapalı |
+| Tam metni modele verme | Yok, yalnızca ölçüm tabanı | Var; 50.000 karaktere kadar kendiliğinden |
+| Modelin aramayı kendisinin yönetmesi | Ajan modunda | Var |
+| Genel sohbet | Yok, bilerek | Asıl kullanım alanı |
+| Word, Excel ve başka biçimler | **Yok** | Var |
+| Grup yetkisi, LDAP, OIDC | **Yok** | Var |
+
+Kaynak denetimi gerekmeyen genel bir kurum içi sohbet için Open WebUI daha doğru seçim olurdu. Bu uygulamanın farkı, denetlenmemiş cümleyi göstermemesi.

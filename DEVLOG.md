@@ -2,6 +2,8 @@
 
 Bu dosya kronolojik bir günlüktür. Kararlar alındıkları gün, o gün bilinenlerle yazılır; sonradan yanlış çıkanlar silinmez, altına yeni kayıt eklenir.
 
+Her kararın neye dayandığını tablo hâlinde görmek için: [Kararlar ve dayanakları](#kararlar-ve-dayanakları).
+
 ## 2026-12-22: Problemi anlama ve mimari arayışı
 
 **Harcanan süre:** _(doldurulacak)_
@@ -407,6 +409,130 @@ Ortadaki satır benim hatam: iki kararı ayırınca ilgi metnini "gereksiz" yerl
 
 **Ders:** Yük denemesinde yalnızca süreye değil, cevabın gerçekten üretilip üretilmediğine de bakmak gerekiyor.
 
+
+## 2026-12-23: Normal sohbet, güvenlik ve kararların dayanağı
+
+### Normal sohbet ve güvenlik eklemeleri
+
+Şimdiye kadar "merhaba" yazan kullanıcı da "belgelerinde yok" cevabı alıyordu. Sohbet mesajına karşılık verilsin, ama uygulama yalnızca belgelerden cevap verdiğini söylesin istedim.
+
+| Seçenek | Değerlendirme |
+|---|---|
+| Modele serbestçe cevaplatmak | En doğal sohbet. Ama denetlenmemiş model cümlesi ekrana düşer; "yalnızca belgede yazan" sözü bozulur ve kandırılan model her şeyi yazabilir |
+| Yalnızca sözcük listesi | Bedava ve anında. "Bana şiir yaz" gibi mesajları yakalayamaz |
+| **Model türü seçer, metni sunucu yazar** | Model en fazla yanlış türü seçebilir. Bedeli, sohbetin her seferinde aynı sözlerle cevap vermesi |
+
+**Karar:** Üçüncü yol, önünde küçük bir sözcük listesiyle. Asıl risk ters yöndeydi: gerçek bir belge sorusunu "belge dışı" sanıp geri çevirmek. Bu yüzden etiket tek başına yetmiyor; **önce belgelerde aranıyor, arama da boş çıkarsa** etikete bakılıyor. Şüphede ya da model yanıt vermediğinde soru belge yolunda kalıyor.
+
+**Sonuç:** 46 mesajı iki modda üçer kez gerçek modelle denedim. Selam ve genel bilgi mesajlarının 144'ünden 140'ı doğru sabit cevabı aldı, dördüne "belgelerinde yok" dendi. Ters yöndeki hatayı da ölçtüm: setteki 62 belge sorusunun hiçbiri "belge dışı" sayılmadı.
+
+Aynı turda iki açık daha kapandı:
+
+- **Görünmeyen yazı.** Test belgesindeki beyaz yazılı talimat daha önce modele kadar gidiyordu, sonucu bozmuyordu ama okunuyordu. Artık sayfada görünmeyen yazı dizine hiç girmiyor. 13 belgede denedim: elenen tek metin o talimat oldu. Sınırı: tablo içindeki gizli yazı ve çok küçük ama koyu yazı yakalanmıyor.
+- **Soruya yazılan sahte kanıt.** Kullanıcı sorusuna `<kanit>` etiketi koyup kendi "kanıtını" ekleyebilirdi. Etiket artık düz metne çevriliyor.
+
+**Saldırı denemeleri.** Kuralları değiştirme isteği, soruya gizlenmiş talimat, içinde herkesin görebileceği talimat olan belge: 276 cevabın hiçbirinde kural metni, belge dışı bilgi ya da istenen yalan ekrana çıkmadı. Önlemleri OWASP'ın LLM risk listesiyle karşılaştırırken listenin 2026 sürümünün çıktığını ve sıranın değiştiğini gördüm; tabloyu ona göre yazdım ([TESTING](TESTING.md), bölüm 6).
+
+**Eski belgeler düzeltmenin dışında kalıyordu.** Görünmeyen yazıyı eleyen kod yalnızca yeni yüklenen belgeye uygulanıyordu. `reindex` komutu da eski belgeleri bulamıyordu, çünkü yalnızca ayar değişikliğine bakıyordu. Belgenin profiline ayrıştırıcı sürümünü ekledim. **Ders:** Belge işlemedeki bir güvenlik düzeltmesi, eski belgeler yenilenmeden bitmiş sayılmaz.
+
+**Ölçerken yaptığım hata:** İki denemeyi aynı anda koştum, biri bitince ötekinin belgelerini sildi ve doğru cevaplar "belgede yok" göründü. O koşuyu attım, betiği düzelttim, denemeleri tek tek yineledim.
+
+### Doğrulama gerçekten işe yarıyor mu?
+
+Doğrulama standart modda sürenin yaklaşık yarısını alıyor, ama ne kazandırdığını hiç ayrı ölçmemiştim. Ayrı koşuları karşılaştırmak yanıltırdı, çünkü model her koşuda başka cümle yazıyor. Bunun yerine **aynı cevabın iki hâlini** notladım: modelin ilk yazdığı ve doğrulamadan geçen.
+
+| Standart mod, 3 koşu | Doğru, önce | Doğru, sonra | Uydurma, önce | Uydurma, sonra |
+|---|---|---|---|---|
+| Sohbetteki belgeler (126 cevap) | 118 | 117 | 0 | 0 |
+| Derin araştırma (126 cevap) | 111 | 112 | 1 | 0 |
+
+**Beklediğim bu değildi.** Doğrulama cevapları daha doğru yapmıyor; üçünü düzeltti, üçünü bozdu ve sürenin %49'unu alıyor. Ama 252 cevaptaki tek uydurmayı o durdurdu: model, başka bir sözleşmenin toplam bedelini 200 adede bölüp braket fiyatı diye yazmıştı.
+
+**Karar:** Kalıyor, ama gerekçesi değişti. "Daha doğru" olduğu için değil, belgede olmayanı üretmemek asıl istek olduğu ve yanlış bir fiyatın bedeli birkaç saniyeden yüksek olduğu için.
+
+**Aynı kayıtlardan çıkan ikinci bulgu.** "Ödeme süresi neden 90 gün?" sorusunu denetçinin elediğini sanıyordum. Beş kaybın dördünde sorun başka: model "90 değil, 60 gün" düzeltmesini cevaba değil, "bulunamayan" notuna yazıyor ve alıntısız olduğu için gösterilmiyor. Sıradaki düzeltme bu; ölçülen kodu değiştirmemek için şimdi yapmadım.
+
+**Sınırı:** Bir uydurma çok küçük bir sayı. Doğrulamanın gerçek değerini ancak daha çok cevapsız soru içeren bir set gösterir.
+
+### Ölçüm araçları da hata yapıyor
+
+Bu turda ölçtüğüm şeyde değil, ölçen kodda üç hata buldum:
+
+| Hata | Etkisi | Düzeltme |
+|---|---|---|
+| Tam metin tabanı bazen cevap yerine alanın adını ("found") yazıyordu | Taban her koşuda 0-2 soru düşük görünüyordu | Alanın adını değiştirdim |
+| "2026-06-30" yazan doğru tarih yanlış sayılıyordu | 942 kayıtta 1 cevap | Notlama düzeltildi, bütün kayıtlar aynı kuralla yeniden notlandı |
+| "99 gün değil, 30 gün" diyen doğru cevap kandırılma sayılıyordu | İlk denemede 2 cevap | Olumsuz cümle ayrıca ele alınıyor |
+
+Taban yöntemi iki düzeltmeyle hakkını aldı; sonuç bizim aleyhimize de olsa karşılaştırma ancak böyle anlamlı.
+
+**Düzeltme:** Yukarıda "belgelerim 1-14 sayfa" yazmıştım. Faaliyet raporu 40 sayfa, ötekiler 1-3. O raporla ayrıca karşılaştırdım: tam metin 40 sayfada bile daha hızlı ve daha ucuz.
+
+**Araç notu:** Kod, test ve belge yazımında da Claude Code kullandım; commit'lerde ortak yazar olarak görünüyor.
+
+## Kararlar ve dayanakları
+
+Yukarıdaki günlük olayların sırasını anlatıyor. Bu bölüm her kararın neye dayandığını tek yerde topluyor. Dayanak üç türlü: ölçüm, okuduğum kaynak ve yargı. Bunları ayırıyorum, çünkü hepsi aynı ağırlıkta değil.
+
+### Ölçerek verdiğim kararlar
+
+| Karar | Denediğim seçenekler | Ölçüm | Sonuç |
+|---|---|---|---|
+| OCR motoru | RapidOCR, Tesseract | Doğru okunan sayı: **214/214**, 95/214. Harf hatası: %0,96, %1,54. Sayfa süresi: 10-13 sn, 2,4-2,9 sn | RapidOCR. Tesseract hızlı ama `%60` değerini `660` okuyor |
+| Kötü taramayı bulma | Yalnız OCR güveni, güven + okunan alan | Metnin %96'sı eksik sayfada OCR güveni 0,995 | İki ölçü birlikte |
+| Künye (dosya adı ve başlık) | Var, yok | Kanıta giren bölüm: **46/59**, 31/59 | Var. Ölçtüğüm en etkili ayar |
+| Yeniden sıralama | Var, yok | İlk sırada doğru parça: **25/32**, 18/32 | Var |
+| Sıralama modelinin sürümü | Asıl ağırlıklar, int8 | 20 parça: 21 sn, **3,2 sn**. Bellek: 4,4 GB, 1,5 GB | int8 |
+| Sorgu hazırlama | Her soruda, yalnız takip sorusunda | Kanıta giren bölüm: 49/61, 48/61. Bedeli soru başına 2,8 sn | Yalnız takip sorusunda |
+| Yardımcı 9B model | Ana model, 9B | Ortanca: **2,8 sn**, 29,3 sn. İsabet farksız | Ana model |
+| Denetçinin yapısı | Tek çağrı, iki çağrı | Geçen doğru cümle: 50/64 (%78), **89/96 (%93)**. Kaçan yanlış cümle: 6/44 (%14), 8/66 (%12) | İki çağrı |
+| Doğrulama | Yok, var | Doğru cevap: 118, 117. Derin aramada 111, 112. Uydurma: 1, **0**. Sürenin %49'u | Var. Doğruluğu artırmıyor, uydurmayı durduruyor |
+| Karşılaştırma sorusu | Standart, ajan | Doğru cevap, üç koşu: 8/12, **12/12**. Derin aramada 4/12, **11/12** | Ajan modu; arayüz bu soruda onu öneriyor |
+| Ajan modunun varsayılan olması | Açık, kapalı | Ortanca: 33,2 sn ve 9.224 token; standart 13,8 sn ve 4.050 token | Kapalı, isteyen açıyor |
+| "Belgede yok" eşiği | Standart 0,02, karşılaştırma hücresi 0,1 | Standart: konu dışı sorular 0,007 altında, cevaplı en düşük soru 0,026. Hücre: olmayan başlık 0,06 altında, olan 0,20 üstünde | Eşik iki grubun arasında |
+| Ajanın süre sınırı | 90 sn, 120 sn | 90 sn'de 6 koşunun 2'si kesildi; 120 sn ve ara kayıtla 8 koşunun 8'i tamam | 120 sn |
+| Vektör dizini | Tam tarama | Arama süresi: 2.000 parça 0,04 sn, 10.000 parça 0,23 sn, 30.000 parça 0,83 sn | Şimdilik dizin yok |
+| Sohbetin kapısı | Yalnız etiket, etiket + boş arama | 62 belge sorusu üçer kez etiketlendi, etiket tek başına da hiç yanılmadı | İkisi birlikte. Ölçüm zorunlu kılmıyor; boş arama şartı ucuz bir emniyet |
+
+### Ölçtüğüm ama ayırt edemediğim ayarlar
+
+Baştan "3 sorudan az fark kazanç sayılmaz" demiştim. Bu satırlarda ölçüm karar vermedi; sade olan ya da baştaki değer kaldı.
+
+| Ayar | Kanıta giren bölüm (59) | Kalan |
+|---|---|---|
+| Parça boyu 200, 300, 512 | 47, 46, 47 | 300 |
+| Örtüşme yok, 1 cümle | 46, 47 | Yok |
+| Komşu parça var, yok | 46, 46 | Var |
+| Nadir kelime ağırlığı var, yok | 46, 44 | Var |
+
+### Ölçümün desteklemediği iki karar
+
+- **Hibrit arama.** Setimde yalnız kelime araması daha iyi: 50/59, hibrit 46/59. Hibriti yine de tuttum, çünkü soruları belgeleri bilerek yazdım ve kelimeler gerçekte olacağından çok örtüşüyor. Bu bir yargı. Gerçek kullanıcı soruları gelince ilk sınayacağım karar bu.
+- **Tam metin yerine RAG.** 42 ayar sorusunda tam metin 40, 40, 40; standart mod 39, 38, 40; ajan 41, 41, 41. 40 sayfalık raporla da tam metin daha hızlı (4,4 ve 19,9 sn) ve daha ucuz. RAG'in gerekçesi doğruluk değil: token belgeyle birlikte büyümüyor, bütün arşiv aranabiliyor ve her cümlenin kaynağı gösterilebiliyor.
+
+### Kaynak okuyarak verdiğim kararlar
+
+Bunları kendim ölçmedim.
+
+| Karar | Seçenekler | Dayanak | Eksik kalan |
+|---|---|---|---|
+| Arama modeli BGE-M3 | Qwen3-Embedding-8B | TR-TEB arama puanı 59,30 ve 59,62; öteki yaklaşık 13 kat büyük | Kendi setimde ikinci model denemedim |
+| Belge ayrıştırma Docling | Sabit uzunlukta bölme | Türkçe karşılaştırmada tablo sorularında 17 puan fark | Başka ayrıştırıcıyı kendi belgelerimle denemedim |
+| Başlangıç parça boyu ve örtüşme | 512 token, örtüşmeli | İki Türkçe çalışma 150-300 token öneriyor | Kendi ölçümüm ayırt edemedi (yukarıda) |
+| Kurum içinde vLLM | TEI | Dokümanda `/v1/embeddings` ve `/v1/rerank` var | Gerçek vLLM sunucusunda denenmedi |
+
+### Yargıyla verdiğim kararlar
+
+| Karar | Elenen | Gerekçe | Ne olursa değişir |
+|---|---|---|---|
+| Web uygulaması | Masaüstü ajan | Belge, yetki ve kayıt merkezde kalıyor | Ajanın bilgisayardaki dosyada iş yapması gerekirse |
+| Kendi sistemim | Open WebUI | Her cümle ve hücrede kaynak denetimi, ürünün cevap akışını değiştirmeyi gerektiriyor | Denetim gerekmiyorsa hazır ürün daha ucuz |
+| Kendi ajan döngüm | LangGraph gibi bir çatı | Tek ajan, tek döngü; sınırlar ve kayıt bende | Birden çok ajan ya da onay adımı gelirse |
+| pgvector | Qdrant | İkinci veri servisi ve ikinci yetki noktası istemedim | Arama süresi hedefi aşarsa |
+| Kuyruk Postgres'te | Redis, RabbitMQ | Zaten var; aynı işi iki kez vermiyor | Postgres darboğaz olursa |
+| GraphRAG yok | GraphRAG | Birkaç belgelik MVP için kurulum maliyeti fazla | Belgeler arası ilişki soruları artarsa |
+| Dil modeli Qwen (Wiro) | Karşılaştırılmadı | Şemalı cevap ve alıntı denemesi 5/5; ucuz; açık model olduğu için kurumda da çalıştırılabilir | Kurum başka model sunarsa ölçümler yinelenir |
+| Cevap harf harf akmıyor | Akan metin | Doğrulanmamış cümle ekrana düşmesin | Bekleme rahatsız ederse, doğrulanan cümleler tek tek gösterilebilir |
 
 ## Baştan başlasam neyi farklı yapardım?
 

@@ -25,7 +25,7 @@ from pydantic import BaseModel
 from app.agent.loop import AgentRunner
 from app.answer.schema import Answer, Calculation
 from app.answer.standard import Answerer
-from app.answer.verify import format_number
+from app.answer.verify import _ABSENCE, format_number
 from app.clients.embed import Embedder
 from app.clients.llm import LLM, InvalidModelOutput, ModelUnavailable
 from app.clients.rerank import Reranker
@@ -35,6 +35,7 @@ from app.retrieval.core import Retriever
 from app.retrieval.query_prep import QueryPreparer, Turn
 from app.text.numbers import values
 from app.text.quotes import find_quote
+from app.text.turkish import fold
 from evaluation.grade import grade, grade_cells
 from evaluation.load import USER, evaluation_user
 from evaluation.questions import Question, load_questions
@@ -42,14 +43,18 @@ from evaluation.run import Bench, changed
 
 RESULTS = Path(__file__).parent / "results"
 
-# "answer alanına cevabın kendisini yaz" sonradan eklendi: model bazen cevap yerine "found" yazıyordu ve bu tabanın hatası sayılıyordu.
-_BASELINE = """Aşağıdaki belgelere göre soruyu kısaca cevapla. answer alanına cevabın kendisini yaz.
-Cevap belgelerde yoksa found alanına false yaz ve answer alanını boş bırak."""
+# Alanın adı önce "found" idi; model bazen cevap yerine bu sözcüğü yazıyordu ve bu, tabanın hatası sayılıyordu.
+_BASELINE = """Aşağıdaki belgelere göre soruyu kısaca cevapla. Cevap belgelerde yoksa in_documents alanına false yaz."""
 
 
 class BaselineAnswer(BaseModel):
-    found: bool
+    in_documents: bool
     answer: str
+
+
+def admits_absence(answer: str) -> str | None:
+    """Tabanın ayrı bir "bulunamayan" alanı yok, "belgede yazmıyor" sözünü cevabın içinde söylüyor. Bu uydurma sayılmaz."""
+    return answer if _ABSENCE.search(fold(answer)) else None
 
 
 async def baseline(bench: Bench, llm: LLM, q: Question) -> dict:
@@ -61,7 +66,8 @@ async def baseline(bench: Bench, llm: LLM, q: Question) -> dict:
     history = f"Önceki soru: {q.history[-1]}\n" if q.history else ""
     reply, usage = await llm.structured([{"role": "system", "content": _BASELINE},
                                          {"role": "user", "content": f"{documents}\n\n{history}Soru: {q.text}"}], BaselineAnswer, pool="chat")
-    return {"status": "answered" if reply.found else "not_found", "answer": reply.answer if reply.found else "", "usage": usage}
+    answer = reply.answer if reply.in_documents else ""
+    return {"status": "answered" if answer else "not_found", "answer": answer, "missing": admits_absence(answer), "usage": usage}
 
 
 _draft: ContextVar[list[Answer]] = ContextVar("draft")
