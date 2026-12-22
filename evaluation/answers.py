@@ -5,6 +5,9 @@
     ... --wide                 bütün arşivde (Derin araştırma)
     ... --only A15,A16         yalnızca bu sorular
     ... --parallel 1           süre ölçümü için sırayla
+
+Standart modda modelin doğrulamadan önce yazdığı ilk cevap da kaydedilir (draft). Doğrulamanın ne kazandırıp ne kaybettirdiği
+ayrı koşuların farkından değil, aynı cevabın iki hâlinden okunur: python -m evaluation.verification
 """
 
 import argparse
@@ -12,13 +15,17 @@ import asyncio
 import json
 import time
 from collections import Counter, defaultdict
+from contextvars import ContextVar
+from decimal import Decimal
 from pathlib import Path
 
 import httpx
 from pydantic import BaseModel
 
 from app.agent.loop import AgentRunner
+from app.answer.schema import Answer, Calculation
 from app.answer.standard import Answerer
+from app.answer.verify import format_number
 from app.clients.embed import Embedder
 from app.clients.llm import LLM, InvalidModelOutput, ModelUnavailable
 from app.clients.rerank import Reranker
@@ -26,6 +33,7 @@ from app.config import get_rag_config, get_settings
 from app.db import Database
 from app.retrieval.core import Retriever
 from app.retrieval.query_prep import QueryPreparer, Turn
+from app.text.numbers import values
 from app.text.quotes import find_quote
 from evaluation.grade import grade, grade_cells
 from evaluation.load import USER, evaluation_user
@@ -34,7 +42,9 @@ from evaluation.run import Bench, changed
 
 RESULTS = Path(__file__).parent / "results"
 
-_BASELINE = """Aşağıdaki belgelere göre soruyu kısaca cevapla. Cevap belgelerde yoksa found alanına false yaz."""
+# "answer alanına cevabın kendisini yaz" sonradan eklendi: model bazen cevap yerine "found" yazıyordu ve bu tabanın hatası sayılıyordu.
+_BASELINE = """Aşağıdaki belgelere göre soruyu kısaca cevapla. answer alanına cevabın kendisini yaz.
+Cevap belgelerde yoksa found alanına false yaz ve answer alanını boş bırak."""
 
 
 class BaselineAnswer(BaseModel):
@@ -54,6 +64,36 @@ async def baseline(bench: Bench, llm: LLM, q: Question) -> dict:
     return {"status": "answered" if reply.found else "not_found", "answer": reply.answer if reply.found else "", "usage": usage}
 
 
+_draft: ContextVar[list[Answer]] = ContextVar("draft")
+
+
+class RecordingLLM(LLM):
+    """Cevap modelinin yazdığını doğrulamadan önce kopyalar."""
+
+    async def structured(self, messages, schema, **kw):
+        reply, usage = await super().structured(messages, schema, **kw)
+        if schema is Answer and (seen := _draft.get(None)) is not None:
+            seen.append(reply.model_copy(deep=True))
+        return reply, usage
+
+
+def unchecked(c: Calculation) -> str:
+    """Hesabı girdilerin alıntısına bakmadan yapar; doğrulama olmasaydı kullanıcı bunu görürdü."""
+    numbers = [max((v for v in vs if isinstance(v, Decimal)), default=Decimal(0)) for i in c.inputs for vs in values(i.value)[:1]]
+    if len(numbers) < 2:
+        return ""
+    a, b = numbers[:2]
+    result = {"sum": sum(numbers), "difference": a - b, "product": a * b, "ratio": a / b if b else Decimal(0), "percent": a * b / 100}[c.op]
+    return f"{c.label}: {format_number(result)} {c.unit or ''} (hesaplandı: {' ; '.join(i.value for i in c.inputs)})"
+
+
+def as_shown(draft: Answer) -> dict:
+    """İlk cevabın doğrulamasız görüneceği hâli. "none" diyen cevapta cümle zaten gösterilmiyor."""
+    if draft.coverage == "none":
+        return {"answer": "", "missing": draft.missing}
+    return {"answer": "\n".join([s.text for s in draft.sentences] + list(filter(None, map(unchecked, draft.calculations)))), "missing": draft.missing}
+
+
 async def ours(bench: Bench, answerer: Answerer | AgentRunner, q: Question, wide: bool) -> dict:
     steps, started = defaultdict(float), {}
     tools: list[str] = []
@@ -66,6 +106,8 @@ async def ours(bench: Bench, answerer: Answerer | AgentRunner, q: Question, wide
             if data["id"] == "tool":
                 tools.append(f"{data['name']}: {data['input']}")
 
+    drafts: list[Answer] = []
+    _draft.set(drafts)
     r = await answerer.answer(q.text, [Turn(h) for h in q.history], await bench.scope(q, wide), emit)
     lines = [s.text for s in r.sentences] + [f"{c.label}: {c.shown} (hesaplandı: {c.formula})" for c in r.calculations]
     places = [p for s in [*r.sentences, *r.calculations] for p in s.citations]
@@ -76,8 +118,9 @@ async def ours(bench: Bench, answerer: Answerer | AgentRunner, q: Question, wide
                  for c in r.table["cells"]]
         lines += [f"{c['heading']} / {c['document']}: {c['value'] or c['status']}{f' ({c['condition']})' if c['condition'] else ''}" for c in table]
         places += [p for c in r.table["cells"] if c["status"] == "found" for p in c["citations"]]
-    return {"status": r.status, "answer": "\n".join(lines), "missing": r.missing, "dropped": r.dropped, "suggestion": r.suggestion,
+    return {"status": r.status, "talk": r.talk, "answer": "\n".join(lines), "missing": r.missing, "dropped": r.dropped, "suggestion": r.suggestion,
             "error": r.error, "incomplete": r.incomplete, "question": r.question, "steps": steps, "tools": tools, "table": table, "usage": r.usage, "rejected": r.rejected,
+            "draft": as_shown(drafts[0]) if drafts and isinstance(answerer, Answerer) else None,
             "citations": [{"document": p.document_name, "page": p.page, "quote": p.quote} for p in places],
             "nearest": [f"{p.document_name} s.{p.page}" for p in r.nearest],
             "evidence_hit": [any(e.document_name == x.document and find_quote(x.quote.replace(" | ", " "), e.text.replace(" | ", " ")) is not None
@@ -129,7 +172,7 @@ async def main() -> None:
     bench = Bench(db, evaluation_user(USER))
     gate = asyncio.Semaphore(a.parallel)
     async with httpx.AsyncClient() as http:
-        llm = LLM(settings, http)
+        llm = RecordingLLM(settings, http)
         retriever = Retriever(db, cfg.retrieval, Embedder(settings, http), Reranker(settings, http))
         preparer = QueryPreparer(llm, cfg.retrieval)
         answerer = AgentRunner(retriever, preparer, llm, cfg.agent) if a.mode == "agent" else Answerer(retriever, preparer, llm)
@@ -146,6 +189,8 @@ async def main() -> None:
             row = {"id": q.id, "type": q.type, "lang": q.lang, "text": q.text, **row, "seconds": round(seconds, 2),
                    "tokens": usage.tokens if usage else 0, "usd": usage.usd if usage else 0}
             row["grade"] = "wrong" if row["status"] == "error" else grade(q, row["answer"], refused=not row["answer"], missing=row.get("missing"))
+            if row.get("draft"):
+                row["draft"]["grade"] = grade(q, row["draft"]["answer"], refused=not row["draft"]["answer"], missing=row["draft"]["missing"])
             row["cited"] = cites_expected(q, row)
             if q.cells and a.mode == "agent":
                 row["cells"] = grade_cells(q, row.get("table") or [])
