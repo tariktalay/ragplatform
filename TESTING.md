@@ -64,9 +64,28 @@ Belgelerin hepsi kurgudur; gizli belge kullanılmadı.
 
 ### Son küme (20 soru, ayar yapılırken hiç kullanılmadı)
 
-@@SON@@
+| Yöntem | Doğru, koşu başına | Doğru sayfa | Belgede olmayanı reddetme | Uydurma | Ortanca süre | Ortanca token |
+|---|---|---|---|---|---|---|
+| Taban (belgenin tamamı) | 17, 17, 17 | göstermiyor | 12/12 | 0 | 4,5 sn | 1.752 |
+| Standart | 17, 18, 17 | 43/43 | 12/12 | 0 | 16,8 sn | 4.476 |
+| Ajan | 17, 17, 16 | 41/41 | 12/12 | 0 | 36,7 sn | 9.905 |
+| Standart, derin araştırma | 18, 18, 17 | 44/44 | 12/12 | 0 | 17,4 sn | 4.044 |
+| Ajan, derin araştırma | 17, 17, 17 | 42/42 | 12/12 | 0 | 36,7 sn | 10.005 |
+
+Uydurma yok ve gösterilen her kaynak doğru sayfada. Kayıplar aynı üç soruda toplanıyor:
+
+| Soru | Kaç koşuda (12) | Neden |
+|---|---|---|
+| "Mesleki eğitim gideri 2025 yılında ne kadar gerçekleşti?" | 11 | Sunucu hatası. 2025, alıntılanan satırda değil tablonun sütun başlığında yazıyor; sayı denetimi başlığa bakmıyordu |
+| "Kapasite kullanım oranı neden %95'e çıktı?" (doğrusu %82) | 9 | Denetçi, yanlış varsayımı düzelten doğru cümleyi eliyordu |
+| İki yönetmeliğin karşılaştırması | 10 | Hiçbir yönetmelikte geçmeyen "doğum günü izni" için "belgede yok" yerine "belirsiz" dendi. Öteki hücreler doğru |
+
+**Bu tablo düzeltmelerden önceki kodun puanıdır (sürüm eb41245).** İlk iki hatayı ölçümden sonra düzelttim. Bu sorular artık görülmüş olduğu için son kümeden yeni bir puan yazmıyorum; teslim edilen sürüm yalnızca aşağıdaki ayar kümesiyle yeniden ölçüldü.
+
 
 ### Ayar kümesi (42 soru)
+
+> Bu tablo da eb41245 sürümünündür. Son düzeltmelerden sonraki sürümde (1255e55) toplam doğru sayısı 477/504'ten 463/504'e indi: Standart 39, 38, 38; Ajan 39, 41, 41; Standart derin 36, 37, 35 (1 uydurma); Ajan derin 38, 40, 41. O uydurmanın yolu da sonradan kapatıldı (389ad25); tablo o sürümün ölçümüyle yenilenecek.
 
 | Yöntem | Doğru, koşu başına | Doğru sayfa | Belgede olmayanı reddetme | Uydurma | Ortanca süre | Ortanca token |
 |---|---|---|---|---|---|---|
@@ -152,8 +171,24 @@ Tekrar tutarlılığı: aynı 20 soru üç kez soruldu, gelen parçaların %86's
 | Uzun tarama okutulurken basit soru sorma | Soru, belge okutmayı beklemez | **Geçti** (test). Görüntü okuma ile sohbetin model payı ayrı |
 | Bozuk, şifreli ya da çok büyük dosya | Anlaşılır hata, servis ayakta | **Geçti** (test) |
 | Beş yanlış parola | Hesap bir dakika kilitlenir | **Geçti** (test) |
-| İnterneti kesilmiş ortam, sahte dil modeliyle | Dil modeli dışındaki her şey çalışır, dışarı istek çıkmaz. Cevap kalitesini ölçmez | bekliyor |
-| Eşzamanlı istek yükü | Yük bitince bellek başlangıç seviyesine döner | bekliyor |
+| İnterneti kesilmiş ortam, sahte dil modeliyle | Dil modeli dışındaki her şey çalışır, dışarı istek çıkmaz. Cevap kalitesini ölçmez | **Geçti** (canlı, 23 Aralık 2026). Dokuz servisin hiçbiri dışarı çıkamadı; belge yükleme, arama ve cevaplama çalıştı |
+| Eşzamanlı istek yükü (50 kişi) | Hata olmaz, yük bitince bellek başlangıca döner | **Kısmen** (canlı). 200 sorunun 200'ü cevaplandı. Bellek büyümeyi sürdürmüyor ama başlangıcın biraz üstünde kalıyor; ayrıntı aşağıda |
+
+### Yük denemesi
+
+50 kişi aynı anda sordu (5'i ajan moduyla), ikişer dalga. Tek dizüstü bilgisayar, Docker'a 8 GB bellek ve 10 çekirdek, ekran kartı yok. Dil modeli yerine her çağrıda 2 saniye bekleyen sahte model var; süreler gerçek modelin süresi değildir.
+
+| Ölçüm | Hedef | Sonuç |
+|---|---|---|
+| Cevaplanan soru | hepsi | 200/200, hata yok |
+| Ortanca süre, belge işlenmezken | | 56 sn (en uzun 111 sn) |
+| Ortanca süre, 300 sayfalık belge işlenirken | en çok 1,5 katı | 87 sn, **1,55 katı: hedef az farkla kaçtı** |
+| 300 sayfalık belgenin hazır olması | | 519 sn, bu yük altında |
+| Sohbet servisinin belleği, yükten 5 dakika sonra | başlangıcın en çok %10 üstü | 52 → 61 MB, **%18 üstü: hedef kaçtı** |
+| Ajanı çalıştıran servisin belleği | en çok %10 üstü | 58 → 66 MB, **%13 üstü: hedef kaçtı** |
+
+- **Bellek sızıntısı görünmüyor.** Artış 8-9 MB ve ilk dakikalarda oluşuyor. Yük bittikten sonraki 5 dakikada bellek sabit kaldı. Saatlerce süren yük denenmedi.
+- **Darboğaz sıralama modeli.** Sorular gelirken 10 çekirdeğin neredeyse tamamını kullanıyor. 50 eşzamanlı kullanıcı için bu servisin ekran kartında ya da birden çok kopyayla çalışması gerekir.
 
 Testler gerçekten koruyor mu? Yetki ve kuyrukla ilgili 12 kural bilerek bozuldu, 12'sini de testler yakaladı.
 

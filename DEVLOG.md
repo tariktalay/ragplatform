@@ -351,3 +351,79 @@ Bütün dalı, geliştirme görüşmesini görmemiş ayrı bir yapay zekâ oturu
 İncelemenin "olası" dediği bir şeyi de testle gösterdim: soru, yeni eklenen belgeden önce sunucuya varabiliyordu. Artık belgenin kaydını bekliyor.
 
 **Ders:** "Doğrulanmamış cümle kullanıcıya gitmez" kuralını kendim koymuştum, ama yalnızca cümleler için denetlemiştim. Not alanı aklıma gelmemişti.
+
+### Görev 14: Son ölçüm
+
+**Tek koşu yetmiyormuş.** Aynı kodla aynı 42 soruyu üç kez sorunca ajanın arşiv sonucu 35, 40 ve 41 çıktı. Kapılarda tek koşuya güvenmiştim. Kural koydum: her yöntem üç kez koşulur, hepsi yazılır, iyisi seçilmez.
+
+**Tekrarlar bir uydurma cevap ortaya çıkardı.** Görev 9'da kapattığımı sandığım hata üç yeni kılıkta geri geldi. Soru yine "muayene edilen menteşe braketinin fiyatı"; bu fiyat hiçbir belgede yok:
+
+| Modelin yazdığı | Neden kaçtı | Ne yaptım |
+|---|---|---|
+| "**Bu parçaların** birim fiyatı 1.250,50 TL" | Kural sorudaki adı cümlede arıyordu, ad yoktu | "Bu parça, söz konusu ürün" gibi sözler sorudaki nesne sayılıyor |
+| "Karayel sözleşmesine göre birim fiyat 1.250,50 TL" | Cümle tek başına doğru, ama bu soruya cevap değil | Soru o belgeyi adıyla anmıyor ve nesne o belgede hiç geçmiyorsa değer cevap sayılmıyor |
+| "200 adet menteşe braketi vardır; birim fiyat 1.250,50 TL" | İki belgenin değerini tek cümlede birleştirmiş; ad geçtiği için kural devreye girmemiş | Kural, cümledeki her değerin belgesine ayrı ayrı bakıyor |
+
+Bu kurallar öncekinden geniş. Doğru cevapları eleyip elemediğini kayıtlarda denedim: 2.657 sayılı cümlenin 9'una dokunuyor. Beşi bu hatanın kendisiydi, dördü başka belgelerden eklenmiş yan bilgiydi.
+
+**Sağlayıcı kesintisi.** Bir turda model sağlayıcısı bir dakika kadar 502 döndü ve ajan sorularının 41'i hata aldı. O iki koşuyu geçersiz sayıp yeniden koştum; ölçülen şey yöntem değil kesintiydi. Arayüz bu durumda "belgelerinde yok" demiyor, modele ulaşılamadığını söylüyor.
+
+**Fazla sıkı kural da hata üretiyor.** "12 yıldır çalışan biri kaç gün izin kullanır?" sorusunda model 12 koşunun 11'inde doğru cümleyi yazmış: "12 yıl, 5 yıldan 15 yıla kadar aralığına girer; izin 22 iş günü." Sunucu cümleyi elemiş, çünkü 12 sayısı belgede değil soruda geçiyor. Artık sorudaki sayı, alıntıda açıkça yazan bir aralığa düşüyorsa kabul ediliyor. İlk yazdığım hâli fazla genişti: "15 yıla kadar, 22 iş günü" ifadesini de 15-22 aralığı sanıyordu. Bunu testim yakaladı. Canlı denemede doğru cevap 12'de 7'den 12'de 11'e çıktı.
+
+**Önce düzeltmeden bıraktığım.** "Ödeme süresi neden 90 gün?" sorusunda doğru cevap "90 değil, 60 gün". Denetçi bu düzeltmeyi bazen eliyor; prompt'unda tersini söyleyen kural var ama uymuyor. Denetçinin yapısını son anda değiştirmek bütün sonuçları etkilerdi. Hata güvenli yönde: yanlış bilgi vermiyor, "bulunamadı" diyor.
+
+Bundan sonra cevap kodunu dondurdum. Ayar kümesini baştan, son kümeyi ilk kez bu kodla koştum.
+
+**Son küme ayar kümesinden düşük çıktı.** 20 soruda 16-18 doğru, 15 koşunun hiçbirinde uydurma yok. Kayıplar dağınık değil, aynı üç soruda toplanıyordu ve ikisi benim kodumun hatasıydı:
+
+- "Eğitim gideri **2025 yılında** ne kadar gerçekleşti?" Doğru cevap 12 koşunun 11'inde elenmiş. 2025 tablonun sütun başlığında yazıyor, sayı denetimim yalnızca alıntılanan satıra bakıyordu. Yıl sütunlu her tabloda çıkacak bir hata; ayar sorularımda böyle bir örnek yoktu.
+- "Oran **neden %95'e çıktı?**" Belgede %82 yazıyor. Denetçi doğru düzeltmeyi eliyordu.
+
+**Dondurmayı kaldırdım.** Kodu son ölçümden önce dondurmuştum. Bilinen bir hatayı yalnızca puan temiz kalsın diye üründe bırakmak doğru gelmedi. Şöyle yaptım: donmuş kodun sonucunu commit ettim, düzeltmeyi ondan sonra yazdım ve son kümeden yeni puan çıkarmadım. TESTING.md'deki son küme puanı düzeltmeden önceki koda ait.
+
+**Denetçiyi ikiye böldüm.** Bıraktığımı yazdığım "neden 90 gün?" zayıflığı son kümede yeniden çıkınca kaynağına baktım. Denetçi tek çağrıda hem "alıntı bunu destekliyor mu?" hem "soruyla ilgili mi?" kararını veriyordu ve sorudaki yanlış varsayım ilk kararı da bozuyordu. Prompt'a "varsayım bu kararı etkilemez" yazmak işe yaramamıştı. Destek kararını soruyu hiç göstermeden sordurmak yaradı:
+
+| Denetçi | Doğru cümleyi geçirme | Yanlış cümleyi kaçırma |
+|---|---|---|
+| Tek çağrı | 50/64 | 6/44 |
+| İki çağrı, ilgi metnini kısalttım | 79/96 | 6/66 |
+| **İki çağrı, ilgi metni eski hâlinde** | **89/96** | 8/66 |
+
+Ortadaki satır benim hatam: iki kararı ayırınca ilgi metnini "gereksiz" yerlerinden temizledim ve sonuç kötüleşti. Ölçmeseydim fark etmeyecektim. Bedel, soru başına aynı anda giden bir ek model çağrısı.
+
+**Ders:** Bir modele kuralı yazmak yerine yanıltan bilgiyi hiç göstermemek daha güvenilir.
+
+**Düzeltmelerin bedeli oldu.** Ayar kümesini yeni kodla üç kez daha koştum: 504 cevabın doğru sayısı 477'den 463'e indi. Düşüşün yarıdan fazlası iki soruda. "Sorumlunun adı nedir?" sorusunda belgede ad yok; sistem artık "kişi adı değil, birim belirtilmiş" diyor. Bilgi doğru, ama ölçütüm düz bir "belgede yok" bekliyor.
+
+**Aynı uydurma dördüncü kez, bu kez hesapla geldi.** Model, sözleşme bedelini muayene edilen adede bölüp "25.010" yazmış. Kuralım cümlelere bakıyordu, hesaplara bakmıyordu. Artık hesabın girdilerine de aynı kural uygulanıyor. Kayıtlı 2.630 sayılı satırda denedim: uydurma hesabı yakalıyor, soruyu cevaplayan bir satırı elemiyor. Gerçek modelle altı denemede uydurma çıkmadı.
+
+### Kapalı ağ ve yük
+
+İnterneti kesilmiş ayrı bir kurulum açtım. Dokuz servisin her birinden dışarı çıkmayı denedim, hiçbiri çıkamadı.
+
+**İlk denemem boşa çalışmıştı.** 16 sorunun hepsi "belgede yok" döndü. Süreler makul göründüğü için gözden kaçabilirdi. Dil modelinin yerine koyduğum sahte model, iç içe başlıklı bölümleri okuyamıyor ve hiç cevap yazmıyordu; deneme, yazma ve doğrulama adımlarını hiç yüklememişti. Düzelttim, testini yazdım. Yük betiği de artık cevabı belgede olan sorular cevapsız kalırsa duruyor.
+
+**50 kişilik yükte hata yok, iki hedef az farkla kaçtı.** 200 sorunun hepsi cevaplandı. 300 sayfalık belge işlenirken süre 1,5 katını aşmasın istemiştim, 1,55 çıktı. Bellek başlangıcın %10 üstünü geçmesin istemiştim, sohbet servisinde %18 çıktı; bu 9 MB demek ve yük bittikten sonra artmıyor. Darboğaz sıralama modeli: ekran kartı olmadan bütün çekirdekleri dolduruyor.
+
+**Ders:** Yük denemesinde yalnızca süreye değil, cevabın gerçekten üretilip üretilmediğine de bakmak gerekiyor.
+
+
+## Baştan başlasam neyi farklı yapardım?
+
+_(Aşağıdakiler kayıtlardan çıkan dersler; kendi sözlerimle son hâlini vereceğim.)_
+
+- **Büyük arşivle başlardım.** 13 belgede her ayar aynı sonucu verdi. Ayırt edici ölçüm ancak 150 dolgu belgeden sonra mümkün oldu; ondan önce yaptığım ayar denemeleri boşa gitti.
+- **Her ölçümü baştan üç kez koşardım.** Kapılardan tek koşuyla geçtim. Ajanın arşiv sonucu aynı kodla 35 ile 41 arasında değişti; tek koşuya bakıp karar vermek yanıltıcıydı.
+- **Kullanıcıya giden her metni en başta listelerdim.** Cümleleri denetleyip "bulunamayan" notunu unutmuştum.
+- **Soruları belgeleri görmemiş birine yazdırırdım.** Kendi yazdığım sorular belgedeki kelimeleri tekrar ediyor; kelime araması bu yüzden olduğundan iyi görünüyor.
+- **Ölçülen kodu ayrı bir kopyada dondururdum.** Ölçüm sürerken kod değiştirdiğim için bir deney tablosunu atıp yeniden koştum.
+
+## Zaman dökümü
+
+| Aşama | Süre |
+|---|---|
+| Araştırma, tasarım, taslak | _(doldurulacak)_ |
+| Belge işleme ve arama | _(doldurulacak)_ |
+| Standart mod, ajan modu, doğrulama | _(doldurulacak)_ |
+| Arayüz ve API | _(doldurulacak)_ |
+| Ölçüm, inceleme, belge yazımı | _(doldurulacak)_ |
