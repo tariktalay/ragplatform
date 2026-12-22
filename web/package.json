@@ -1,0 +1,27 @@
+{
+  "name": "dayanak-web",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "types": "uv run --project ../backend python -c \"import json,sys; sys.path.insert(0,'../backend'); from app.api.main import create_app; print(json.dumps(create_app().openapi()))\" > openapi.json && openapi-typescript openapi.json -o src/schema.d.ts && rm openapi.json",
+    "test": "playwright test"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "openapi-typescript": "^7.13.0",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.5"
+  }
+}
