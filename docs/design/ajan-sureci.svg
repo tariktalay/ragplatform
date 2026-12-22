@@ -38,7 +38,7 @@
 <text x="703" y="158" font-size="13.5" font-weight="400" fill="#4d5d71" text-anchor="middle">bitti</text>
 <path d="M942 168H986" fill="none" stroke="#16253b" stroke-width="2" marker-end="url(#ok)"/>
 <text x="740" y="290" font-size="14.5" font-weight="400" fill="#16253b" text-anchor="start">Araçlar yalnızca okur ve kullanıcının yetkisiyle çalışır.</text>
-<text x="740" y="318" font-size="14.5" font-weight="400" fill="#16253b" text-anchor="start">Sınır: 8 araç çağrısı, 90 saniye, 60 bin token.</text>
+<text x="740" y="318" font-size="14.5" font-weight="400" fill="#16253b" text-anchor="start">Sınır: 8 araç çağrısı, 120 saniye, 60 bin token.</text>
 <text x="740" y="346" font-size="14.5" font-weight="400" fill="#16253b" text-anchor="start">Kullanıcı başına aynı anda 1 ajan.</text>
 <rect x="210" y="455" width="1002" height="56" rx="7" fill="#eef2f4" stroke="#16253b" stroke-width="1.5"/>
 <text x="711.0" y="489.0" font-size="16" font-weight="700" fill="#16253b" text-anchor="middle">Postgres: iş sırası, adımlar ve cevap</text>

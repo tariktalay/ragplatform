@@ -31,23 +31,32 @@ def number(x: float, digits: int = 0) -> str:
     return f"{x:,.{digits}f}".translate(str.maketrans(",.", ".,"))
 
 
-def cells(rows: list[dict], questions: dict[str, Question]) -> str:
-    answerable = [r for r in rows if questions[r["id"]].answerable]
+def share(rows: list[dict]) -> str:
+    return f"{sum(r['grade'] == 'correct' for r in rows)}/{len(rows)}" if rows else "yok"
+
+
+def total(name: str, runs: list[list[dict]], questions: dict[str, Question]) -> str:
+    rows = [r for run in runs for r in run]
     absent = [r for r in rows if not questions[r["id"]].answerable]
-    cited = [r["cited"] for r in answerable if r["cited"] is not None]
-    share = [(sum(r["grade"] == "correct" for r in answerable), len(answerable)), (sum(cited), len(cited)), (sum(r["grade"] == "correct" for r in absent), len(absent))]
-    shown = [f"{a}/{b}" if b else "yok" for a, b in share]
-    return " | ".join([*shown, f"{number(median(r['seconds'] for r in rows), 1)} sn", number(median(r["tokens"] for r in rows))])
+    cited = [r["cited"] for r in rows if questions[r["id"]].answerable and r["cited"] is not None]
+    return " | ".join([f"| {name}", ", ".join(share(run) for run in runs), f"{sum(cited)}/{len(cited)}" if cited else "yok", share(absent),
+                       str(sum(r["grade"] == "fabricated" for r in rows)), str(sum(r["status"] == "error" for r in rows)),
+                       f"{number(median(r['seconds'] for r in rows), 1)} sn", f"{number(median(r['tokens'] for r in rows))} |"])
 
 
 def main(split: str) -> None:
     questions = {q.id: q for q in load_questions(split)}
-    print("| Belge türü | Yöntem | Doğru cevap | Doğru sayfa | Doğru reddetme | Ortanca süre | Ortanca token |\n|---|---|---|---|---|---|---|")
-    runs = {m: [json.loads(line) for line in p.read_text(encoding="utf-8").splitlines()] for m in MODES if (p := RESULTS / f"{split}-{m}.jsonl").exists()}
-    for k in [*KINDS, "**Toplam**"]:
-        for mode, rows in runs.items():
-            if group := [r for r in rows if k == "**Toplam**" or kind(questions[r["id"]]) == k]:
-                print(f"| {k} | {MODES[mode]} | {cells(group, questions)} |")
+    # Yinelenen koşular aynı adın sonuna -2, -3 eklenerek kaydedilir; hepsi sayılır, seçilmez.
+    runs = {name: [[json.loads(line) for line in p.read_text(encoding="utf-8").splitlines()]
+                   for p in (RESULTS / f"{split}-{m}{end}.jsonl" for end in ("", "-2", "-3")) if p.exists()] for m, name in MODES.items()}
+    runs = {name: files for name, files in runs.items() if files}
+    print("| Yöntem | Doğru, koşu başına | Doğru sayfa | Doğru reddetme | Uydurma | Hata | Ortanca süre | Ortanca token |\n|---|---|---|---|---|---|---|---|")
+    for name, files in runs.items():
+        print(total(name, files, questions))
+    print(f"\n| Belge türü | {' | '.join(runs)} |\n|---|{'---|' * len(runs)}")
+    for k in KINDS:
+        found = [share([r for run in files for r in run if kind(questions[r["id"]]) == k]) for files in runs.values()]
+        print(f"| {k} | {' | '.join(found)} |")
 
 
 if __name__ == "__main__":
