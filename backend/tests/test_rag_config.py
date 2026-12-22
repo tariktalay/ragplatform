@@ -2,6 +2,7 @@ import re
 
 import pytest
 
+from app import rag_config
 from app.rag_config import load_rag_config
 from tests.conftest import ROOT
 
@@ -45,3 +46,11 @@ def test_only_document_settings_change_the_index_profile(tmp_path):
     assert top_k.index_profile() == base.index_profile() and top_k.run_profile() != base.run_profile()
     size = load_rag_config(changed(tmp_path, r"text_max_tokens = 300", "text_max_tokens = 200"))
     assert size.index_profile() != base.index_profile() and size.run_profile() != base.run_profile()
+
+
+def test_change_in_the_parser_code_makes_old_documents_stale(monkeypatch):
+    """Ayar aynı kalsa da ayrıştırma düzelince `reindex` eski belgeleri bulmalı; yoksa gizli yazı onlarda kalır."""
+    c = load_rag_config(DEFAULT)
+    before = c.index_profile()
+    monkeypatch.setattr(rag_config, "PARSER_VERSION", rag_config.PARSER_VERSION + 1)
+    assert c.index_profile() != before

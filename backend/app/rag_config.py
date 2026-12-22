@@ -8,6 +8,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
+PARSER_VERSION = 2  # app/ingest/parser.py belgeden çıkan metni değiştirince artırılır. 2: görünmeyen yazı elenir
 RERANKER_LIMIT = 512
 QUESTION_AND_PREFIX_TOKENS = 50  # soru, dosya adı ve başlık için ayrılan pay
 
@@ -71,8 +72,8 @@ class RagConfig(_Section):
     agent: AgentConfig
 
     def index_profile(self) -> str:
-        """Belgenin hangi ayarla işlendiğini gösterir; değişince `reindex` belgeyi yeniler."""
-        return _digest(self.model_dump(include={"parsing", "chunking"}))
+        """Belgenin hangi ayar ve ayrıştırıcıyla işlendiğini gösterir; değişince `reindex` belgeyi yeniler."""
+        return _digest(self.model_dump(include={"parsing", "chunking"}) | {"parser": PARSER_VERSION})
 
     def run_profile(self) -> str:
         return _digest(self.model_dump())
