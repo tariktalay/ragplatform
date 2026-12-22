@@ -188,6 +188,20 @@ async def test_unverified_facts_cannot_hide_in_the_missing_note(ask, missing, sh
     assert result.missing == shown
 
 
+async def test_side_information_does_not_hide_a_lost_main_sentence(ask):
+    """Düzeltme turunda asıl cümle yine elenir, yerine yan bilgi gelirse kullanıcı bir şeyin eksik olduğunu görür."""
+    main, side = ("Teslim süresi 45 gündür.", "K1", QUOTE), ("Süre sipariş onayından itibaren başlar.", "K1", QUOTE)
+    result, _ = await ask(PREP, answer(main), answer(side, main), judged(True))
+    assert [s.text for s in result.sentences] == [side[0]] and result.dropped == 1 and result.status == "partial"
+
+
+async def test_off_topic_sentence_cannot_come_back_as_a_correction(ask):
+    main, other = ("Teslim süresi 45 gündür.", "K1", QUOTE), ("Süre sipariş onayından itibaren başlar.", "K1", QUOTE)
+    result, _ = await ask(PREP, answer(main, other), {"results": [{"n": 1, "supported": True, "relevant": False}]},
+                          answer(("Teslim süresi 30 gündür.", "K1", QUOTE), other), judged(True, True))
+    assert [s.text for s in result.sentences] == ["Teslim süresi 30 gündür."] and result.dropped == 0
+
+
 async def test_correction_request_names_the_problem(ask):
     _, llm = await ask(PREP, answer(("Teslim süresi 45 gündür.", "K1", QUOTE)), answer())
     assert "alıntıda olmayan sayı: 45" in llm.text(2)
