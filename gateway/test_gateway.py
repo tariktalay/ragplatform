@@ -94,3 +94,33 @@ async def test_unreachable_upstream_gives_a_clear_error(tmp_path):
 
     async with make(handler, tmp_path) as c:
         assert (await c.post("/llm/v1/chat/completions", json=BODY)).status_code == 502
+
+
+async def test_rate_limited_request_waits_in_its_place_and_is_repeated(tmp_path):
+    """Sağlayıcı "çok istek" derse kullanıcı hemen hata görmez; başka istek de bu sürede araya girip kotayı doldurmaz."""
+    replies = [httpx.Response(429, headers={"retry-after": "0"}), httpx.Response(429), httpx.Response(200, json=OK)]
+    seen = []
+
+    async def handler(request):
+        seen.append(json.loads(request.content)["model"])
+        return replies.pop(0) if seen[-1] == "m" else httpx.Response(200, json=OK)
+
+    async with make(handler, tmp_path, pool_chat=1, rate_limit_waits=(0.05, 0.05)) as c:
+        first = asyncio.create_task(c.post("/llm/v1/chat/completions", json=BODY))
+        await asyncio.sleep(0.02)
+        second = asyncio.create_task(c.post("/llm/v1/chat/completions", json=BODY | {"model": "sonraki"}))
+        assert (await first).status_code == 200 and (await second).status_code == 200
+    assert seen == ["m", "m", "m", "sonraki"]
+
+
+async def test_rate_limit_is_reported_when_it_does_not_pass(tmp_path):
+    count = 0
+
+    async def handler(request):
+        nonlocal count
+        count += 1
+        return httpx.Response(429, headers={"retry-after": "3600"})
+
+    async with make(handler, tmp_path, rate_limit_waits=(0.01, 0.01)) as c:
+        assert (await asyncio.wait_for(c.post("/llm/v1/chat/completions", json=BODY), 2)).status_code == 429
+    assert count == 3

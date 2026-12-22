@@ -1,8 +1,10 @@
+import asyncio
 import json
 
 import pytest
 
 from tests.agent.conftest import K, P, evidence_id, judged
+from tests.fakes import FakeLLM
 
 QUOTES = {("Teslim süresi", K): ("30 gün", "sipariş onayından itibaren", "sipariş onayından itibaren 30 gündür"),
           ("Teslim süresi", P): ("45 gün", "avans ödemesinden itibaren", "avans ödemesinden itibaren 45 gündür"),
@@ -35,8 +37,8 @@ def table(*headings, cells=None, summary=(), documents=("B1", "B2")):
         "cells": cells(messages) if cells else [cell(messages, h, d) for h in headings for d in (K, P)]})]
 
 
-def fixes(*cells, summary=()):
-    return lambda messages: {"cells": [c(messages) if callable(c) else c for c in cells], "summary": [{"text": t, "headings": h} for t, h in summary]}
+def fixes(*cells):
+    return lambda messages: {"cells": [c(messages) if callable(c) else c for c in cells]}
 
 
 def found(result, heading, document):
@@ -122,6 +124,65 @@ async def test_wrong_value_is_never_shown(run):
     result, _ = await run(table_search("Garanti"), table("Garanti", cells=lambda m: [cell(m, "Garanti", K), wrong(m)]), judged(True), fixes(wrong))
     c = found(result, "Garanti", P)
     assert (c["status"], c["value"]) == ("uncertain", None) and "18 aydır" in c["citations"][0].quote and result.status == "partial"
+
+
+async def test_correction_names_the_number_that_is_not_quoted(run):
+    """Model hangi sayıyı düzelteceğini bilmezse aynı hücreyi yeniden yazıyor."""
+    wrong = lambda m: [cell(m, "Garanti", K), cell(m, "Garanti", P, as_=("18 ay", "en çok 36 ay", "Garanti süresi 18 aydır"))]  # noqa: E731
+    _, llm = await run(table_search("Garanti"), table("Garanti", cells=wrong), judged(True), fixes(lambda m: cell(m, "Garanti", P)), judged(True))
+    assert "alıntıda olmayan sayı: 36" in llm.text(3) and "o sayının yazdığı cümleyi de" in llm.text(3)
+
+
+@pytest.mark.parametrize("second", ["missing", "unknown"])
+async def test_uncertain_cell_always_points_to_a_page(run, second):
+    """Düzeltme turunda alıntı kaybolsa da kullanıcı "kaynağa bak" yazısının yanında bir kaynak görür."""
+    unknown = {**missing("Garanti", P), "status": "found", "value": "36 ay", "citations": [{"evidence_id": "K99", "quote": "Garanti 36 aydır"}]}
+    first = unknown if second == "unknown" else None
+    draft = table("Garanti", cells=lambda m: [cell(m, "Garanti", K), first or cell(m, "Garanti", P, as_=("36 ay", None, "Garanti süresi 18 aydır"))])
+    result, _ = await run(table_search("Garanti"), draft, judged(True), fixes(first or missing("Garanti", P)))
+    c = found(result, "Garanti", P)
+    assert c["status"] == "uncertain" and c["citations"][0].document_name == P and "18 aydır" in c["citations"][0].quote
+
+
+async def test_timeout_during_corrections_keeps_what_was_verified(run):
+    class SlowCorrection(FakeLLM):
+        async def structured(self, messages, schema, **more):
+            if schema.__name__ == "Fixes":
+                await asyncio.sleep(60)
+            return await super().structured(messages, schema, **more)
+
+    wrong = lambda m: [cell(m, "Garanti", K), cell(m, "Garanti", P, as_=("36 ay", None, "Garanti süresi 18 aydır"))]  # noqa: E731
+    result, _ = await run(llm=SlowCorrection(table_search("Garanti"), table("Garanti", cells=wrong), judged(True)), max_seconds=3)
+    assert result.status == "partial" and result.incomplete
+    assert found(result, "Garanti", K)["value"] == "24 ay" and found(result, "Garanti", P)["status"] == "uncertain"
+
+
+async def test_forgotten_second_quote_is_added_from_the_same_section(run, add, chat, make_user):
+    """Üst sınır alıntılanan cümlenin yanındaki cümlede yazıyorsa sunucu onu da alıntıya ekler; kararı yine denetçi verir."""
+    user = make_user()
+    k = await add(user, K, [("Ceza", "Her takvim günü için bedelin %0,5'i oranında ceza uygulanır. Toplam ceza bedelin %10'unu aşamaz. Ödeme 60 gündür.", 1)])
+    p = await add(user, P, [("Ceza", "Her takvim günü için bedelin %0,3'ü oranında ceza uygulanır.", 1)])
+    cells = lambda m: [cell(m, "Ceza", K, as_=("günlük %0,5", "en çok %10", "Her takvim günü için bedelin %0,5'i oranında ceza uygulanır")),  # noqa: E731
+                       cell(m, "Ceza", P, as_=("günlük %0,3", None, "Her takvim günü için bedelin %0,3'ü oranında ceza uygulanır"))]
+    result, llm = await run(table_search("Ceza"), table("Ceza", cells=cells), judged(True, True), scope=await chat(user, k, p))
+    c = found(result, "Ceza", K)
+    assert c["status"] == "found" and [x.quote for x in c["citations"]][1:] == ["Toplam ceza bedelin %10'unu aşamaz."]
+    assert "Toplam ceza bedelin" in llm.text(2) and "Ödeme 60" not in llm.text(2)
+
+
+async def test_summary_waiting_for_a_corrected_cell_is_judged_again(run):
+    """Düzeltme turunda model özeti yeniden yazmaz; ilk turda dayanağı eksik kalan cümle, hücre düzelince denetlenir."""
+    text = "Garanti Karayel'de 24 ay, Poyraz'da 18 aydır."
+    wrong = lambda m: [cell(m, "Garanti", K), cell(m, "Garanti", P, as_=("36 ay", None, "Garanti süresi 18 aydır"))]  # noqa: E731
+    result, _ = await run(table_search("Garanti"), table("Garanti", cells=wrong, summary=[(text, ["Garanti"])]), judged(True),
+                            fixes(lambda m: cell(m, "Garanti", P)), judged(True, True))
+    assert [s.text for s in result.sentences] == [text]
+
+
+async def test_summary_heading_may_be_written_slightly_differently(run):
+    text = "Garanti Karayel'de 24 ay, Poyraz'da 18 aydır."
+    result, _ = await run(table_search("Garanti"), table("Garanti", summary=[(text, ["Garanti süresi"])]), judged(True, True, True))
+    assert [s.text for s in result.sentences] == [text]
 
 
 async def test_condition_must_be_in_the_quote_too(run):

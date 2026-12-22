@@ -42,16 +42,16 @@ Soru, künye ve parça birlikte 512 token'ı aşmaz; sıralama modelinin örnek 
 
 ![Soru yolu: sorgu hazırlama, hibrit arama, sıralama, cevap ve doğrulama](rag-soru-yolu.svg)
 
-| Adım | Başlangıç değeri | Neden |
+| Adım | Değer | Neden |
 |---|---|---|
-| Sorgu hazırlama | Asıl soru ve en fazla 3 sorgu; asıl soru iki kat ağırlıklı | Üretilen sorgular asıl soruyu gölgeleyemez |
+| Sorgu hazırlama | Yalnız takip sorusunda ve sonuç zayıfsa. Asıl soru ve en fazla 2 sorgu; asıl soru iki kat ağırlıklı | İlk soruda hazırlamanın katkısı ölçümde görülmedi, bir model çağrısı kazanıldı. Üretilen sorgular asıl soruyu gölgeleyemez |
 | Anlam araması | Sorgu başına 30 aday | Farklı kelimelerle anlatılan aynı şeyi bulur |
 | Kelime araması | Sorgu başına 30 aday; kelimeler VEYA ile bağlanır, nadir kelime öne geçer | Madde numarası, ürün kodu ve özel adı bulur |
-| Birleştirme | RRF, k = 60, en iyi 20 | Puanları değil sıraları birleştirir; iki aramanın puan ölçeği farklıdır |
-| Yeniden sıralama | 20 adaydan 6'sı | RAGTurk'te öne çıkarılan üç kurulumun hepsinde var |
+| Birleştirme | RRF, k = 60, en iyi 12 | Puanları değil sıraları birleştirir; iki aramanın puan ölçeği farklıdır |
+| Yeniden sıralama | 12 adaydan 6'sı | RAGTurk'te öne çıkarılan üç kurulumun hepsinde var. 20 aday aynı isabeti daha yavaş verdi |
 | Komşu ekleme | Aynı başlıktan 1 önceki, 1 sonraki | Cevap parça sınırında kalırsa tamamlar |
 | Kanıt bütçesi | En fazla **3.000 token** | Bir çalışmada yaklaşık 2.500 token'dan sonra kalite düşmüş; sınır modele göre değişir. Token tasarrufu da bunu gerektirir |
-| Kanıt sırası | En güçlü kanıtlar başta ve sonda | RAGTurk'ün önerdiği varsayılanda var, model çağrısı gerektirmez |
+| Kanıt sırası | Puana göre | RAGTurk'ün önerdiği "başta ve sonda" düzeni de denendi; fark çıkmadı, sade olan kaldı |
 | Yinelenen metin | Aynı metin bir kez gider | Aynı belgeyi iki kişi yüklemiş olabilir |
 
 ### Hibrit aramanın Türkçe tarafı
@@ -62,7 +62,7 @@ Soru, künye ve parça birlikte 512 token'ı aşmaz; sıralama modelinin örnek 
 
 ### Eşik: "belgede yok" kararı
 
-RAGTurk, Türkçede sert eşiklerin kanıt kaçırttığını gösteriyor. Bu yüzden eşik yalnızca açıkça ilgisiz sonucu eler: **cevabı olan hiçbir ayar sorusunu elemeyen en yüksek puan** seçilir. Arada kalan durumda karar cevabı yazan modele ve doğrulamaya bırakılır.
+RAGTurk, Türkçede sert eşiklerin kanıt kaçırttığını gösteriyor. Bu yüzden eşik yalnızca açıkça ilgisiz sonucu eler: **cevabı olan hiçbir ayar sorusunu elemeyen** bir puan seçildi (0,02; cevabı olan en düşük soru 0,026, konu dışı sorular 0,007 altında). Arada kalan durumda karar cevabı yazan modele ve doğrulamaya bırakılır.
 
 ### Bilerek eklemediklerimiz
 
@@ -118,26 +118,30 @@ overlap_sentences = 0
 context_prefix = true           # dosya adı ve başlık yolu
 
 [retrieval]
-query_prep = "always"           # always | history | off
-max_queries = 3
+query_prep = "history"          # always | history (yalnız takip sorusunda) | off
+max_queries = 2
 original_query_weight = 2
 candidates_per_search = 30
 keyword_rarity = true
+heading_weight = 1              # dosya adı ve başlıkta geçen kelimenin ağırlığı
 rrf_k = 60
-rerank_candidates = 20
+rerank_candidates = 12
 top_k = 6
 neighbors = 1
 evidence_max_tokens = 3000
-evidence_order = "edges"        # edges | score
-answer_threshold = 0.0          # ayar sorularıyla belirlenir
+evidence_order = "score"        # score | edges
+answer_threshold = 0.02         # ayar sorularıyla seçildi
 grouped_candidates = 5          # karşılaştırmada sorgu ve belge başına
 grouped_results = 2
 
 [agent]
 max_tool_calls = 8
-max_seconds = 90
+max_seconds = 120
 max_tokens = 60000
+coverage_threshold = 0.1        # "belgede yok" denetiminin puan sınırı
 ```
+
+Başlangıç değerlerinden ayrılanlar ölçümle değişti; sonuçlar [TESTING.md](../../TESTING.md) içinde.
 
 Her ayar aynı sonucu doğurmaz:
 

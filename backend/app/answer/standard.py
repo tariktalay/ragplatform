@@ -49,7 +49,8 @@ RULES = """Kurumsal belgelerden soru cevaplıyorsun. Kurallar:
 _REASONS = {
     "unknown_evidence": "gösterilen kanıt kimliği yok",
     "quote_not_found": "alıntı o kanıtta harfi harfine geçmiyor",
-    "number_mismatch": "cümledeki ya da girdideki bir sayı alıntıda geçmiyor",
+    "number_mismatch": "cümledeki ya da girdideki bir sayı alıntıda geçmiyor. Sayıyı sen hesapladıysan cümleyi bırak, "
+                       "işlemi ve girdilerini calculations alanına yaz",
     "not_supported": "alıntı cümlenin söylediğini desteklemiyor",
     "absence_claim": "bir bilginin belgede bulunmadığı alıntıyla kanıtlanamaz; cümle yazma, missing alanında belirt",
     "different_documents": "çarpma ve yüzde yalnızca aynı belgedeki sayılarla yapılır",

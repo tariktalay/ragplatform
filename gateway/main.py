@@ -29,6 +29,7 @@ class Settings(BaseSettings):
     pool_agent: int = 4
     pool_vision: int = 2
     timeout_seconds: float = 120
+    rate_limit_waits: tuple[float, ...] = (2, 4, 8)  # model sunucusu 429 verince bekleme süreleri
     usage_file: Path = Path("/data/usage.jsonl")
     # Milyon token başına dolar; yalnızca yanıtta ücret yoksa tahmin için kullanılır.
     llm_price_in: float = 0
@@ -91,8 +92,14 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
 
         async def forward() -> httpx.Response:
             async with pools[pool]:
-                return await client.post(f"{base.rstrip('/')}/chat/completions", json=payload,
-                                         headers={"Authorization": f"Bearer {key}"} if key else {})
+                for wait in (*s.rate_limit_waits, None):
+                    reply = await client.post(f"{base.rstrip('/')}/chat/completions", json=payload,
+                                              headers={"Authorization": f"Bearer {key}"} if key else {})
+                    if reply.status_code != 429 or wait is None:
+                        return reply
+                    # Sunucunun istediği süre daha kısaysa ona uyulur; uzunsa kullanıcı o kadar bekletilmez.
+                    asked = reply.headers.get("retry-after", "")
+                    await asyncio.sleep(min(wait, float(asked)) if asked.isdigit() else wait)
 
         started = time.monotonic()
         task = asyncio.create_task(forward())

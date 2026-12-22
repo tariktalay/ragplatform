@@ -34,6 +34,6 @@ grouped_results = 2
 
 [agent]
 max_tool_calls = 8
-max_seconds = 90
+max_seconds = 120               # araç kullanımı sürenin %60'ında biter, kalanı teslim ve doğrulama içindir
 max_tokens = 60000
 coverage_threshold = 0.1        # "belgede yok" denetimi: belgede olan başlıklar 0,20 üstünde, olmayanlar 0,06 altında

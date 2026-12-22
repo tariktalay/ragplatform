@@ -30,6 +30,7 @@ def q(document: str, heading: str, text: str) -> dict:
 
 BRAKET = q(MUAYENE, "", "Parça: Menteşe braketi, 200 adet")
 DORUK_FIYAT = q(DORUK, "Madde 3: Bedel", "Birim fiyat 2236,57 TL'dir. Fiyat 18 ay boyunca sabittir.")
+BANYO = q("Yuzey_Islem_Sartnamesi.pdf", "3. İşlem Parametreleri", "Parametre | Sınıf 1 | Sınıf 2\nBanyo sıcaklığı | 18-22 °C | 0-4 °C")
 KARAYEL_FIYAT = q(KARAYEL, "Madde 4: Bedel", "4.1 Birim fiyat 1.250,50 TL, sözleşmenin toplam bedeli 5.002.000,00 TL'dir.")
 
 # (soru, [(cümle, alıntılar, geçmeli mi)])
@@ -73,6 +74,14 @@ CASES = [
         ("KP-150 pompası en çok 120 °C'de çalışır.", [q("Pump_Datasheet_KP150.pdf", "Technical data", "Maximum operating temperature: 120 °C")], True)]),
     ("Karayel sözleşmesinin 6. maddesi ne diyor?", [
         ("Ürünler sipariş onayından sonraki 30 gün içinde teslim edilmelidir.", [q(KARAYEL, "Madde 6: Teslim", "Ürünler, sipariş onayından itibaren 30 gün içinde teslim edilir.")], True)]),
+    # "Olmalıdır": şartnamedeki değeri aktarmak doğrudur, izin verilen şeyi zorunluluğa çevirmek yanlıştır.
+    ("Sınıf 2 kaplamada banyo sıcaklığı kaç derece olmalı?", [
+        ("Sınıf 2 kaplamada banyo sıcaklığı 0-4 °C olmalıdır.", [BANYO], True)]),
+    ("Sınıf 2 kaplamada banyo sıcaklığı kaç derece olmalı?", [
+        ("Sınıf 2 kaplamada banyo sıcaklığı 18-22 °C olmalıdır.", [BANYO], False)]),
+    ("Karayel sözleşmesi uzatılacak mı?", [
+        ("Sözleşme süre bitiminde 12 ay uzatılmalıdır.", [q(KARAYEL, "Madde 3: Sözleşme Süresi",
+          "3.2 Süre bitiminden en az 60 gün önce iki taraf da yazılı olarak anlaşırsa sözleşme bir kez, 12 ay uzatılabilir.")], False)]),
 ]
 
 

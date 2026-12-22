@@ -302,3 +302,10 @@ async def test_value_tied_to_a_thing_from_another_document_is_dropped_with_a_not
     r = await Answerer(retriever, QueryPreparer(llm, rag.retrieval), llm).answer("Menteşe braketinin birim fiyatı nedir?", [], await chat(user, a, b), emit)
     assert r.status == "not_found" and r.sentences == [] and len(llm.calls) == 1
     assert "Doruk.pdf" in r.missing and "Menteşe" in r.missing and "80" not in r.missing
+
+
+async def test_self_computed_result_is_sent_to_the_calculation_field(ask):
+    """Model sonucu cümlede kendisi hesaplarsa düzeltme isteği ona hesap alanını gösterir."""
+    wrong = answer(("İki teslim süresi toplam 60 gündür.", "K1", QUOTE))
+    _, llm = await ask(PREP, wrong, answer(("Teslim süresi 30 gündür.", "K1", QUOTE)), judged(True))
+    assert "calculations" in llm.calls[2]["messages"][-1]["content"]

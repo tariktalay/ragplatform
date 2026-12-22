@@ -21,7 +21,7 @@ def test_default_file_has_the_designed_values():
     assert (c.chunking.text_max_tokens, c.chunking.table_max_tokens, c.chunking.overlap_sentences) == (300, 450, 0)
     assert (c.retrieval.candidates_per_search, c.retrieval.rerank_candidates, c.retrieval.top_k) == (30, 12, 6)
     assert (c.retrieval.evidence_max_tokens, c.retrieval.rrf_k, c.retrieval.original_query_weight) == (3000, 60, 2)
-    assert (c.agent.max_tool_calls, c.agent.max_seconds, c.agent.max_tokens) == (8, 90, 60000)
+    assert (c.agent.max_tool_calls, c.agent.max_seconds, c.agent.max_tokens) == (8, 120, 60000)
 
 
 def test_unknown_setting_is_rejected_by_name(tmp_path):

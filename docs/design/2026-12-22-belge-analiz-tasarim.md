@@ -183,9 +183,9 @@ OpenAI API'sinde sıralama ucu yok. Bu yüzden Open WebUI'ın dış sıralama se
 |---|---|---|
 | Dil modeli | Wiro üzerinde `alibaba/qwen-4-35b-a3b` | Kataloğa göre açık model, görsel okuyor, araç çağırıyor, şemaya uygun JSON üretiyor. |
 | Arama modeli | BGE-M3 | [TR-TEB](https://aclanthology.org/2026.lrec-1.862/) arama puanı 59,30; 13 kat büyük Qwen3-Embedding-8B 59,62. |
-| Sıralama modeli | `bge-reranker-v2-m3` | Türkçe için bağımsız ölçüm bulunamadı; kendi testimizde katkısı ölçülecek. |
+| Sıralama modeli | `bge-reranker-v2-m3` | Türkçe için bağımsız ölçüm bulunamadı; katkısı kendi testimizde ölçüldü ([TESTING.md](../../TESTING.md)). |
 | Belge işleme | Docling | Sayfa ve konum bilgisi veriyor, indirilmiş modellerle çevrimdışı çalışıyor. |
-| OCR | RapidOCR ve Tesseract arasında ilk adımda ölçüm | İkisi de Docling içinden Türkçe çalışabiliyor. [OCRTurk](https://arxiv.org/html/2602.03693v1) testinin en güçlüsü PaddleOCR-VL, GPU'da ölçülmüş; değerlendirenin GPU'su olacağını varsaymadığımız için hedef mimaride aday. |
+| OCR | RapidOCR | Tesseract ile aynı belgelerde ölçüldü (sonuç [TESTING.md](../../TESTING.md) içinde); ayarla değiştirilebilir. [OCRTurk](https://arxiv.org/html/2602.03693v1) testinin en güçlüsü PaddleOCR-VL, GPU'da ölçülmüş; değerlendirenin GPU'su olacağını varsaymadığımız için hedef mimaride aday. |
 | Vektör deposu | pgvector | Qdrant daha hızlı büyür ama ikinci bir veri servisi ve ikinci bir yetki noktası demek. |
 | İş kuyruğu | Postgres tablosu (`FOR UPDATE SKIP LOCKED`) | Redis eklenmez. |
 | Ajan döngüsü | Kendi kodumuz, `openai` istemcisiyle | LangGraph gibi bir çatı MVP'de gerekmiyor; sınırlar ve kayıt tam kontrolümüzde. |
@@ -224,7 +224,7 @@ OpenAI API'sinde sıralama ucu yok. Bu yüzden Open WebUI'ın dış sıralama se
 | `find_text(ifade, belge_id)` | Birebir ifade ya da sayı arama |
 | `read_pages(belge_id, ilk, son)` | En fazla 3 sayfa metin |
 
-Başlangıç değerleri: her aramadan 30 aday, birleşimden 20'si yeniden sıralanır, ilk 6'sı komşu parçalarıyla kullanılır (toplam en fazla 3.000 token). Bütün değerler `config/rag.toml` dosyasındadır; gerekçeleri ve değişince ne olduğu [RAG tasarımında](2026-12-22-rag-tasarimi.md). Gruplu aramada her sorgu ve belge için 5 aday sıralanır, ilk 2'si döner. Değerler test setiyle ayarlanır.
+Değerler: her aramadan 30 aday, birleşimden 12'si yeniden sıralanır, ilk 6'sı komşu parçalarıyla kullanılır (toplam en fazla 3.000 token). Bütün değerler `config/rag.toml` dosyasındadır; gerekçeleri ve değişince ne olduğu [RAG tasarımında](2026-12-22-rag-tasarimi.md). Gruplu aramada her sorgu ve belge için 5 aday sıralanır, ilk 2'si döner. Değerler ayar sorularıyla seçildi.
 
 ### Open WebUI'dan alınanlar ve ayrıldığımız yerler
 
@@ -241,7 +241,7 @@ Başlangıç değerleri: her aramadan 30 aday, birleşimden 20'si yeniden sıral
 
 ### Sorgu hazırlama ve yardımcı model
 
-Aramadan önce tek bir kısa model çağrısı şunları üretir: tek başına anlaşılır soru, en fazla 3 arama sorgusu ve soru türü (tekil, karşılaştırma, çok adımlı). Arama alanında iki dilde belge varsa sorgulardan biri öteki dilde yazılır.
+Takip sorularında aramadan önce tek bir kısa model çağrısı şunları üretir: tek başına anlaşılır soru, en fazla 2 arama sorgusu ve soru türü (tekil, karşılaştırma, özet). Geçmişi olmayan soru doğrudan aranır, türü basit kurallarla anlaşılır: ayar sorularında hazırlamanın katkısı görülmedi, süre ve token harcıyordu. `query_prep` ayarıyla her soruda açılabilir. Arama alanında iki dilde belge varsa sorgulardan biri öteki dilde yazılır.
 
 Bu iş küçük bir modele (ör. 9B) verilebilir. Open WebUI'da karşılığı [sistem modeli](https://docs.openwebui.com/reference/env-configuration) (eski adıyla görev modeli): başlık, etiket, takip sorusu, otomatik tamamlama ve arama sorgusu üretiyor. Bizdeki yerleri:
 
@@ -260,15 +260,15 @@ Kurallar:
 
 - **Asıl soru her zaman ayrıca aranır.** Open WebUI dokümanı, sorgu üretimi açıkken aynı sorunun her seferinde farklı kaynak getirebildiğini yazıyor. Kötü yazılmış bir sorgu böylece doğru parçayı aday listesinden düşüremez.
 - Sıralama tek başına anlaşılır soruya göre bir kez yapılır.
-- Çağrının süresi 5 saniyeyle, girdisi son 3 soru-cevapla sınırlıdır. Hata verirse asıl soruyla devam edilir, kullanıcı beklemez.
+- Çağrının süresi 8 saniyeyle, girdisi son 3 soru-cevapla sınırlıdır. Hata verirse asıl soruyla devam edilir, kullanıcı beklemez.
 - Yanıt, basit JSON modu ve kendi şema denetimimizle okunur; küçük modellerin hepsi katı şema desteklemiyor.
 
 **Ne zaman kazandırır?** Kurumda ayrı servis edilen küçük model, ana modelin sırasını boşaltır. Wiro'da ise tersi geçerli: `qwen/qwen3-5-9b` çalışma süresine göre ücretleniyor, tahmini çağrı başına 0,049 dolar. Aynı iş ana modelde yaklaşık 0,00007 dolar (500 girdi, 100 çıktı token'ı varsayımıyla). Ana model de zaten token başına modelin küçük bir bölümünü çalıştıran bir uzman karışımı (MoE). Bu yüzden varsayılan boş; kazanç, kurumun kendi donanımında ölçülmeden varsayılmaz.
 
 ### Standart mod
 
-1. Sorgu hazırlama çalışır.
-2. `search`, asıl soru ve hazırlanan sorgularla çalışır.
+1. Takip sorusuysa sorgu hazırlama çalışır.
+2. `search`, asıl soruyla ve varsa hazırlanan sorgularla çalışır.
 3. En iyi sonuç eşik altındaysa sorgular bir kez yeniden yazılır ve yeniden aranır.
 4. Hâlâ eşik altındaysa dil modeline cevap yazdırılmadan "belgede yok" dönülür, en yakın bölümler ve öneri eklenir.
 5. Dil modeli cevabı şemaya uygun üretir, doğrulama çalışır.
@@ -285,7 +285,7 @@ Model yukarıdaki dört fonksiyonu araç olarak kullanır ve bitince sonucu şem
 4. **Kapsam denetimi (sunucuda):** "Belgede yok" denen her hücre için sunucu o belgede o başlığı kendisi arar (yalnızca bu hücreler, 5 adayla; sıralama modelini yormamak için). Eşiğin üstünde kanıt bulursa ajana geri verir ve tabloyu bir kez düzelttirir. Düzeltilmezse hücre "belirsiz" olur ve bulunan sayfa gösterilir.
 5. **Özet:** Tablonun üstünde en fazla üç cümlelik fark özeti. Özet de aynı doğrulamadan geçer.
 
-**Sınırlar (başlangıç):** 8 araç çağrısı, 90 saniye, 60 bin token, kullanıcı başına aynı anda 1 ajan koşusu. Sunucunun kapsam aramaları çağrı sayısına girmez ama süreye girer. Sınır dolunca eldeki doğrulanmış sonuç "eksik kalmış olabilir" etiketiyle döner.
+**Sınırlar (başlangıç):** 8 araç çağrısı, 120 saniye, 60 bin token, kullanıcı başına aynı anda 1 ajan koşusu. Sunucunun kapsam aramaları çağrı sayısına girmez ama süreye girer. Sınır dolunca eldeki doğrulanmış sonuç "eksik kalmış olabilir" etiketiyle döner.
 
 **Nerede çalışır:** Ajan `api`'de değil, ayrı `runner` servisinde çalışır. Süreç ve gerekçe [RAG tasarımı Bölüm 3'te](2026-12-22-rag-tasarimi.md).
 
@@ -298,11 +298,14 @@ Dil modeli serbest metin yerine cümle listesi üretir; her cümle kanıt kimli�
 1. Gösterilen kanıt bu istekte gerçekten getirilmiş mi?
 2. Alıntı o kanıtta geçiyor mu? (Boşluk, tireleme ve küçük OCR hataları için toleranslı.)
 3. Cümledeki sayı ve tarihler alıntıda var mı? (`1.250,50` ile `1,250.50` aynı sayılır.) Yazıyla yazılan sayılar da eşleştirilir (`otuz gün` ile `30 gün`). Hesabı model yapmaz: işlemi ve alıntılı girdileri bildirir, sonucu sunucu hesaplar ve "hesaplandı" diye etiketler.
-4. Alıntı cümleyi gerçekten destekliyor mu? Bütün cümleler için tek bir dil modeli çağrısı.
+4. Değer, sorulan şeye mi ait? Sorudaki ad (ürün kodu ya da yan yana iki sözcük) değerin alındığı belgede hiç geçmiyor ama başka bir belgede geçiyorsa cümle elenir ve kullanıcıya nedeni yazılır. Bu kural ölçümde çıkan bir hatadan doğdu: model, muayene tutanağındaki parçaya başka bir sözleşmenin birim fiyatını bağlamıştı.
+5. Alıntı cümleyi gerçekten destekliyor mu, cümle soruyla ilgili mi, "belgede yok" iddiası taşıyor mu? Bütün cümleler için tek bir dil modeli çağrısı.
 
 Geçemeyen cümle için bir düzeltme hakkı verilir, yine geçemezse cümle atılır. Hiç cümle kalmazsa sonuç "belgede yok" olur. Cevabın bir kısmı bulunduysa eksik kısım açıkça yazılır.
 
-4. adım bir modele dayanır ve yanılabilir; üstelik varsayılan ayarda cevabı yazan modelin aynısıdır. Bu yüzden ilk üç adım modelsizdir, denetleyen model ayrı bir ayardır (başka bir model seçilebilir) ve hata oranı TESTING.md'de ayrıca raporlanır.
+Bir şeyin belgede olmadığını söyleyen cümle alıntıyla kanıtlanamaz; bu yüzden cevap cümlesi olarak gösterilmez, eksik kısım notunda durur.
+
+5. adım bir modele dayanır ve yanılabilir; üstelik varsayılan ayarda cevabı yazan modelin aynısıdır. Bu yüzden ilk dört adım modelsizdir, denetleyen model ayrı bir ayardır (başka bir model seçilebilir) ve hata oranı TESTING.md'de ayrıca raporlanır.
 
 ## 10. Veri modeli
 
@@ -342,11 +345,11 @@ Belge silinince dosyası, sayfaları, parçaları ve vektörleri silinir; deneti
 
 - **Bellek kuralları:** `api` ve `runner` model yüklemez. Tek ortak eşzamansız HTTP istemcisi kullanılır ve kapanışta kapatılır. Ajan durumu koşu ömrüyle sınırlıdır; geçmiş veritabanındadır. Uzun süren hiçbir çağrı olay döngüsünü bloklamaz. Bu kurallar Open WebUI'da bildirilen sorunlardan çıktı ([#23540](https://github.com/open-webui/open-webui/issues/23540), [#19900](https://github.com/open-webui/open-webui/issues/19900)).
 - **Arama:** MVP veri boyutunda yetki filtresiyle birlikte tam tarama kullanılır; isabet kaybı yoktur. Yeterli hızda kaldığı yük testinde ölçülür. Yaklaşık indeks (HNSW), ölçüm gerektirdiğinde eklenir. O geçişte dikkat: pgvector filtreyi [indeks taramasından sonra uygular](https://github.com/pgvector/pgvector#filtering), yani yetki filtresi sonuçları eksiltebilir. Yinelemeli tarama ya da bölümleme gerekir ve isabet, tam taramayla karşılaştırılarak ölçülür. Ham vektör boyutu parça başına yaklaşık 4 KB, 2 milyon parçada yaklaşık 8 GB'tır.
-- **Süre:** Standart modda 3 model çağrısı vardır (sorgu hazırlama, cevap, denetim); sonuç zayıfsa bir çağrı daha eklenir. Adımların süresi ön denemede ayrı ayrı ölçülür ve hedef süre o ölçümden sonra buraya yazılır.
+- **Süre:** Standart modda 2 model çağrısı vardır (cevap ve denetim). Takip sorusunda, zayıf sonuçta ve düzeltme gerektiğinde çağrı eklenir. Ölçülen süreler [TESTING.md](../../TESTING.md) içinde.
 - **Token tasarrufu kuralları:**
   - Belge hiçbir modda baştan sona modele verilmez; standart modda en fazla 6 parça ve komşuları, toplam 3.000 token gider.
   - Destek denetimine bütün kanıtlar değil, yalnızca cümleler ve alıntıları gönderilir.
-  - Soru başına tek sorgu hazırlama çağrısı yapılır. Ölçümde katkısı görülmezse yalnızca geçmişi olan sorularda kalır.
+  - Sorgu hazırlama yalnızca geçmişi olan ya da sonucu zayıf sorularda çalışır; ilk soruda katkısı ölçümde görülmedi.
   - Başlık, etiket ve takip sorusu gibi arka plan model çağrıları yoktur.
   - Ajan modu yalnızca kullanıcı açınca çalışır. `#` ile belge seçmek aramayı daraltır.
   - Değişmeyen talimatlar isteğin başında durur; kurum içi model sunucusu bu kısmı önbellekten kullanabilir.
@@ -478,7 +481,7 @@ Eşiklerin son değerleri, OCR motoru (ölçüme göre), kütüphane sürümleri
 ### Tasarımda önerilen, itiraza açık kararlar
 
 - Karşılaştırma hücresinde değer ve koşul ayrı alanlar; hesapları model değil sunucu yapar.
-- Karşılaştırmada en fazla 5 belge ve 8 başlık; ajan için 8 araç çağrısı, 90 saniye, 60 bin token.
+- Karşılaştırmada en fazla 5 belge ve 8 başlık; ajan için 8 araç çağrısı, 120 saniye, 60 bin token.
 - Ortak belgeyi yalnızca ekleyen kaldırabilir.
 - Belge silinince eski cevaplardaki alıntıları da silinir.
 - Dosya sınırı 50 MB ve 300 sayfa.
