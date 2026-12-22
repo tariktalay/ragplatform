@@ -392,6 +392,8 @@ export interface components {
             page_count: number | null;
             /** Vision Pages */
             vision_pages: number;
+            /** Unread Pages */
+            unread_pages: number;
             /** Shared */
             shared: boolean;
             /** Mine */

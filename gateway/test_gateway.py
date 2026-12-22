@@ -89,6 +89,16 @@ async def test_budget_stops_requests_before_the_limit_is_passed(tmp_path):
         assert (await c.post("/llm/v1/chat/completions", json=BODY)).status_code == 402
 
 
+async def test_budget_is_not_silently_ignored_when_the_price_is_unknown(tmp_path, caplog):
+    """Sunucu ücret bildirmiyor, fiyat da yazılmamış: harcama hep 0 görünür, sınır hiç çalışmazdı."""
+    unpriced = dict(llm_budget_usd=5, llm_price_in=0, llm_price_out=0)
+    async with make(ok, tmp_path, **unpriced) as c:
+        codes = [(await c.post("/llm/v1/chat/completions", json=BODY)).status_code for _ in range(2)]
+    assert codes == [200, 402] and "LLM_PRICE_IN" in caplog.text
+    async with make(ok, tmp_path, **(unpriced | {"llm_budget_usd": 0})) as c:  # sınır istenmiyorsa fiyat da gerekmez
+        assert [(await c.post("/llm/v1/chat/completions", json=BODY)).status_code for _ in range(2)] == [200, 200]
+
+
 async def test_unreachable_upstream_gives_a_clear_error(tmp_path):
     async def handler(request):
         raise httpx.ConnectError("no route")

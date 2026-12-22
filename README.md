@@ -7,6 +7,8 @@ Belgelerine Türkçe ya da İngilizce soru sorarsın; cevap yalnızca belgelerde
 - **Derin araştırma** açıkken yalnızca sohbetteki belgeler değil, erişebildiğin bütün belgeler aranır.
 - Kurum içinde, internete kapalı çalışacak biçimde kuruldu. Dışarı çıkan tek bağlantı dil modeli adresidir; o da kurum içindeki bir modele çevrilebilir.
 
+> Dil modeli adresi dışarıdaysa (örnek ayarda Wiro) soruyla ilgili belge bölümleri ve iyi okunamayan sayfaların görüntüleri o adrese gider. Gizli belgeleri yalnızca kurum içi modelle kullan.
+
 ![Mimari](docs/design/mimari.svg)
 
 ## Kurulum
@@ -38,7 +40,8 @@ Denemek için hazır belgeler [evaluation/documents](evaluation/documents) klas�
 | `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY` | OpenAI uyumlu dil modeli. Görüntü okuyabilmeli ve araç çağırabilmelidir |
 | `HELPER_*` | İsteğe bağlı küçük model; takip sorusunu düzenler. Boşsa ana model kullanılır |
 | `VERIFIER_MODEL` | İsteğe bağlı ayrı doğrulama modeli |
-| `LLM_BUDGET_USD` | Toplam harcama sınırı. Dolunca model istekleri durur |
+| `LLM_BUDGET_USD` | Toplam harcama sınırı (dolar). Dolunca model istekleri durur. 0: sınır yok |
+| `LLM_PRICE_IN`, `LLM_PRICE_OUT` | Milyon token başına dolar. Model sunucusu ücret bildirmiyorsa sınır bununla hesaplanır; sınır yazılıp fiyat yazılmazsa istekler durur |
 | `TEI_TAG` | x86 için `cpu-1.10`, Apple Silicon için `cpu-arm64-1.10` |
 | `WEB_BIND`, `WEB_PORT` | Arayüzün adresi. Varsayılan yalnızca bu bilgisayar |
 
@@ -58,10 +61,28 @@ Bu geçiş gerçek bir vLLM sunucusunda denenmedi. Aynı arayüzü sunan sahte b
 
 ### İnternete kapalı kurulum
 
-`models/` klasörünü ve Docker görüntülerini internete açık bir bilgisayarda hazırlayıp taşı. Dosyalar varsa kurulum hiçbir şey indirmez. Dışarı çıkışı tümüyle kapatan deneme kurulumu:
+İnternete açık ve aynı işlemci türündeki bir bilgisayarda `./baslat.sh` bir kez çalışınca görüntüler ve `models/` hazır olur. Görüntüleri dosyaya al:
 
 ```bash
-docker compose -p belge-kapali -f compose.yaml -f compose.airgap.yaml up -d --wait
+docker save $(docker compose config --images | sort -u) | gzip > goruntuler.tar.gz
+```
+
+Proje klasörünü (`models/` dahil, `.env` hariç) ve bu dosyayı taşı. Hedef bilgisayarda:
+
+```bash
+gunzip -c goruntuler.tar.gz | docker load
+```
+
+```bash
+./baslat.sh --internetsiz
+```
+
+Bu seçenek hiçbir şey derlemez ve indirmez; eksik dosya varsa adını söyleyip durur.
+
+Dışarı çıkışı tümüyle kapatılmış ağda, sahte bir dil modeliyle deneme:
+
+```bash
+sh evaluation/airgap.sh
 ```
 
 ## Ölçüm
@@ -91,7 +112,8 @@ Testler Docker'da geçici bir Postgres açar. Arayüz testleri kurulu Chrome'u k
 ## Bilinen sınırlar
 
 - Giriş kullanıcı adı ve parolayla; kurum kimlik sistemi (LDAP, OIDC) bağlı değil.
-- HTTPS yok. Ağa açmadan önce önüne kurumun HTTPS sunucusu konmalı ve `COOKIE_SECURE=true` yapılmalı.
+- HTTPS yok. Ağa açmadan önce önüne kurumun HTTPS sunucusu konmalı ve `COOKIE_SECURE=true` yapılmalı. O sunucu `Host` başlığını değiştirmeden iletmeli; değiştirirse giriş dahil bütün değişiklik istekleri reddedilir.
+- Uzun taramalar yavaş okunur ve sırayı tutar. Çok taranmış belge yüklenecekse işleyici sayısı artırılmalı: `docker compose up -d --scale worker=2`.
 - `web` kapsayıcısının dışarı çıkışını sunucunun güvenlik duvarı kapatmalı; ayrıntı [compose.yaml](compose.yaml) içinde.
 - Word ve Excel dosyaları okunmaz.
 - Doğrulama bazen doğru bir cümleyi eler. Böyle durumda ekranda kaç cümlenin gösterilmediği yazar.

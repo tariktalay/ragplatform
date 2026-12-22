@@ -23,6 +23,7 @@ export interface AnswerContent {
   incomplete: boolean
   unread_documents?: string[]
   pending_documents?: string[]
+  partly_read_documents?: string[]
 }
 
 export interface Table {

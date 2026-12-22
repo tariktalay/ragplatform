@@ -50,6 +50,7 @@ export function origin(c: Cited): string {
 export const documentOrigin = (d: Doc) => (d.shared ? `Ortak, ${d.added_by}` : 'Belgelerim')
 export const isWaiting = (d: Doc) => d.status === 'queued' || d.status === 'processing'
 
+export const LIST_LIMIT = 500 // sunucudaki sınır: backend/app/api/documents.py
 export const MAX_MB = 50
 export function rejection(f: File): string | null {
   if (!/\.(pdf|jpe?g|png)$/i.test(f.name)) return `${f.name}: yalnızca PDF, JPG ve PNG eklenebilir.`

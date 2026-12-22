@@ -1,9 +1,9 @@
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react'
-import { api, type Found } from '../api'
+import { api, type Doc, type Found } from '../api'
 import { Icon } from '../icons'
 import { documentOrigin } from '../text'
 
-interface Props { onClose: () => void; onChat: (id: string) => void; onDocument: (id: string) => void }
+interface Props { onClose: () => void; onChat: (id: string) => void; onDocument: (d: Doc) => void }
 
 export function SearchDialog({ onClose, onChat, onDocument }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
@@ -39,7 +39,7 @@ export function SearchDialog({ onClose, onChat, onDocument }: Props) {
               <li key={c.id}><button type="button" className="oge" onClick={() => pick(() => onChat(c.id))}><Icon name="search" /><span>{c.title}</span><kbd>Sohbet</kbd></button></li>
             ))}
             {found.documents.map((d) => (
-              <li key={d.id}><button type="button" className="oge" onClick={() => pick(() => onDocument(d.id))}><Icon name="document" /><span>{d.name}</span><kbd>{documentOrigin(d)}</kbd></button></li>
+              <li key={d.id}><button type="button" className="oge" onClick={() => pick(() => onDocument(d))}><Icon name="document" /><span>{d.name}</span><kbd>{documentOrigin(d)}</kbd></button></li>
             ))}
             {!found.chats.length && !found.documents.length && <li className="sec sessiz">“{found.q}” için sonuç yok</li>}
           </ul>

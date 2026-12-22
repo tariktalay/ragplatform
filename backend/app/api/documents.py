@@ -15,6 +15,8 @@ from app.ingest.paths import original_path, page_image_path
 
 router = APIRouter()
 
+LIST_LIMIT = 500  # arayüz de bilir: web/src/text.ts
+
 
 class Document(BaseModel):
     id: UUID
@@ -38,8 +40,10 @@ COLUMNS = """d.id, d.name, d.mime, d.status, d.error, d.page_count, d.visibility
 
 
 async def list_documents(c, where: str = "true", params: dict | None = None, limit: int = 500) -> list[Document]:
-    cursor = await c.execute(f"SELECT {COLUMNS} FROM documents d JOIN users u ON u.id = d.owner_id WHERE {where} ORDER BY d.created_at DESC LIMIT {limit}",
-                             params or {})
+    """En yeniden eskiye. Sınır aşılırsa önce kullanıcının kendi belgeleri kalır: ortak belgeler çoğalınca onlar kaybolmasın."""
+    cursor = await c.execute(
+        f"""SELECT * FROM (SELECT {COLUMNS} FROM documents d JOIN users u ON u.id = d.owner_id WHERE {where}
+                           ORDER BY d.owner_id = current_user_id() DESC, d.created_at DESC LIMIT {limit}) x ORDER BY added_at DESC""", params or {})
     names = [d.name for d in cursor.description]
     return [Document(**dict(zip(names, row, strict=True))) for row in await cursor.fetchall()]
 
@@ -47,7 +51,7 @@ async def list_documents(c, where: str = "true", params: dict | None = None, lim
 @router.get("/documents")
 async def documents(user: CurrentUser, db: Db) -> list[Document]:
     async with db.user_tx(user.id) as c:
-        return await list_documents(c)
+        return await list_documents(c, limit=LIST_LIMIT)
 
 
 @router.post("/documents", status_code=201)

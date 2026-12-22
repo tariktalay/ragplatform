@@ -293,3 +293,41 @@ test('sayfa yalnızca kendi sunucusuna istek atar ve politika ihlali yoktur', as
   const conf = readFileSync('nginx.conf', 'utf8')
   expect(new Set(conf.match(/Content-Security-Policy "[^"]+"/g)).size).toBe(1) // iki yerdeki politika aynı kalır
 })
+
+test('listeye sığmayan belgenin sohbeti çalışmaya devam eder', async ({ page }) => {
+  await login(page)
+  await attach(page, K)
+  await ask(page, 'Teslim süresi kaç gün?')
+  await expect(answer(page)).toContainText('30 gün içinde teslim edilir')
+  // Belge listesi sınırlıdır; sohbet kendi belgelerini listeden bağımsız bilir.
+  await page.route('**/api/documents', (route) => (route.request().method() === 'GET' ? route.fulfill({ json: [] }) : route.continue()))
+  await page.reload()
+  await expect(page.getByRole('list', { name: 'Sohbetteki belgeler' })).toContainText(K)
+  await ask(page, 'Garanti ne kadar sürüyor?')
+  await expect(answer(page)).toContainText('24 ay garantilidir')
+})
+
+test('yeni eklenen belge kaydedilmeden soru gönderilmez', async ({ page }) => {
+  await login(page)
+  await attach(page, K)
+  await ask(page, 'Teslim süresi kaç gün?')
+  await expect(answer(page)).toContainText('30 gün içinde teslim edilir')
+  const order: string[] = []
+  await page.route('**/api/chats/*/documents', async (route) => { await new Promise((r) => setTimeout(r, 700)); await route.continue(); order.push('belge') })
+  page.on('request', (r) => { if (r.url().endsWith('/questions')) order.push('soru') })
+  await attach(page, P)
+  await ask(page, 'Garanti ne kadar sürüyor?')
+  await expect.poll(() => order).toEqual(['belge', 'soru'])
+})
+
+test('okunamayan sayfalar listede ve cevapta söylenir', async ({ page }) => {
+  await page.route('**/api/documents', async (route) => {
+    if (route.request().method() !== 'GET') return route.continue()
+    const list = await (await route.fetch()).json()
+    await route.fulfill({ json: list.map((d: { name: string }) => ({ ...d, mine: true, shared: false, unread_pages: d.name === K ? 2 : 0 })) })
+  })
+  await login(page)
+  await page.goto('/belgelerim')
+  await expect(page.getByRole('row').filter({ hasText: K })).toContainText('2 sayfa okunamadı')
+  await expect(page.getByRole('row').filter({ hasText: P })).not.toContainText('okunamadı')
+})

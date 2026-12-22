@@ -51,6 +51,7 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
     main = (s.llm_base_url, s.llm_api_key)
     helper = (s.helper_base_url, s.helper_api_key) if s.helper_base_url else main
     spent = _spent(s.usage_file)
+    unpriced = False  # harcama sınırı var ama ücret bilinmiyor
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
@@ -60,11 +61,14 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 
     def record(upstream: str, pool: str, seconds: float, body: dict) -> None:
-        nonlocal spent
+        nonlocal spent, unpriced
         usage = body.get("usage") or {}
         tokens_in, tokens_out = usage.get("prompt_tokens") or 0, usage.get("completion_tokens") or 0
         usd = usage.get("cost")
         if usd is None:
+            if s.llm_budget_usd and not (s.llm_price_in or s.llm_price_out) and not unpriced:
+                unpriced = True
+                log.error("LLM_BUDGET_USD is set but the model server reports no cost: set LLM_PRICE_IN and LLM_PRICE_OUT, or set the budget to 0")
             usd = (tokens_in * s.llm_price_in + tokens_out * s.llm_price_out) / 1e6
         spent += usd
         s.usage_file.parent.mkdir(parents=True, exist_ok=True)
@@ -83,7 +87,7 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
         pool = request.headers.get("x-pool", "chat")
         if pool not in pools:
             return JSONResponse({"error": "unknown pool"}, 400)
-        if s.llm_budget_usd and spent >= s.llm_budget_usd:
+        if s.llm_budget_usd and (spent >= s.llm_budget_usd or unpriced):  # izlenemeyen sınır, sınır yokmuş gibi geçilmez
             return JSONResponse({"error": "budget_exceeded"}, 402)
         base, key = main if upstream == "llm" else helper
         payload = await request.json()

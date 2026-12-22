@@ -1,8 +1,15 @@
 #!/bin/sh
 # Kurar ve başlatır. Yeniden çalıştırmak güvenlidir: dolu ayarlara ve var olan kullanıcılara dokunmaz.
+#   ./baslat.sh                internetli kurulum, görüntüleri derler
+#   ./baslat.sh --internetsiz  taşınmış görüntü ve modellerle kurar, hiçbir şey indirmez
 set -eu
 umask 077
 cd "$(dirname "$0")"
+
+case "${1:-}" in
+  ""|--internetsiz) ;;
+  *) echo "Bilinmeyen seçenek: $1"; exit 1 ;;
+esac
 
 command -v docker >/dev/null || { echo "Docker kurulu değil."; exit 1; }
 docker info >/dev/null 2>&1 || { echo "Docker çalışmıyor. Önce Docker'ı aç."; exit 1; }
@@ -30,9 +37,25 @@ if grep -q '^LLM_API_KEY=$' .env && grep -q '^LLM_BASE_URL=https://' .env; then
   exit 1
 fi
 
-echo "Kuruluyor. İlk seferde görüntüler ve modeller indiği için uzun sürer."
-docker compose build
-docker compose up -d --wait
+if [ "${1:-}" = "--internetsiz" ]; then
+  missing=""
+  for image in $(docker compose config --images | sort -u); do
+    docker image inspect "$image" >/dev/null 2>&1 || missing="$missing $image"
+  done
+  for file in embed/tokenizer.json rerank/tokenizer.json docling; do
+    [ -e "models/$file" ] || missing="$missing models/$file"
+  done
+  if [ -n "$missing" ]; then
+    echo "İnternetsiz kurulum için eksik olanlar:$missing"
+    echo "Hazırlama adımları README dosyasında."
+    exit 1
+  fi
+  docker compose up -d --wait --no-build --pull never
+else
+  echo "Kuruluyor. İlk seferde görüntüler ve modeller indiği için uzun sürer."
+  docker compose build
+  docker compose up -d --wait
+fi
 
 users=$(docker compose exec -T postgres psql -U postgres -d belge -tAc "SELECT count(*) FROM users")
 if [ "$users" = "0" ]; then

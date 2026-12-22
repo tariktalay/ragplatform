@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { api, type Doc } from '../api'
 import { Icon } from '../icons'
-import { count, date, fold, isWaiting, rejection } from '../text'
+import { count, date, fold, isWaiting, LIST_LIMIT, rejection } from '../text'
 import type { Question } from './ConfirmDialog'
 import { type MenuButton, ShowMenu } from './Sidebar'
 
@@ -68,6 +68,7 @@ export function DocumentList({ shared, documents, menuButton, confirm, onAsk, re
             <span className="gizli">Belge ara</span>
             <input className="ara" type="search" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={shared ? 'Belge adı ya da ekleyen ara' : 'Belge adı ara'} />
           </label>
+          {documents && documents.length >= LIST_LIMIT && <p className="sessiz">En yeni {LIST_LIMIT} belge listeleniyor. Eskileri menüdeki aramayla bulabilirsin.</p>}
           {rows && (
             <div className="tablo-kap">
               <table className="belgeler">
@@ -79,7 +80,7 @@ export function DocumentList({ shared, documents, menuButton, confirm, onAsk, re
                   {rows.map((d) => (
                     <tr key={d.id}>
                       <th scope="row">{d.name}</th>
-                      <td>{shared && d.added_by}{(!shared || d.status !== 'ready') && <Status d={d} />}</td>
+                      <td>{shared && d.added_by}{(!shared || d.status !== 'ready' || d.unread_pages > 0) && <Status d={d} />}</td>
                       <td className="dar">{d.page_count === null ? '' : count(d.page_count)}</td>
                       <td className="dar">{date(d.added_at)}</td>
                       <td>
@@ -103,5 +104,6 @@ export function DocumentList({ shared, documents, menuButton, confirm, onAsk, re
 function Status({ d }: { d: Doc }) {
   if (isWaiting(d)) return <span className="durum">{d.status === 'queued' ? 'Sırada' : 'İşleniyor'}<progress aria-label={`${d.name} işleniyor`} /></span>
   if (d.status === 'error') return <span className="durum hata">İşlenemedi<small>{d.error}</small></span>
-  return <span className="durum">Hazır{d.vision_pages > 0 && <small>{d.vision_pages} sayfa görsel modelle okundu</small>}</span>
+  return <span className="durum">Hazır{d.vision_pages > 0 && <small>{d.vision_pages} sayfa görsel modelle okundu</small>}
+    {d.unread_pages > 0 && <small>{d.unread_pages} sayfa okunamadı. Dosyayı yeniden yüklersen bir kez daha denenir.</small>}</span>
 }

@@ -9,7 +9,7 @@ export interface Live { waiting?: 'documents' | 'turn'; steps: Step[] }
 export interface Draft { text: string; wide: boolean; agent: boolean }
 
 interface Props {
-  id: string | null; title?: string; startWith: string[]; documents?: Doc[]; source?: string; menuButton: MenuButton; drafts: Map<string, Draft>
+  id: string | null; title?: string; startWith: Doc[]; documents?: Doc[]; source?: string; menuButton: MenuButton; drafts: Map<string, Draft>
   onCreated: (id: string) => void; onMissing: () => void; onSource: (id: string, cited: Cited) => void
   refreshDocuments: () => Promise<void>; refreshChats: () => void; say: (text: string, quiet?: boolean) => void
 }
@@ -22,8 +22,10 @@ const EXAMPLES: (Draft & { label?: string })[] = [
 
 export function ChatView({ id, title, startWith, documents, source, menuButton, drafts, onCreated, onMissing, onSource, refreshDocuments, refreshChats, say }: Props) {
   const chat = useRef(id)
-  const attached = useRef(id ? [] : startWith)
+  const attached = useRef(id ? [] : startWith.map((d) => d.id))
   const [ids, setIds] = useState(attached.current)
+  const [known, setKnown] = useState(startWith)  // belge listesi sınırlıdır; sohbetin belgeleri orada olmayabilir
+  const saved = useRef(Promise.resolve(true))  // sohbetin belge değişikliği sunucuya ulaştı mı
   const [messages, setMessages] = useState<Message[]>([])
   const [loaded, setLoaded] = useState(id === null)
   const [runs, setRuns] = useState<string[]>([])
@@ -47,6 +49,7 @@ export function ChatView({ id, title, startWith, documents, source, menuButton, 
       const c = await api.chat(chat.current)
       attached.current = c.documents.map((d) => d.id)
       setIds(attached.current)
+      setKnown(c.documents)
       setMessages(c.messages)
       setRuns(c.active_runs.map((r) => r.id))
       setLoaded(true)
@@ -101,6 +104,8 @@ export function ChatView({ id, title, startWith, documents, source, menuButton, 
     if (!q.wide && !shown.length) return setWarning('Önce belge ekle ya da Derin araştırmayı aç')
     setSending(true)
     try {
+      // Soru, yeni eklenen belgeden önce sunucuya varırsa o belgeye bakılmadan cevaplanır.
+      if (!(await saved.current) && !(await save())) return
       const first = !chat.current
       chat.current ??= (await api.newChat(shown.map((d) => d.id))).id
       if (first) { drafts.delete(''); onCreated(chat.current) }
@@ -151,12 +156,17 @@ export function ChatView({ id, title, startWith, documents, source, menuButton, 
   }, [runs.length, stop])
 
   /* Belgeler */
-  const shown = useMemo(() => ids.flatMap((x) => documents?.find((d) => d.id === x) ?? []), [ids, documents])
+  const shown = useMemo(() => ids.flatMap((x) => documents?.find((d) => d.id === x) ?? known.find((d) => d.id === x) ?? []), [ids, documents, known])
+  function save() {
+    const [id, next] = [chat.current, attached.current]
+    if (!id) return saved.current
+    return saved.current = saved.current.then(() => api.setChatDocuments(id, next)).then(() => true, (e: Error) => { setWarning(e.message); return false })
+  }
   function setAttached(next: string[]) {
     attached.current = next
     setIds(next)
     setWarning('')
-    if (chat.current) api.setChatDocuments(chat.current, next).catch((e: Error) => setWarning(e.message))
+    save()
   }
   const attach = (d: string) => (attached.current.includes(d) ? say('Bu belge zaten sohbette.') : setAttached([...attached.current, d]))
 
@@ -169,6 +179,7 @@ export function ChatView({ id, title, startWith, documents, source, menuButton, 
       try {
         const d = await api.upload(f, false)
         await refreshDocuments()
+        setKnown((k) => [...k, d])
         attach(d.id)
       } catch (e) {
         setWarning(`${f.name}: ${(e as Error).message}`)

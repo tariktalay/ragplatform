@@ -233,6 +233,18 @@ async def test_chat_documents_can_be_changed(login, contracts_for):
     assert [d["id"] for d in (await c.get(f"/api/chats/{chat}")).json()["documents"]] == [str(b)]
 
 
+async def test_shared_documents_do_not_push_own_documents_out_of_the_list(login, monkeypatch):
+    """Liste sınırlıdır; ortak belgeler çoğalınca kullanıcının kendi belgesi kaybolmaz."""
+    monkeypatch.setattr("app.api.documents.LIST_LIMIT", 2)
+    c, other = await login(), await login()
+    mine = (await c.post("/api/documents", files={"file": ("benim.png", png(17), "image/png")})).json()["id"]
+    for i in (18, 19, 20):
+        await other.post("/api/documents?shared=true", files={"file": (f"ortak{i}.png", png(i), "image/png")})
+    listed = (await c.get("/api/documents")).json()
+    assert len(listed) == 2 and mine in {d["id"] for d in listed}
+    assert [d["name"] for d in listed] == ["ortak20.png", "benim.png"]  # sıra yine en yeniden eskiye
+
+
 async def test_failed_document_can_be_uploaded_again(login, worker_db):
     c = await login()
     first = (await c.post("/api/documents", files={"file": ("a.png", png(11), "image/png")})).json()["id"]

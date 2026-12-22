@@ -4,7 +4,7 @@
 
 | Süre | Ekranda | Söylenecek |
 |---|---|---|
-| 0.00-0.25 | Giriş, boş sohbet | Kurum içi belgelere soru soran bir uygulama. Belgeler kurumdan çıkmaz; dışarı açılan tek bağlantı dil modeli adresidir, o da kurum içine çevrilebilir. |
+| 0.00-0.25 | Giriş, boş sohbet | Kurum içi belgelere soru soran bir uygulama. Dışarı açılan tek bağlantı dil modeli adresidir. Bu denemede dış bir model kullanıyorum, belgelerin hepsi kurgu; kurumda bu adres içerideki modele çevrilir ve belgeler kurumdan çıkmaz. |
 | 0.25-1.00 | `Karayel` ve `Poyraz` sözleşmelerini ve `Muayene_Tutanagi_Taranmis.pdf` dosyasını sürükle. Beklerken soruyu yazıp gönder: "Karayel sözleşmesinde teslim süresi kaç gün?" | Üçüncü belge tarama, metni yok; sayfayı OCR okuyor. Belge hazır olmadan soru sorabiliyorum, sıraya giriyor. |
 | 1.00-1.30 | Cevap gelir, kaynak numarasına tıkla, sayfa görüntüsünde işaretli yer görünür | Her cümle belgeden bir alıntıya bağlı. Sunucu alıntının belgede gerçekten geçtiğini ve sayıların tuttuğunu denetliyor. |
 | 1.30-1.50 | "Peki gecikirse cezası ne?" | Takip sorusunu önceki konuşmayla birlikte anlıyor. |

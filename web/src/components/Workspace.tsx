@@ -20,7 +20,7 @@ export function Workspace({ me, onLeave }: { me: Me; onLeave: () => void }) {
   const [searching, setSearching] = useState(false)
   const [asking, setAsking] = useState<Question>()
   const [notice, setNotice] = useState({ text: '', quiet: false })
-  const [startWith, setStartWith] = useState<string[]>([])
+  const [startWith, setStartWith] = useState<Doc[]>([])
   const drafts = useRef(new Map<string, Draft>())  // sohbetler arasında gezince yarım soru kaybolmasın
   const opener = useRef<HTMLElement | null>(null)
 
@@ -52,7 +52,7 @@ export function Workspace({ me, onLeave }: { me: Me; onLeave: () => void }) {
     if (opener.current?.isConnected) opener.current.focus()
   }, [])
 
-  const open = useCallback((r: Route, withDocuments: string[] = []) => {
+  const open = useCallback((r: Route, withDocuments: Doc[] = []) => {
     setStartWith(withDocuments)
     setSource(undefined)
     if (matchMedia(NARROW).matches) setMenu(false)
@@ -87,11 +87,11 @@ export function Workspace({ me, onLeave }: { me: Me; onLeave: () => void }) {
             refreshDocuments={refreshDocuments} refreshChats={refreshChats} say={say} />
         ) : (
           <DocumentList key={route.view} shared={route.view === 'shared'} documents={documents} menuButton={menuButton} confirm={setAsking}
-            onAsk={(d) => open({ view: 'chat', id: null }, [d.id])} refresh={refreshDocuments} say={say} />
+            onAsk={(d) => open({ view: 'chat', id: null }, [d])} refresh={refreshDocuments} say={say} />
         )}
         {source && <SourcePanel key={source.id} cited={source.cited} onClose={hideSource} />}
       </div>
-      {searching && <SearchDialog onClose={() => setSearching(false)} onChat={(id) => open({ view: 'chat', id })} onDocument={(id) => open({ view: 'chat', id: null }, [id])} />}
+      {searching && <SearchDialog onClose={() => setSearching(false)} onChat={(id) => open({ view: 'chat', id })} onDocument={(d) => open({ view: 'chat', id: null }, [d])} />}
       {asking && <ConfirmDialog question={asking} onClose={() => setAsking(undefined)} />}
       <div className={notice.quiet ? 'gizli' : 'bildirim'} role="status">{notice.text}</div>
     </>

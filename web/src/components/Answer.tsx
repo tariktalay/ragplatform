@@ -52,6 +52,7 @@ export function Answer({ message, asked, last, source, onSource, onRetry, say }:
       {c.dropped > 0 && !c.table && c.status !== 'not_found' && <p className="sessiz">{c.dropped} cümle kaynağıyla doğrulanamadığı için gösterilmedi.</p>}
       {c.incomplete && c.status !== 'not_found' && <p className="sessiz">Bu cevap eksik kalmış olabilir: belgelerin tamamına bakılmadan sınıra gelindi.</p>}
       {c.unread_documents && <p className="sessiz">Okunamadığı için bakılmayan belgeler: {c.unread_documents.join(', ')}</p>}
+      {c.partly_read_documents && <p className="sessiz">Bazı sayfaları okunamayan belgeler: {c.partly_read_documents.join(', ')}. Aradığın bilgi o sayfalarda olabilir.</p>}
       {c.pending_documents && <p className="sessiz">İşlenmesi sürdüğü için bakılmayan belgeler: {c.pending_documents.join(', ')}. Bitince yeniden sorabilirsin.</p>}
       {vision && <p className="sessiz">Kaynaklardan biri kötü tarandığı için görsel modelle okundu. Değeri sayfa görüntüsünden kontrol et.</p>}
       {nearest.length > 0 && (
@@ -85,7 +86,7 @@ function Action({ name, label, pressed, onClick }: { name: 'copy' | 'retry' | 'l
 
 /** "Yok" yalnızca arama bittiyse ve doğrulanamayan bir cevap yazılmadıysa söylenir. */
 const sure = (c: AnswerContent) => !c.incomplete && !c.dropped
-const notFound = (c: AnswerContent) => (c.incomplete ? 'Süre yetmedi, soru cevaplanamadı.' : c.dropped ? 'Doğrulanabilen bir cevap çıkmadı.' : c.pending_documents ? 'Bu bilgi işlenmesi biten belgelerinde yok.' : 'Bu bilgi belgelerinde yok.')
+const notFound = (c: AnswerContent) => (c.incomplete ? 'Süre yetmedi, soru cevaplanamadı.' : c.dropped ? 'Doğrulanabilen bir cevap çıkmadı.' : c.pending_documents ? 'Bu bilgi işlenmesi biten belgelerinde yok.' : c.partly_read_documents ? 'Bu bilgi belgelerinin okunabilen sayfalarında yok.' : 'Bu bilgi belgelerinde yok.')
 
 function asText(c: AnswerContent, m: Message, numbers: Map<string, number>): string {
   const marks = (ids: string[]) => ids.filter((id) => numbers.has(id)).map((id) => `[${numbers.get(id)}]`).join('')
