@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     llm_model: str = "alibaba/qwen-4-35b-a3b"
     helper_base_url: str = "http://llm-gateway:8080/helper/v1"
     helper_model: str | None = None
+    helper_extra_body: str = ""  # isteğe eklenecek alanlar (JSON), ör. düşünmeyi kapatmak; adı sunucudan sunucuya değişir
     verifier_model: str | None = None
 
     embed_base_url: str = "http://embed/v1"

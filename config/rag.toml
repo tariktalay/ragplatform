@@ -16,18 +16,19 @@ overlap_sentences = 0
 context_prefix = true           # dosya adı ve başlık yolu
 
 [retrieval]
-query_prep = "always"           # always | history | off
-max_queries = 3
+query_prep = "history"          # always | history (yalnız takip sorusunda) | off
+max_queries = 2                 # biri sorunun dilinde, biri arşivin öteki dilinde
 original_query_weight = 2
 candidates_per_search = 30
-keyword_rarity = true
+keyword_rarity = true           # nadir kelime daha ağır
+heading_weight = 1              # dosya adı ve başlıkta geçen kelime, metindekinin kaç katı
 rrf_k = 60
-rerank_candidates = 20
+rerank_candidates = 12          # 20 ile aynı isabet, daha kısa sıralama
 top_k = 6
 neighbors = 1
 evidence_max_tokens = 3000
-evidence_order = "edges"        # edges | score
-answer_threshold = 0.0          # ayar sorularıyla belirlenir
+evidence_order = "score"        # score | edges; ölçümde fark çıkmadı, sade olan kaldı
+answer_threshold = 0.02         # konu dışı sorular 0,007 altında, cevaplı en düşük soru 0,026
 grouped_candidates = 5          # karşılaştırmada sorgu ve belge başına
 grouped_results = 2
 
@@ -35,3 +36,4 @@ grouped_results = 2
 max_tool_calls = 8
 max_seconds = 90
 max_tokens = 60000
+coverage_threshold = 0.1        # "belgede yok" denetimi: belgede olan başlıklar 0,20 üstünde, olmayanlar 0,06 altında

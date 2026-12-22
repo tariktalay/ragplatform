@@ -23,11 +23,11 @@ TRUTH = json.loads((DOCS.parent / "ground_truth.json").read_text(encoding="utf-8
 USER = "olcum"
 
 
-def evaluation_user() -> UUID:
+def evaluation_user(name: str = USER) -> UUID:
     with psycopg.connect(os.environ["ADMIN_DATABASE_URL"], autocommit=True) as c:
         c.execute("INSERT INTO users (username, display_name, password_hash) VALUES (%s, 'Ölçüm', '!') "
-                  "ON CONFLICT (username) DO NOTHING", (USER,))
-        return c.execute("SELECT id FROM users WHERE username = %s", (USER,)).fetchone()[0]
+                  "ON CONFLICT (username) DO NOTHING", (name,))
+        return c.execute("SELECT id FROM users WHERE username = %s", (name,)).fetchone()[0]
 
 
 def _numbers(text: str) -> list[str]:

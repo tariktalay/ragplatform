@@ -45,6 +45,7 @@ class RetrievalConfig(_Section):
     original_query_weight: Annotated[float, Field(gt=0, le=10)]
     candidates_per_search: Annotated[int, Field(ge=1, le=200)]
     keyword_rarity: bool
+    heading_weight: Annotated[float, Field(ge=1, le=10)]
     rrf_k: Annotated[int, Field(ge=1, le=1000)]
     rerank_candidates: Annotated[int, Field(ge=1, le=100)]
     top_k: Annotated[int, Field(ge=1, le=20)]
@@ -60,6 +61,7 @@ class AgentConfig(_Section):
     max_tool_calls: Annotated[int, Field(ge=1, le=50)]
     max_seconds: Annotated[int, Field(ge=5, le=900)]
     max_tokens: Annotated[int, Field(ge=1000, le=1_000_000)]
+    coverage_threshold: Annotated[float, Field(ge=0, le=1)]
 
 
 class RagConfig(_Section):

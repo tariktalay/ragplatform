@@ -1,0 +1,15 @@
+line-length = 170
+target-version = "py312"
+
+[lint]
+select = ["E", "F", "I", "B", "UP", "ASYNC"]
+ignore = [
+    "ASYNC109",  # zaman sınırı parametreleri bilerek açık
+    "B905", "E501", "UP031",  # uzun Türkçe metinler bölünmüyor
+]
+
+[lint.per-file-ignores]
+"backend/tests/**" = ["F405", "F811", "ASYNC110", "ASYNC240", "ASYNC230"]  # ortak test ortamı yıldızla alınıyor; testler kısa aralıklarla yoklayabilir
+
+[lint.isort]
+known-first-party = ["app", "evaluation", "tests", "gateway"]
