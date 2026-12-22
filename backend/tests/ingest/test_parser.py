@@ -145,3 +145,21 @@ def test_mostly_unread_page_is_unreliable_even_with_high_confidence(parse, cfg):
 
 def test_blank_page_is_fully_covered():
     assert ink_coverage(Image.new("L", (600, 800), 250), []) == 1.0
+
+
+@pytest.mark.parametrize(("ink", "unreliable"), [(True, True), (False, False)])
+async def test_page_where_ocr_finds_nothing_goes_to_vision_unless_it_is_blank(tmp_path, cfg, ink, unreliable):
+    """Metin katmanı da OCR metni de boşsa sayfa "metinli" sayılmaz: en kötü taramalar tam olarak böyledir."""
+    from PIL import ImageDraw
+
+    from app.ingest.parser import LocalParser
+
+    page = Image.new("L", (1240, 1754), 250)
+    if ink:
+        for y in range(200, 1500, 40):
+            ImageDraw.Draw(page).line((150, y, 1000, y), fill=60, width=6)
+    page.save(tmp_path / "tarama.pdf")
+    parser = LocalParser(tmp_path, cfg.parsing)
+    parser._read = lambda *a, **k: None  # OCR hiçbir şey bulamadı
+    [read] = parser.parse(tmp_path / "tarama.pdf").pages
+    assert read.method == "ocr" and is_unreliable(read, cfg.parsing) is unreliable

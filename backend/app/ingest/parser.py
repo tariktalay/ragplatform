@@ -142,7 +142,7 @@ class LocalParser:
         finally:
             pdf.close()
         for page, layer, is_broken in zip(doc.pages, layers, broken, strict=True):
-            if not is_broken and len(layer.strip()) >= 0.5 * len(page.text):
+            if not is_broken and layer.strip() and len(layer.strip()) >= 0.5 * len(page.text):
                 page.method, page.confidence = "text", None
             else:
                 page.method = "ocr"

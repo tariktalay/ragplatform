@@ -28,7 +28,7 @@ from app.retrieval.query_prep import Turn
 log = logging.getLogger(__name__)
 
 HISTORY_LIMIT = 6
-MAX_PENDING_SHOWN = 5
+MAX_NAMES_SHOWN = 5
 
 
 class Answers(Protocol):
@@ -157,12 +157,17 @@ class Runner:
                 raise Stop("documents_failed")
             pending = [r[0] for r in await (await c.execute(
                 "SELECT name FROM documents WHERE status IN ('queued', 'processing') ORDER BY created_at DESC LIMIT %s",
-                (MAX_PENDING_SHOWN,))).fetchall()] if run.wide else []
+                (MAX_NAMES_SHOWN,))).fetchall()] if run.wide else []
+            partly = [r[0] for r in await (await c.execute(
+                """SELECT name FROM documents d WHERE status = 'ready' AND EXISTS (SELECT 1 FROM pages p WHERE p.document_id = d.id AND p.low_quality)
+                     AND (%(wide)s OR id IN (SELECT document_id FROM conversation_documents WHERE conversation_id = %(chat)s))
+                   ORDER BY created_at DESC LIMIT %(limit)s""",
+                {"wide": run.wide, "chat": run.conversation_id, "limit": MAX_NAMES_SHOWN})).fetchall()]
             rows = await (await c.execute(
                 """SELECT r.question, m.content FROM messages m JOIN runs r ON r.id = m.run_id
                    WHERE m.conversation_id = %s AND m.role = 'assistant' ORDER BY m.created_at DESC LIMIT %s""",
                 (run.conversation_id, HISTORY_LIMIT))).fetchall()
-        notes = {"unread_documents": unread, "pending_documents": pending}
+        notes = {"unread_documents": unread, "pending_documents": pending, "partly_read_documents": partly}
         return {k: v for k, v in notes.items() if v}, [Turn(question, _as_text(content)) for question, content in reversed(rows)]
 
     def _emitter(self, run: Run):

@@ -29,6 +29,8 @@ class FileParser:
             os._exit(9)
         if command == "takıl":
             time.sleep(60)
+        if command == "uzun":
+            time.sleep(1.5)
         if command == "hata":
             raise ValueError("bozuk dosya")
         return parsed(f"{TEXT} pid={os.getpid()}")
@@ -61,10 +63,10 @@ async def upload(db, worker_db, make_user, tmp_path):
     async with worker_db.tx() as c:  # başka testlerin bıraktığı işler sıraya karışmasın
         await c.execute("UPDATE ingestion_jobs SET status = 'done' WHERE status IN ('queued', 'running')")
 
-    async def go(content, name="Karayel_Tedarik_Sozlesmesi.pdf"):
+    async def go(content, name="Karayel_Tedarik_Sozlesmesi.pdf", pages=1):
         user = make_user()
         async with db.user_tx(user) as c:
-            doc, _ = await create_document(c, user, Accepted(name, "application/pdf", content, 1, b""), "private")
+            doc, _ = await create_document(c, user, Accepted(name, "application/pdf", content, pages, b""), "private")
         path = original_path(tmp_path, doc)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content)
@@ -130,6 +132,21 @@ async def test_parser_process_reports_errors_and_timeouts_and_is_reused(tmp_path
     short.close()
 
 
+async def test_long_documents_get_more_time(make_worker, worker_db, upload):
+    """Taranmış 300 sayfa tek sayfayla aynı süreye sığmaz; süre sayfa sayısıyla uzar."""
+    patient = ParserProcess(FileParser, timeout=0.2, seconds_per_page=5)
+    worker = make_worker(patient)
+    _, long = await upload("uzun", pages=4)
+    await worker.run_once()
+    assert (await one(worker_db, "SELECT status FROM documents WHERE id=%s", long))[0] == "ready"
+    patient.close()
+    hasty = ParserProcess(FileParser, timeout=0.2, seconds_per_page=0)
+    _, long = await upload("uzun", pages=4)
+    await make_worker(hasty).run_once()
+    assert (await one(worker_db, "SELECT error FROM ingestion_jobs WHERE document_id=%s", long))[0] == "süre doldu"
+    hasty.close()
+
+
 async def test_abandoned_job_is_taken_again(make_worker, worker_db, upload, process):
     _, doc = await upload("iyi")
     worker = make_worker(process)
@@ -171,7 +188,7 @@ async def test_reindex_keeps_old_version_searchable_until_new_one_is_ready(make_
     assert await one(worker_db, "SELECT index_profile, status FROM documents WHERE id=%s", doc) == (new_cfg.index_profile(), "ready")
 
 
-async def test_document_deleted_while_processing_is_not_an_error(make_worker, db, worker_db, upload, process):
+async def test_document_deleted_while_processing_leaves_nothing_behind(make_worker, db, worker_db, upload, process, tmp_path):
     user, doc = await upload("iyi")
 
     async def embed_after_delete(texts):
@@ -181,3 +198,4 @@ async def test_document_deleted_while_processing_is_not_an_error(make_worker, db
 
     await make_worker(process, embed=embed_after_delete).run_once()
     assert await one(worker_db, "SELECT count(*) FROM chunks WHERE document_id=%s", doc) == (0,)
+    assert not (tmp_path / "pages" / str(doc)).exists()

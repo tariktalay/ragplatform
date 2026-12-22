@@ -253,6 +253,47 @@ async def test_partly_unreadable_chat_is_answered_with_a_note(login, contracts_f
     assert got[-1][0] == "result" and got[-1][1]["content"]["unread_documents"] == ["bozuk.png"]
 
 
+async def _unread_page(worker_db, doc):
+    async with worker_db.tx() as conn:
+        await conn.execute("UPDATE documents SET status = 'ready' WHERE id = %s", (doc,))
+        await conn.execute("INSERT INTO pages (document_id, number, text, method, low_quality) VALUES (%s, 1, 'x', 'ocr', true), (%s, 2, 'x', 'ocr', false)", (doc, doc))
+        await conn.execute("UPDATE ingestion_jobs SET status = 'done' WHERE document_id = %s", (doc,))
+
+
+async def test_pages_that_could_not_be_read_are_reported(login, contracts_for, runner, worker_db):
+    """Kötü okunan sayfa sessizce geçilirse "belgelerinde yok" cevabı yanlış olabilir."""
+    c = await login()
+    good = await contracts_for(c.user)
+    bad = (await c.post("/api/documents", files={"file": ("silik.png", png(15), "image/png")})).json()["id"]
+    await _unread_page(worker_db, bad)
+    listed = {d["id"]: d["unread_pages"] for d in (await c.get("/api/documents")).json()}
+    assert listed[bad] == 1 and listed[str(good)] == 0
+    async with runner(answered(good)):
+        got = await events(c, await ask(c, await new_chat(c, good, bad)))
+        wide = await events(c, await ask(c, await new_chat(c, good), wide=True))
+        clean = await events(c, await ask(c, await new_chat(c, good)))
+    assert got[-1][1]["content"]["partly_read_documents"] == ["silik.png"] == wide[-1][1]["content"]["partly_read_documents"]
+    assert "partly_read_documents" not in clean[-1][1]["content"]
+
+
+async def test_uploading_a_badly_read_document_again_reads_it_again(login, worker_db):
+    """Görsel model o sırada çalışmıyor olabilir; aynı dosyayı yeniden yüklemek belgeyi bir kez daha işler."""
+    c = await login()
+
+    async def upload():
+        return await c.post("/api/documents", files={"file": ("silik.png", png(16), "image/png")})
+
+    async def waiting():
+        async with worker_db.tx() as conn:
+            return (await (await conn.execute("SELECT count(*) FROM ingestion_jobs WHERE document_id = %s AND status = 'queued'", (doc,))).fetchone())[0]
+
+    doc = (await upload()).json()["id"]
+    await _unread_page(worker_db, doc)
+    assert (await upload()).json()["id"] == doc and await waiting() == 1
+    await upload()
+    assert await waiting() == 1  # sıradayken ikinci kez eklenmez
+
+
 async def test_wide_answer_names_the_documents_still_being_processed(login, contracts_for, runner):
     """İşlenmekte olan belge aranamaz; "belgelerinde yok" denirse bunun nedeni belgenin sırada olması olabilir."""
     c, other = await login(), await login()

@@ -89,6 +89,13 @@ async def create_document(conn, user_id: UUID, file: Accepted, visibility: Liter
     if row is None:
         row = await (await conn.execute(
             "SELECT id FROM documents WHERE owner_id = %s AND sha256 = %s", (user_id, file.sha256))).fetchone()
+        # Bazı sayfaları okunamadıysa (görsel model o sırada çalışmıyor olabilir) belge bir kez daha işlenir.
+        retried = await conn.execute(
+            """INSERT INTO ingestion_jobs (document_id) SELECT %(id)s
+               WHERE EXISTS (SELECT 1 FROM pages WHERE document_id = %(id)s AND low_quality)
+                 AND NOT EXISTS (SELECT 1 FROM ingestion_jobs WHERE document_id = %(id)s AND status IN ('queued', 'running'))""", {"id": row[0]})
+        if retried.rowcount:
+            await conn.execute("SELECT pg_notify('ingestion', '')")
         return row[0], False
     await conn.execute("INSERT INTO ingestion_jobs (document_id) VALUES (%s)", (row[0],))
     await conn.execute("SELECT pg_notify('ingestion', '')")
