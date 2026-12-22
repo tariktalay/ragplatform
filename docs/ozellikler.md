@@ -45,7 +45,7 @@ Tam metin bu küçük belge setinde hızlı, ucuz ve doğru. Üründe olmamasın
 | İstenen | Durum | Kanıt |
 |---|---|---|
 | PDF, JPG, PNG yükleme | Var | Üç biçim de test setinde |
-| Resimden metin, Türkçe | Var | Taranmış belge soruları ve OCR karşılaştırması, TESTING bölüm 5 |
+| Resimden metin, Türkçe | Var | Taranmış belge soruları, TESTING bölüm 5; OCR motoru karşılaştırması, DEVLOG Görev 2 |
 | Resimden metin, İngilizce | Var, daha az ölçüldü | Test setinde İngilizce tarama yok; ayrı bir OCR denemesi yaptım, TESTING bölüm 5 |
 | Doğal dilde soru, tutarlı yanıt | Var | 62 soru, her yöntem üç kez |
 | Belgede olmayanı üretmeme | Büyük ölçüde | Uydurma sıfır değil; sayısı ve örneği TESTING bölüm 5 ve 8'de |

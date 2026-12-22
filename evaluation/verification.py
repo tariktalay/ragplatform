@@ -1,5 +1,7 @@
 """Doğrulama ne kazandırıyor, ne kaybettiriyor? Aynı cevabın doğrulamadan önceki ve sonraki notunu karşılaştırır (TESTING.md, bölüm 5).
 
+"Sonra", denetimi ve onun istediği düzeltme turunu birlikte kapsar: ilk hâlinde boş olan bir cevap bu turda dolabilir.
+
     PYTHONPATH=backend uv run --project backend python -m evaluation.verification
 """
 

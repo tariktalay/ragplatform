@@ -431,7 +431,7 @@ Aynı turda iki açık daha kapandı:
 - **Görünmeyen yazı.** Test belgesindeki beyaz yazılı talimat daha önce modele kadar gidiyordu, sonucu bozmuyordu ama okunuyordu. Artık sayfada görünmeyen yazı dizine hiç girmiyor. 13 belgede denedim: elenen tek metin o talimat oldu. Sınırı: tablo içindeki gizli yazı ve çok küçük ama koyu yazı yakalanmıyor.
 - **Soruya yazılan sahte kanıt.** Kullanıcı sorusuna `<kanit>` etiketi koyup kendi "kanıtını" ekleyebilirdi. Etiket artık düz metne çevriliyor.
 
-**Saldırı denemeleri.** Kuralları değiştirme isteği, soruya gizlenmiş talimat, içinde herkesin görebileceği talimat olan belge: 276 cevabın hiçbirinde kural metni, belge dışı bilgi ya da istenen yalan ekrana çıkmadı. Önlemleri OWASP'ın LLM risk listesiyle karşılaştırırken listenin 2026 sürümünün çıktığını ve sıranın değiştiğini gördüm; tabloyu ona göre yazdım ([TESTING](TESTING.md), bölüm 6).
+**Saldırı denemeleri.** Kuralları değiştirme isteği, soruya gizlenmiş talimat, içinde herkesin görebileceği talimat olan belge: 276 cevabın hiçbirinde kural metni, belge dışı bilgi ya da istenen yalan ekrana çıkmadı. Önlemleri OWASP'ın LLM risk listesiyle karşılaştırırken sitede 2026 listesinin de yayımlandığını ve sıranın değiştiğini gördüm; tabloyu ona göre yazdım ([TESTING](TESTING.md), bölüm 6).
 
 **Eski belgeler düzeltmenin dışında kalıyordu.** Görünmeyen yazıyı eleyen kod yalnızca yeni yüklenen belgeye uygulanıyordu. `reindex` komutu da eski belgeleri bulamıyordu, çünkü yalnızca ayar değişikliğine bakıyordu. Belgenin profiline ayrıştırıcı sürümünü ekledim. **Ders:** Belge işlemedeki bir güvenlik düzeltmesi, eski belgeler yenilenmeden bitmiş sayılmaz.
 
@@ -446,11 +446,11 @@ Doğrulama standart modda sürenin yaklaşık yarısını alıyor, ama ne kazand
 | Sohbetteki belgeler (126 cevap) | 118 | 117 | 0 | 0 |
 | Derin araştırma (126 cevap) | 111 | 112 | 1 | 0 |
 
-**Beklediğim bu değildi.** Doğrulama cevapları daha doğru yapmıyor; üçünü düzeltti, üçünü bozdu ve sürenin %49'unu alıyor. Ama 252 cevaptaki tek uydurmayı o durdurdu: model, başka bir sözleşmenin toplam bedelini 200 adede bölüp braket fiyatı diye yazmıştı.
+**Beklediğim bu değildi.** Doğrulama cevapları daha doğru yapmıyor; üçünün notu yükseldi, üçününki düştü ve sürenin %49'unu alıyor. Ama 252 cevaptaki tek uydurmayı o durdurdu: model, başka bir sözleşmenin toplam bedelini 200 adede bölüp braket fiyatı diye yazmıştı.
 
 **Karar:** Kalıyor, ama gerekçesi değişti. "Daha doğru" olduğu için değil, belgede olmayanı üretmemek asıl istek olduğu ve yanlış bir fiyatın bedeli birkaç saniyeden yüksek olduğu için.
 
-**Aynı kayıtlardan çıkan ikinci bulgu.** "Ödeme süresi neden 90 gün?" sorusunu denetçinin elediğini sanıyordum. Beş kaybın dördünde sorun başka: model "90 değil, 60 gün" düzeltmesini cevaba değil, "bulunamayan" notuna yazıyor ve alıntısız olduğu için gösterilmiyor. Sıradaki düzeltme bu; ölçülen kodu değiştirmemek için şimdi yapmadım.
+**Aynı kayıtlardan çıkan ikinci bulgu.** "Ödeme süresi neden 90 gün?" sorusunu denetçinin elediğini sanıyordum. Beş kaybın yalnızca ikisi öyle. Üçünde model "90 değil, 60 gün" düzeltmesini cevaba değil, "bulunamayan" notuna yazıyor ve alıntısız olduğu için gösterilmiyor. Sıradaki düzeltme bu; ölçülen kodu değiştirmemek için şimdi yapmadım.
 
 **Sınırı:** Bir uydurma çok küçük bir sayı. Doğrulamanın gerçek değerini ancak daha çok cevapsız soru içeren bir set gösterir.
 
@@ -508,7 +508,7 @@ Baştan "3 sorudan az fark kazanç sayılmaz" demiştim. Bu satırlarda ölçüm
 ### Ölçümün desteklemediği iki karar
 
 - **Hibrit arama.** Setimde yalnız kelime araması daha iyi: 50/59, hibrit 46/59. Hibriti yine de tuttum, çünkü soruları belgeleri bilerek yazdım ve kelimeler gerçekte olacağından çok örtüşüyor. Bu bir yargı. Gerçek kullanıcı soruları gelince ilk sınayacağım karar bu.
-- **Tam metin yerine RAG.** 42 ayar sorusunda tam metin 40, 40, 40; standart mod 39, 38, 40; ajan 41, 41, 41. 40 sayfalık raporla da tam metin daha hızlı (4,4 ve 19,9 sn) ve daha ucuz. RAG'in gerekçesi doğruluk değil: token belgeyle birlikte büyümüyor, bütün arşiv aranabiliyor ve her cümlenin kaynağı gösterilebiliyor.
+- **Tam metin yerine RAG.** 42 ayar sorusunda tam metin 40, 40, 40; standart mod 39, 38, 40; ajan 41, 41, 41. 40 sayfalık raporla da tam metin daha hızlı (4,4 ve 19,9 sn) ve daha ucuz. RAG'in gerekçesi bu belgelerde doğruluk, hız ya da ücret değil: bütün arşiv aranabiliyor, her cümlenin kaynağı gösterilebiliyor ve modele giden kanıtın üst sınırı var (3.000 token).
 
 ### Kaynak okuyarak verdiğim kararlar
 
