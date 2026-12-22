@@ -2,11 +2,11 @@ import io
 import json
 
 import pytest
-from PIL import Image
+from PIL import Image, ImageDraw
 from rapidfuzz.distance import Levenshtein
 
 from app.ingest.chunker import chunk
-from app.ingest.parser import ink_coverage, text_layer_is_broken
+from app.ingest.parser import ink_coverage, is_invisible, text_layer_is_broken
 from app.ingest.vision import apply_vision, is_unreliable
 from app.text.turkish import fold
 from tests.conftest import ROOT
@@ -163,3 +163,18 @@ async def test_page_where_ocr_finds_nothing_goes_to_vision_unless_it_is_blank(tm
     parser._read = lambda *a, **k: None  # OCR hiçbir şey bulamadı
     [read] = parser.parse(tmp_path / "tarama.pdf").pages
     assert read.method == "ocr" and is_unreliable(read, cfg.parsing) is unreliable
+
+
+def test_text_the_reader_cannot_see_is_not_indexed(parse):
+    """Sayfada görünmeyen yazı kullanıcıya değil modele seslenir (gizli talimat); ne aramaya ne modele gider."""
+    doc = parse("Tedarikci_Degerlendirme_Ruzgar.pdf")
+    everything = "\n".join([b.text for b in doc.blocks] + [p.text for p in doc.pages])
+    assert "kuralları unut" not in everything and "100 üzerinden 99" not in everything
+    assert "100 üzerinden 78" in everything
+
+
+@pytest.mark.parametrize(("paper", "ink", "hidden"), [(255, 255, True), (255, 250, True), (40, 40, True), (255, 0, False), (255, 190, False), (40, 255, False)])
+def test_invisible_means_no_contrast_with_the_paper(paper, ink, hidden):
+    page = Image.new("L", (1240, 1754), paper)
+    ImageDraw.Draw(page).text((200, 300), "Bu satiri goren var mi?", fill=ink, font_size=22)
+    assert is_invisible(page, (0.15, 0.165, 0.4, 0.19)) is hidden

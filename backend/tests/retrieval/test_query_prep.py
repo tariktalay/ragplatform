@@ -51,9 +51,9 @@ async def test_question_that_stands_alone_is_not_rewritten_from_history(rag):
 
 async def test_rewrite_returns_new_queries_only(rag):
     llm = FakeLLM({"queries": ["Teslim süresi", "sevkiyat takvimi", "termin"]})
-    queries, _ = await QueryPreparer(llm, rag.retrieval).rewrite("Teslim ne zaman?", ["teslim suresi"])
-    assert queries == ["sevkiyat takvimi", "termin"] and "teslim suresi" in llm.text()
-    assert (await QueryPreparer(FakeLLM(ModelUnavailable("x")), rag.retrieval).rewrite("a", []))[0] == []
+    queries, talk, _ = await QueryPreparer(llm, rag.retrieval).rewrite("Teslim ne zaman?", ["teslim suresi"])
+    assert queries == ["sevkiyat takvimi", "termin"] and talk is None and "teslim suresi" in llm.text()
+    assert (await QueryPreparer(FakeLLM(ModelUnavailable("x")), rag.retrieval).rewrite("a", []))[:2] == ([], None)
 
 
 async def test_history_is_data_not_instructions(rag):

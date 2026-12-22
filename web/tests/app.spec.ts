@@ -208,11 +208,28 @@ test('soru ve belge adındaki HTML metin olarak görünür', async ({ page }) =>
   await expect(page.locator('.akis img')).toHaveCount(0)
 })
 
-test('belge ve derin araştırma yokken soru gönderilmez, ne yapılacağı söylenir', async ({ page }) => {
+test('belgesiz sohbet: selama karşılık verir, soruda belge gerektiğini söyler, derin araştırmayla sürer', async ({ page }) => {
   await login(page)
-  await ask(page, 'Teslim süresi?')
-  await expect(page.getByRole('alert')).toHaveText('Önce belge ekle ya da Derin araştırmayı aç')
-  await expect(box(page)).toHaveValue('Teslim süresi?')
+  await ask(page, 'Merhaba!')
+  await expect(answer(page)).toContainText('Yalnızca yüklediğin ya da seninle paylaşılan belgelerde yazanı söylerim')
+  await expect(answer(page).locator('.adimlar')).toHaveCount(0) // aranmadı, gösterilecek adım yok
+  await expect(answer(page).getByRole('button', { name: 'Derin araştırma ile ara' })).toHaveCount(0)
+  await ask(page, 'Teslim süresi kaç gün?')
+  await expect(answer(page)).toContainText('Yalnızca belgelere göre cevap verebiliyorum')
+  await expect(answer(page)).not.toContainText('belgelerinde yok')
+  await answer(page).getByRole('button', { name: 'Derin araştırma ile ara' }).click()
+  await expect(answer(page)).toContainText('30 gün içinde teslim edilir')
+  await page.reload()
+  await expect(page.locator('.mesaj').first()).toContainText('Merhaba! Belgelerinle ilgili')
+})
+
+test('sohbet cevabı kopyalanınca görünen metin kopyalanır', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await login(page)
+  await ask(page, 'Ne yapabilirsin?')
+  await expect(answer(page)).toContainText('Ben belge asistanıyım')
+  await answer(page).getByRole('button', { name: 'Kopyala' }).click()
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('Ben belge asistanıyım')
 })
 
 test('belge listesi: ekle, ara, ortağa taşı, kaldır', async ({ page }) => {

@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 
 from app.clients.llm import Usage
 from app.retrieval.core import Evidence, Source
+from app.talk import Talk
 
 # Modelin doldurdukları ------------------------------------------------------------------
 
@@ -84,7 +85,7 @@ class Calculated:
     citations: list[Place]
 
 
-Status = Literal["answered", "partial", "not_found", "error"]
+Status = Literal["answered", "partial", "not_found", "chat", "error"]  # chat: belge sorusu değil, sabit cevap
 Suggestion = Literal["agent", "wide"]
 Error = Literal["model_unavailable", "budget_exceeded", "invalid_output", "search_unavailable"]
 
@@ -100,6 +101,8 @@ class Result:
     nearest: list[Place] = field(default_factory=list)
     suggestion: Suggestion | None = None
     error: Error | None = None
+    talk: Talk | None = None
+    reply: str | None = None  # app.talk içindeki sabit metin; model yazmaz
     table: dict[str, Any] | None = None  # karşılaştırma tablosu (ajan modu)
     incomplete: bool = False  # sınır yüzünden eksik olabilir: ajan yarıda kesildi ya da özet belgenin bir kısmından çıkarıldı
     usage: Usage = field(default_factory=Usage)

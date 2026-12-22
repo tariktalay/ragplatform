@@ -8,13 +8,15 @@ from functools import partial
 from typing import Any
 
 from app.answer import schema
-from app.answer.evidence import EvidenceBook, order_for_prompt, render
+from app.answer.evidence import EvidenceBook, as_data, order_for_prompt, render
 from app.answer.note import clean_note
 from app.answer.schema import Answer, Place, Result, Sentence, ShownSentence, Verdict
 from app.answer.verify import Calculated, Vocabulary, judge_all, locate
 from app.clients.llm import LLM, BudgetExceeded, InvalidModelOutput, ModelUnavailable, Pool
+from app.rag_config import RetrievalConfig
 from app.retrieval.core import Evidence, Retriever, Scope, SearchResult, SearchUnavailable
 from app.retrieval.query_prep import QueryPreparer, Turn
+from app.talk import Talk, language, recognise, reply
 from app.text.numbers import values
 from app.text.sentences import split_sentences
 from app.text.turkish import detect_lang
@@ -64,6 +66,16 @@ def nearest_places(items: list[Evidence]) -> list[Place]:
                   e.text[:300], [list(s["box"]) for s in e.spans[:3] if s["box"] and s["page"] == e.page]) for e in items[:3]]
 
 
+def set_talk(result: Result, talk: Talk, scope: Scope) -> None:
+    result.status, result.talk, result.reply = "chat", talk, reply(talk, language(result.question))
+    result.suggestion = "wide" if talk in ("general", "no_documents") and not scope.wide else None
+
+
+def is_weak(found: SearchResult, cfg: RetrievalConfig) -> bool:
+    """Sıralama servisi yoksa puan da yoktur; karar cevap modeline ve doğrulamaya kalır."""
+    return found.reranked and max((e.score or 0 for e in found.items), default=0) < cfg.answer_threshold
+
+
 async def guarded(result: Result, work: Awaitable[None]) -> Result:
     """Beklenen hataları sonuca çevirir. Hata olunca doğrulanmamış hiçbir metin gösterilmez, bulunan bölümler gösterilir."""
     try:
@@ -92,10 +104,11 @@ class Answerer:
 
     async def _answer(self, question: str, history: list[Turn], scope: Scope, emit: Emit, result: Result) -> None:
         cfg = self.retriever.cfg
+        if talk := recognise(question):
+            return set_talk(result, talk, scope)
         languages = await self.retriever.languages(scope)
         if not languages:
-            result.suggestion = None if scope.wide else "wide"
-            return
+            return set_talk(result, "no_documents", scope)
 
         await emit("step", {"id": "prepare", "state": "running"})
         prepared, used = await self.preparer.prepare(question, history, languages)
@@ -109,16 +122,20 @@ class Answerer:
         await emit("step", {"id": "prepare", "state": "done", "question": main, "queries": queries})
 
         await emit("step", {"id": "search", "state": "running"})
-        found = await self._overview(scope, main, result) if prepared.kind == "overview" else None
-        weak = False
+        found = await self._overview(scope, main, result) if prepared.kind == "overview" and not prepared.talk else None
+        weak, talk = False, prepared.talk
         if found is None:
             found = await self.retriever.search(scope, main, queries)
-            if self._is_weak(found):
-                new, used = await self.preparer.rewrite(main, [main, *queries])
+            if is_weak(found, cfg) and not talk:
+                new, talk, used = await self.preparer.rewrite(main, [main, *queries])
                 result.usage += used
                 if new:
                     found = await self.retriever.search(scope, main, [*queries, *new][-4:])
-            weak = self._is_weak(found)
+            weak = is_weak(found, cfg)
+            if weak and talk:  # modelin etiketi tek başına yetmez: belgelerde de bir şey bulunmamış olmalı
+                await emit("step", {"id": "search", "state": "done", "sections": 0, "documents": []})
+                result.question = question
+                return set_talk(result, talk, scope)
         book = EvidenceBook()
         result.evidence = book.add(found.items)
         await emit("step", {"id": "search", "state": "done", "sections": len(found.items),
@@ -134,7 +151,7 @@ class Answerer:
         order = "score" if prepared.kind == "overview" else cfg.evidence_order  # özet belge sırasıyla okunur
         messages = [{"role": "system", "content": RULES},
                     {"role": "user", "content": "\n\n".join(map(render, order_for_prompt(found.items, order)))
-                     + f"\n\nSoru: {main}{_number_hint(main, found.items)}"}]
+                     + f"\n\nSoru: {as_data(main)}{_number_hint(main, found.items)}"}]
         answer, used = await self.llm.structured(messages, Answer, pool="chat")
         result.usage += used
         await emit("step", {"id": "write", "state": "done"})
@@ -157,10 +174,6 @@ class Answerer:
         items, complete = await self.retriever.overview(scope, question)
         result.incomplete = not complete
         return SearchResult(items, [], [], reranked=False) if items else None
-
-    def _is_weak(self, found: SearchResult) -> bool:
-        """Sıralama servisi yoksa puan da yoktur; karar cevap modeline ve doğrulamaya kalır."""
-        return found.reranked and max((e.score or 0 for e in found.items), default=0) < self.retriever.cfg.answer_threshold
 
 
 _EVIDENCE_MARK = re.compile(r"\s*[\[(]K\d+(?:\s*[,;]\s*K\d+)*[\])]")

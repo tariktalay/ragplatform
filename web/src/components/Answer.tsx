@@ -40,7 +40,7 @@ export function Answer({ message, asked, last, source, onSource, onRetry, say }:
   const nearest = c.nearest.filter((id) => citations[id])
   return (
     <>
-      <Steps run={message.run_id!} asked={asked} seconds={message.seconds} tokens={message.tokens} />
+      {c.status === 'chat' ? <p>{c.reply}</p> : <Steps run={message.run_id!} asked={asked} seconds={message.seconds} tokens={message.tokens} />}
       {c.status === 'error' && <p role="alert">{errorText(c.error ?? '')}</p>}
       {c.status === 'not_found' && <p><strong>{notFound(c)}</strong>{sure(c) ? c.missing && ` ${c.missing}` : ' Bilgi belgelerinde olabilir: aşağıdaki bölümlere bak ya da soruyu daralt.'}</p>}
       {written.length > 3 ? written.map((s, i) => <p key={i}>{s}</p>) : written.length > 0 && <p>{written}</p>}
@@ -63,6 +63,9 @@ export function Answer({ message, asked, last, source, onSource, onRetry, say }:
             return <button type="button" key={id} onClick={() => onSource(id, s)}>{s.document_name}, sayfa {s.page}<small>{s.heading}</small></button>
           })}
         </section>
+      )}
+      {last && c.status === 'chat' && c.suggestion === 'wide' && (
+        <div className="sira"><button type="button" className="dugme" onClick={() => onRetry({ wide: true })}>Derin araştırma ile ara</button></div>
       )}
       {last && c.status === 'not_found' && (!asked.wide || !asked.agent) && (
         <div className="sira">
@@ -101,6 +104,7 @@ function asText(c: AnswerContent, m: Message, numbers: Map<string, number>): str
       })].join('\t'))
     }
   }
+  if (c.reply) lines.push(c.reply)
   if (!lines.length) lines.push([notFound(c), sure(c) && c.missing].filter(Boolean).join(' '))
   const sources = [...numbers].map(([id, n]) => `[${n}] ${m.citations![id]!.document_name}, sayfa ${m.citations![id]!.page}`)
   return [...lines, ...(sources.length ? ['', ...sources] : [])].join('\n')

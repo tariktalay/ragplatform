@@ -11,7 +11,7 @@ export type Found = Schemas['Found']
 
 /** Cevabın içeriği. Alıntılar kimlikle durur; ayrıntıları mesajın citations alanındadır. */
 export interface AnswerContent {
-  status: 'answered' | 'partial' | 'not_found' | 'error'
+  status: 'answered' | 'partial' | 'not_found' | 'chat' | 'error'
   sentences: { text: string; citations: string[] }[]
   calculations: { label: string; shown: string; formula: string; citations: string[] }[]
   missing: string | null
@@ -19,6 +19,8 @@ export interface AnswerContent {
   nearest: string[]
   suggestion: 'agent' | 'wide' | null
   error: string | null
+  /** Belge sorusu olmayan mesajın sabit cevabı; yalnızca status 'chat' iken doludur. */
+  reply?: string | null
   table: Table | null
   incomplete: boolean
   unread_documents?: string[]

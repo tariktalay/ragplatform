@@ -24,17 +24,18 @@ class EvidenceBook:
         return found
 
 
-def _data(text: str) -> str:
+def as_data(text: str) -> str:
+    """Belge ya da soru metni kendi <kanit> etiketini açıp kapatamaz."""
     return re.sub(r"<(/?\s*kanit)", r"‹\1", text, flags=re.IGNORECASE)
 
 
 def _attribute(text: str) -> str:
-    return _data(text).replace('"', "'").replace("\n", " ")
+    return as_data(text).replace('"', "'").replace("\n", " ")
 
 
 def render(e: Evidence) -> str:
     return (f'<kanit id="{e.id}" belge="{_attribute(e.document_name)}" sayfa="{e.page}" baslik="{_attribute(e.heading)}" '
-            f'kaynak="{_SOURCES[e.source]}" ekleyen="{_attribute(e.added_by)}" tarih="{e.added_at:%Y-%m-%d}">\n{_data(e.text)}\n</kanit>')
+            f'kaynak="{_SOURCES[e.source]}" ekleyen="{_attribute(e.added_by)}" tarih="{e.added_at:%Y-%m-%d}">\n{as_data(e.text)}\n</kanit>')
 
 
 def order_for_prompt(items: list[Evidence], order: str) -> list[Evidence]:

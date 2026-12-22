@@ -101,7 +101,6 @@ export function ChatView({ id, title, startWith, documents, source, menuButton, 
 
   async function ask(q: QuestionContent, replaces?: string) {
     if (runs.length || sending) return
-    if (!q.wide && !shown.length) return setWarning('Önce belge ekle ya da Derin araştırmayı aç')
     setSending(true)
     try {
       // Soru, yeni eklenen belgeden önce sunucuya varırsa o belgeye bakılmadan cevaplanır.

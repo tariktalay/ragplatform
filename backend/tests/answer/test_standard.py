@@ -143,7 +143,7 @@ async def test_empty_scope_answers_without_any_model_call(make_retriever, rag, m
         pass
 
     result = await Answerer(make_retriever(), QueryPreparer(llm, rag.retrieval), llm).answer("soru", [], await chat(make_user()), emit)
-    assert result.status == "not_found" and result.suggestion == "wide" and llm.calls == []
+    assert result.talk == "no_documents" and result.suggestion == "wide" and llm.calls == []
 
 
 async def test_history_is_used_for_the_standalone_question(ask):

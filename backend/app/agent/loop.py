@@ -9,13 +9,14 @@ from pydantic import BaseModel
 
 from app.agent.comparison import COMPARISON_RULES, ComparisonDraft, deliver_comparison
 from app.agent.tools import TOOLS, Toolbox, ToolError, parse, tool
-from app.answer.evidence import render
+from app.answer.evidence import as_data, render
 from app.answer.schema import Answer, Result
-from app.answer.standard import RULES, Emit, guarded, nearest_places, verify_and_fill
+from app.answer.standard import RULES, Emit, guarded, is_weak, nearest_places, set_talk, verify_and_fill
 from app.clients.llm import LLM, ToolCall
 from app.rag_config import AgentConfig
 from app.retrieval.core import Evidence, Retriever, Scope
 from app.retrieval.query_prep import QueryPreparer, Turn
+from app.talk import recognise
 from app.text.turkish import detect_lang
 
 # Teslim ve doğrulama da zaman ister: araç kullanımı sürenin bu oranında biter.
@@ -74,21 +75,31 @@ class AgentRunner:
 
     async def _run(self, question: str, history: list[Turn], scope: Scope, emit: Emit, result: Result) -> None:
         started = time.monotonic()
+        if talk := recognise(question):
+            return set_talk(result, talk, scope)
         languages = await self.retriever.languages(scope)
         if not languages:
-            return
+            return set_talk(result, "no_documents", scope)
+        await emit("step", {"id": "prepare", "state": "running"})
         if history:
-            await emit("step", {"id": "prepare", "state": "running"})
             prepared, used = await self.preparer.prepare(question, history, languages)
             result.usage += used
-            result.question = f"{history[-1].question} {question}" if prepared.fallback else prepared.question
-            await emit("step", {"id": "prepare", "state": "done", "question": result.question})
+            result.question, talk = f"{history[-1].question} {question}" if prepared.fallback else prepared.question, prepared.talk
+        # Belgeyle ilgisi olmayan mesaj için ajan çalıştırılmaz. Karar standart moddakiyle aynı: arama boş ve etiket "belge" değil.
+        if is_weak(await self.retriever.search(scope, result.question, []), self.retriever.cfg):
+            if not talk:
+                _, talk, used = await self.preparer.rewrite(result.question, [result.question])
+                result.usage += used
+            if talk:
+                result.question = question
+                return set_talk(result, talk, scope)
+        await emit("step", {"id": "prepare", "state": "done", "question": result.question})
         box = Toolbox(self.retriever, scope)
         await box.open()
         rules = AGENT_RULES % {"calls": self.limits.max_tool_calls, "comparison": COMPARISON_RULES, "answer": RULES}
         messages: list[dict[str, Any]] = [
             {"role": "system", "content": rules},
-            {"role": "user", "content": f"Belgeler:\n{box.describe()}\n\nSoru: {result.question}"}]
+            {"role": "user", "content": f"Belgeler:\n{box.describe()}\n\nSoru: {as_data(result.question)}"}]
         used_calls = strikes = 0
         closing = False
         while strikes < MAX_STRIKES:
@@ -159,7 +170,7 @@ def _as_standard(question: str, draft: Answer, evidence: list[Evidence]) -> list
         if e.id in cited or used + e.token_count <= MAX_RETRY_TOKENS:
             chosen.append(e)
             used += e.token_count
-    return [{"role": "system", "content": RULES}, {"role": "user", "content": "\n\n".join(map(render, chosen)) + f"\n\nSoru: {question}"}]
+    return [{"role": "system", "content": RULES}, {"role": "user", "content": "\n\n".join(map(render, chosen)) + f"\n\nSoru: {as_data(question)}"}]
 
 
 def _shown_input(call: ToolCall, box: Toolbox) -> str:

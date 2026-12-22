@@ -192,3 +192,20 @@ async def test_steps_never_carry_unverified_text(login, contracts_for, make_retr
         r.stop()
         await task
     assert got[-1][0] == "result" and "Uydurma" not in str(got) and "Uydurma" not in (await c.get(f"/api/chats/{chat}")).text
+
+
+async def test_small_talk_is_stored_but_not_remembered_as_a_question(login, contracts_for, runner):
+    """"Merhaba" sonraki soruyu takip sorusu yapmaz; yoksa her soru önce geçmişle birleştirilirdi."""
+    async def reply(question, history, scope, emit):
+        if question == "Merhaba":
+            return Result("chat", question, talk="greeting", reply="Merhaba!")
+        return Result("answered", question, [ShownSentence("cevap", [place(None)])])
+
+    c = await login()
+    chat = await new_chat(c, await contracts_for(c.user))
+    async with runner(reply) as r:
+        kind, message, *_ = (await events(c, await ask(c, chat, "Merhaba")))[-1]
+        assert kind == "result" and (message["content"]["status"], message["content"]["reply"]) == ("chat", "Merhaba!")
+        await events(c, await ask(c, chat, "soru 1"))
+        await events(c, await ask(c, chat, "soru 2"))
+    assert [[t.question for t in h] for _, h, _ in r.standard.calls] == [[], [], ["soru 1"]]

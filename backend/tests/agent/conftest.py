@@ -45,13 +45,13 @@ def limits(rag):
 
 @pytest.fixture
 def run(make_retriever, rag, contracts, limits):
-    async def go(*replies, question="Teslim süreleri nedir?", history=(), events=None, wide=False, delay=0, llm=None, scope=None, **changes):
+    async def go(*replies, question="Teslim süreleri nedir?", history=(), events=None, wide=False, delay=0, llm=None, scope=None, threshold=0.0, **changes):
         llm = llm or FakeLLM(*replies, delay=delay)
 
         async def emit(kind, data):
             if events is not None:
                 events.append((kind, data))
 
-        runner = AgentRunner(make_retriever(), QueryPreparer(llm, rag.retrieval), llm, limits(**changes))
+        runner = AgentRunner(make_retriever(answer_threshold=threshold), QueryPreparer(llm, rag.retrieval), llm, limits(**changes))
         return await runner.answer(question, list(history), scope or dataclasses.replace(contracts[3], wide=wide), emit), llm
     return go

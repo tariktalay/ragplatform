@@ -5,6 +5,7 @@ aynı `Parser` arayüzüne bağlanabilir.
 """
 
 import io
+import logging
 import math
 import re
 import tempfile
@@ -14,6 +15,8 @@ from typing import Literal, Protocol
 
 from app.rag_config import ParsingConfig
 
+log = logging.getLogger(__name__)
+
 Box = tuple[float, float, float, float]  # sol, üst, sağ, alt; sayfa boyuna oranla 0-1
 Method = Literal["text", "ocr", "vision"]
 
@@ -22,6 +25,7 @@ MAX_BROKEN_RATIO = 0.01
 _BROKEN = re.compile("[ÝýÞþÐð\ufffd]")  # yanlış kodlanmış Türkçe harfler (İ, ı, Ş, ş, Ğ, ğ)
 _PAGE_NUMBER = re.compile(r"(?:sayfa|page)?[\s:]*\d+(?:\s*(?:/|of|-)\s*\d+)?", re.IGNORECASE)
 _PAGE_IMAGE_WIDTH = 1240
+MIN_CONTRAST = 16  # 255 üzerinden; açık gri yazı 60'ın üstünde kalır
 
 
 @dataclass
@@ -164,7 +168,7 @@ class LocalParser:
     def _read(self, doc: ParsedDocument, path: Path, pages: tuple[int, int] | None, full_page_ocr: bool, pdf=None) -> None:
         converter = self._converter(full_page_ocr)
         result = converter.convert(path, page_range=pages) if pages else converter.convert(path)
-        reader = _Reader(result.document, pdf, seen_furniture={b.text for b in doc.blocks})
+        reader = _Reader(result.document, pdf, doc.pages, seen_furniture={b.text for b in doc.blocks})
         reader.run()
         for number, text in reader.page_texts.items():
             doc.pages[number - 1].text = "\n".join(text)
@@ -180,8 +184,9 @@ class LocalParser:
 class _Reader:
     """Docling belgesini sırayla gezip bloklara çevirir."""
 
-    def __init__(self, document, pdf, seen_furniture: set[str]):
-        self.document, self.pdf = document, pdf
+    def __init__(self, document, pdf, pages: list[ParsedPage], seen_furniture: set[str]):
+        self.document, self.pdf, self._pages = document, pdf, pages
+        self._images: dict[int, object] = {}
         self._seen = seen_furniture
         self.blocks: list[Block] = []
         self.page_texts: dict[int, list[str]] = {}
@@ -195,6 +200,9 @@ class _Reader:
         for item, _ in self.document.iterate_items(included_content_layers={ContentLayer.BODY, ContentLayer.FURNITURE}):
             if not item.prov:
                 continue
+            if isinstance(item, TextItem) and self._hidden(item):
+                log.warning("görünmeyen yazı atlandı: sayfa %s, %s harf", item.prov[0].page_no, len(item.text))
+                continue
             if item.content_layer == ContentLayer.FURNITURE:
                 self._furniture(item)
                 continue
@@ -207,6 +215,15 @@ class _Reader:
             elif isinstance(item, TextItem) and item.text.strip():
                 self._text(item)
         self._flush_orphan()
+
+    def _hidden(self, item) -> bool:
+        """Zemin renginde yazılmış metin. Okuyan göremez ama metin katmanından modele kadar giderdi: gizli talimatın en kolay yolu."""
+        from PIL import Image
+
+        for prov in item.prov:
+            if prov.page_no not in self._images:
+                self._images[prov.page_no] = Image.open(io.BytesIO(self._pages[prov.page_no - 1].image)).convert("L")
+        return bool(item.text.strip()) and all(is_invisible(self._images[p.page_no], self._box(p.page_no, p.bbox)) for p in item.prov)
 
     def _furniture(self, item) -> None:
         """Sayfa üstü ve altı yazısı bir kez alınır: belge numarası çoğu zaman yalnızca oradadır."""
@@ -362,6 +379,14 @@ def _cut_where_joined(text: str, counts: list[int]) -> list[str] | None:
         if at < len(text) and text[at] == " ":
             return None
     return parts
+
+
+def is_invisible(image, box: Box) -> bool:
+    """Kutunun içinde zeminden ayrılan bir iz yok mu? image: gri tonlu sayfa görüntüsü."""
+    left, top, right, bottom = box[0] * image.width, box[1] * image.height, box[2] * image.width, box[3] * image.height
+    area = image.crop((math.floor(left), math.floor(top), max(math.ceil(right), math.floor(left) + 1), max(math.ceil(bottom), math.floor(top) + 1)))
+    darkest, lightest = area.getextrema()
+    return lightest - darkest < MIN_CONTRAST
 
 
 def ink_coverage(image, boxes: list[Box]) -> float:

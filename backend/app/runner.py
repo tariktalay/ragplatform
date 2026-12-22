@@ -165,7 +165,8 @@ class Runner:
                 {"wide": run.wide, "chat": run.conversation_id, "limit": MAX_NAMES_SHOWN})).fetchall()]
             rows = await (await c.execute(
                 """SELECT r.question, m.content FROM messages m JOIN runs r ON r.id = m.run_id
-                   WHERE m.conversation_id = %s AND m.role = 'assistant' ORDER BY m.created_at DESC LIMIT %s""",
+                   WHERE m.conversation_id = %s AND m.role = 'assistant' AND m.content->>'status' <> 'chat'
+                   ORDER BY m.created_at DESC LIMIT %s""",
                 (run.conversation_id, HISTORY_LIMIT))).fetchall()
         notes = {"unread_documents": unread, "pending_documents": pending, "partly_read_documents": partly}
         return {k: v for k, v in notes.items() if v}, [Turn(question, _as_text(content)) for question, content in reversed(rows)]
@@ -186,7 +187,8 @@ class Runner:
     async def _save(self, run: Run, result: Result, notes: dict[str, list[str]]) -> None:
         usage = {**asdict(result.usage), "rejected": dict(Counter(x["reason"] for x in result.rejected))}
         content, places = _split_places(result)
-        content |= notes
+        if result.talk in (None, "general", "no_documents"):  # selama "şu belge okunamadı" notu eklenmez
+            content |= notes
         async with self.db.user_tx(run.user_id) as c:
             saved = await (await c.execute(
                 """UPDATE runs SET status = %s, error = %s, usage = %s, settings_profile = %s, finished_at = now()
