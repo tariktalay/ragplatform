@@ -3,14 +3,17 @@ import os
 import time
 from pathlib import Path
 
+import httpx
+import openai
 import pytest
 
+from app.clients.embed import Embedder
 from app.config import Settings
 from app.ingest.accept import Accepted, create_document
 from app.ingest.parser import Block, ParsedDocument, ParsedPage, Span
 from app.ingest.paths import original_path
 from app.ingest.reindex import reindex
-from app.ingest.worker import ParseFailed, ParserProcess, ServiceUnavailable, Worker
+from app.ingest.worker import ParseFailed, ParserProcess, ServiceUnavailable, Worker, waiting_embed
 
 TEXT = "Ürünler, sipariş onayından itibaren 30 gün içinde teslim edilir."
 
@@ -199,3 +202,12 @@ async def test_document_deleted_while_processing_leaves_nothing_behind(make_work
     await make_worker(process, embed=embed_after_delete).run_once()
     assert await one(worker_db, "SELECT count(*) FROM chunks WHERE document_id=%s", doc) == (0,)
     assert not (tmp_path / "pages" / str(doc)).exists()
+
+
+@pytest.mark.parametrize("status, error", [(401, ServiceUnavailable), (404, ServiceUnavailable), (503, ServiceUnavailable), (400, openai.BadRequestError)])
+async def test_a_wrong_address_or_key_is_not_blamed_on_the_document(status, error):
+    """Ayar düzelene kadar belge sırada bekler; "dosyanı denetle" denip hataya düşmez."""
+    reply = httpx.MockTransport(lambda r: httpx.Response(status, json={"error": "x"}, headers={"x-should-retry": "false"}))
+    async with httpx.AsyncClient(transport=reply) as http:
+        with pytest.raises(error):
+            await waiting_embed(Embedder(Settings(), http))(["metin"])

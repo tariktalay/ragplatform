@@ -1,7 +1,8 @@
-"""Dil modeline çıkan tek kapı.
+"""Dış modellere çıkan tek kapı.
 
-Yalnızca sohbet tamamlama yolunu geçirir, API anahtarını ekler, iş türlerine ayrı
-eşzamanlılık payı verir ve harcama sınırını uygular. İstek içeriğini kaydetmez.
+Yalnızca sohbet tamamlama yolunu ve adresi verilmişse arama ve sıralama modelininkini geçirir,
+API anahtarını ekler, iş türlerine ayrı eşzamanlılık payı verir ve harcama sınırını uygular.
+İstek içeriğini kaydetmez.
 """
 
 import asyncio
@@ -10,24 +11,35 @@ import logging
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Annotated
 
 import httpx
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response
-from pydantic_settings import BaseSettings
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 log = logging.getLogger("gateway")
+Positive = Annotated[int, Field(ge=1)]
 
 
 class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_ignore_empty=True)
+
     llm_base_url: str
     llm_api_key: str = ""
     llm_model: str = ""
     helper_base_url: str = ""
     helper_api_key: str = ""
-    pool_chat: int = 8
-    pool_agent: int = 4
-    pool_vision: int = 2
+    # Boşsa arama kendi yerel servislerini kullanır ve bu yollar kapalı kalır.
+    embed_base_url: str = ""
+    embed_api_key: str = ""
+    rerank_base_url: str = ""
+    rerank_api_key: str = ""
+    pool_chat: Positive = 8
+    pool_agent: Positive = 4
+    pool_vision: Positive = 2
+    pool_search: Positive = 8
     timeout_seconds: float = 120
     rate_limit_waits: tuple[float, ...] = (2, 4, 8)  # model sunucusu 429 verince bekleme süreleri
     usage_file: Path = Path("/data/usage.jsonl")
@@ -47,7 +59,7 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
     s = settings or Settings()
     client = httpx.AsyncClient(transport=transport, timeout=httpx.Timeout(s.timeout_seconds, connect=10))
     pools = {"chat": asyncio.Semaphore(s.pool_chat), "agent": asyncio.Semaphore(s.pool_agent),
-             "vision": asyncio.Semaphore(s.pool_vision)}
+             "vision": asyncio.Semaphore(s.pool_vision), "search": asyncio.Semaphore(s.pool_search)}
     main = (s.llm_base_url, s.llm_api_key)
     helper = (s.helper_base_url, s.helper_api_key) if s.helper_base_url else main
     spent = _spent(s.usage_file)
@@ -60,9 +72,11 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 
-    def record(upstream: str, pool: str, seconds: float, body: dict) -> None:
+    def record(upstream: str, pool: str, seconds: float, body: dict | list) -> None:
         nonlocal spent, unpriced
-        usage = body.get("usage") or {}
+        usage = (body.get("usage") if isinstance(body, dict) else None) or {}
+        if pool == "search" and not usage.get("cost"):
+            return  # dil modelinin fiyatı burada geçmez; ücret bildirmeyen arama sunucusu ücretsiz sayılır
         tokens_in, tokens_out = usage.get("prompt_tokens") or 0, usage.get("completion_tokens") or 0
         usd = usage.get("cost")
         if usd is None:
@@ -85,7 +99,7 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
         if upstream not in ("llm", "helper"):
             return JSONResponse({"error": "unknown upstream"}, 404)
         pool = request.headers.get("x-pool", "chat")
-        if pool not in pools:
+        if pool not in ("chat", "agent", "vision"):
             return JSONResponse({"error": "unknown pool"}, 400)
         if s.llm_budget_usd and (spent >= s.llm_budget_usd or unpriced):  # izlenemeyen sınır, sınır yokmuş gibi geçilmez
             return JSONResponse({"error": "budget_exceeded"}, 402)
@@ -93,11 +107,27 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
         payload = await request.json()
         if upstream == "helper" and not s.helper_base_url and s.llm_model:
             payload["model"] = s.llm_model
+        return await relay(request, upstream, pool, f"{base.rstrip('/')}/chat/completions", key, payload)
 
+    # Arama harcama sınırına takılmaz: sınır dolunca nedeni kullanıcıya dil modeli isteği söyler.
+    @app.post("/embed/v1/embeddings")
+    async def embed(request: Request) -> Response:
+        return await search(request, "embed", s.embed_base_url, "embeddings", s.embed_api_key)
+
+    @app.post("/rerank/rerank")
+    async def rerank(request: Request) -> Response:
+        return await search(request, "rerank", s.rerank_base_url, "rerank", s.rerank_api_key)
+
+    async def search(request: Request, upstream: str, base: str, path: str, key: str) -> Response:
+        if not base:
+            return JSONResponse({"error": "unknown upstream"}, 404)
+        return await relay(request, upstream, "search", f"{base.rstrip('/')}/{path}", key, await request.json())
+
+    async def relay(request: Request, upstream: str, pool: str, url: str, key: str, payload: dict) -> Response:
         async def forward() -> httpx.Response:
             async with pools[pool]:
                 for wait in (*s.rate_limit_waits, None):
-                    reply = await client.post(f"{base.rstrip('/')}/chat/completions", json=payload,
+                    reply = await client.post(url, json=payload,
                                               headers={"Authorization": f"Bearer {key}"} if key else {})
                     if reply.status_code != 429 or wait is None:
                         return reply

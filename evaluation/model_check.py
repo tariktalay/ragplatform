@@ -1,15 +1,16 @@
-"""Seçilen dil modeli bu sistemle çalışır mı? Sistemin gerçekten kullandığı beş işi, .env içindeki ayarla modele yaptırır.
+"""Seçilen modeller bu sistemle çalışır mı? Sistemin gerçekten kullandığı yedi işi, .env içindeki ayarla modellere yaptırır.
 
     docker compose up -d --wait        .env değiştiyse çıkış servisi yeni adresi ancak böyle alır
     docker compose run --rm evaluation python -m evaluation.model_check
 
-Belge yüklemek gerekmez: arama yerine iki kısa hazır bölüm kullanılır. Birkaç kısa istek atar, ücretlidir. Cevap kalitesini ölçmez;
+Belge yüklemek gerekmez: cevaplarda arama yerine iki kısa hazır bölüm kullanılır. Birkaç kısa istek atar, ücretlidir. Cevap kalitesini ölçmez;
 onun için evaluation.answers koşulur. Çıkış kodu 0: hepsi geçti, 1: en az biri geçmedi.
 """
 
 import asyncio
 import base64
 import io
+import math
 import sys
 import time
 from collections.abc import Awaitable, Callable
@@ -24,7 +25,9 @@ from app.agent.loop import AgentRunner
 from app.answer.schema import Result
 from app.answer.standard import Answerer
 from app.answer.verify import judge
+from app.clients.embed import Embedder
 from app.clients.llm import LLM, Usage
+from app.clients.rerank import Reranker
 from app.config import Settings, get_rag_config, get_settings
 from app.ingest.vision import PROMPT
 from app.rag_config import RagConfig
@@ -36,6 +39,7 @@ from evaluation.questions import DOCS
 
 SECTIONS = {KARAYEL: ("Madde 6: Teslim", "6.1 Ürünler, sipariş onayından itibaren 30 gün içinde Ankara tesisine teslim edilir."),
             POYRAZ: ("Madde 5: Teslim", "5.1 Yüklenici, ürünleri siparişten sonra 45 takvim günü içinde İzmir deposuna teslim eder.")}
+UNRELATED = "Yemekhane hafta içi 12.00 ile 13.30 arasında açıktır."
 QUESTION = "Karayel sözleşmesinde teslim süresi kaç gün?"
 HINT = {"model_unavailable": "istek reddedildi, zaman aşımına uğradı ya da adrese ulaşılamadı; kodu için: docker compose logs llm-gateway",
         "invalid_output": "yanıt istenen JSON biçiminde değil: model json_schema desteklemiyor olabilir",
@@ -82,6 +86,10 @@ class Outcome:
     tokens: int = 0
 
 
+def _cosine(a: list[float], b: list[float]) -> float:
+    return sum(x * y for x, y in zip(a, b)) / (math.hypot(*a) * math.hypot(*b) or 1)
+
+
 async def _nothing(kind: str, data: dict) -> None:
     pass
 
@@ -124,6 +132,19 @@ async def run_checks(settings: Settings, cfg: RagConfig, http: httpx.AsyncClient
         missing = [x for x in ("SF-3391", "HP200-1687", "4.120", "30 Haziran 2026") if x not in text]
         return not missing, f"okunamayan: {missing}" if missing else "aranan dört bilgi okundu", used
 
+    passage = "\n".join([f"{KARAYEL} > {SECTIONS[KARAYEL][0]}", SECTIONS[KARAYEL][1]])
+
+    async def embedding() -> tuple[bool, str, Usage]:
+        question, near, far = await Embedder(settings, http).embed([QUESTION, passage, UNRELATED])
+        if len(question) != settings.embed_dim:
+            return False, f"vektör {len(question)} boyutlu, veritabanı {settings.embed_dim} bekliyor", Usage()
+        a, b = _cosine(question, near), _cosine(question, far)
+        return a > b, f"ilgili metin {a:.2f}, ilgisiz metin {b:.2f}", Usage()
+
+    async def ranking() -> tuple[bool, str, Usage]:
+        (near, far), limit = await Reranker(settings, http).rerank(QUESTION, [passage, UNRELATED]), cfg.retrieval.answer_threshold
+        return far < limit <= near, f"ilgili metin {near:.4f}, ilgisiz metin {far:.4f}, rag.toml eşiği {limit}", Usage()
+
     async def one(name: str, work: Callable[[], Awaitable[tuple[bool, str, Usage]]]) -> Outcome:
         started = time.monotonic()
         try:
@@ -132,12 +153,13 @@ async def run_checks(settings: Settings, cfg: RagConfig, http: httpx.AsyncClient
             ok, note, used = False, f"{type(e).__name__}: {e}"[:300], Usage()
         return Outcome(name, ok, note, time.monotonic() - started, used.tokens)
 
-    # Beşi aynı anda koşar; süreler bu yüzden tek başına sorulan bir sorununkinden biraz uzundur.
-    return await asyncio.gather(*[one(*x) for x in (("Sorgu hazırlama", prepare), ("Doğrulama", verify), ("Standart mod", standard), ("Ajan modu", agent), ("Görüntü okuma", image))])
+    # Hepsi aynı anda koşar; süreler bu yüzden tek başına sorulan bir sorununkinden biraz uzundur.
+    return await asyncio.gather(*[one(*x) for x in (("Sorgu hazırlama", prepare), ("Doğrulama", verify), ("Standart mod", standard), ("Ajan modu", agent), ("Görüntü okuma", image),
+                                                ("Arama modeli", embedding), ("Sıralama modeli", ranking))])
 
 
 async def gateway_up(settings: Settings, http: httpx.AsyncClient) -> bool:
-    """Çıkış servisi kapalıyken beş iş de "modele ulaşılamadı" derdi ve suç modelde sanılırdı."""
+    """Çıkış servisi kapalıyken dil modeli işlerinin hepsi "modele ulaşılamadı" derdi ve suç modelde sanılırdı."""
     try:
         await http.get(httpx.URL(settings.llm_base_url).join("/health"), timeout=5)
     except httpx.TransportError:
@@ -147,7 +169,7 @@ async def gateway_up(settings: Settings, http: httpx.AsyncClient) -> bool:
 
 async def main() -> int:
     settings = get_settings()
-    print(f"Model: {settings.llm_model}   ek alanlar: {settings.llm_extra_body or 'yok'}\n")
+    print(f"Model: {settings.llm_model}   ek alanlar: {settings.llm_extra_body or 'yok'}\nArama: {settings.embed_model}   sıralama: {settings.rerank_model} ({settings.rerank_format})\n")
     async with httpx.AsyncClient() as http:
         if not await gateway_up(settings, http):
             sys.exit("Çıkış servisi (llm-gateway) çalışmıyor, model denenmedi. Önce: docker compose up -d --wait")

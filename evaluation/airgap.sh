@@ -4,7 +4,8 @@
 #   sh evaluation/airgap.sh [stress.py seçenekleri]      kaldırmak için: sh evaluation/airgap.sh down
 set -eu
 cd "$(dirname "$0")/.."
-dc() { WEB_PORT=8081 docker compose -p belge-kapali -f compose.yaml -f compose.airgap.yaml "$@"; }
+# .env'de dış arama modeli olsa da deneme yerel servislerle koşar.
+dc() { EMBED_BASE_URL= RERANK_BASE_URL= RERANK_FORMAT= EMBED_COPIES=1 RERANK_COPIES=1 WEB_PORT=8081 docker compose -p belge-kapali -f compose.yaml -f compose.airgap.yaml "$@"; }
 
 if [ "${1:-}" = down ]; then dc --profile tools down -v; exit; fi
 dc up -d --wait 2>&1 | tail -1

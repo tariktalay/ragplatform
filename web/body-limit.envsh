@@ -1,0 +1,3 @@
+#!/bin/sh
+# nginx.conf içindeki gövde sınırı: dosya sınırı ve form başlıkları için 2 MB pay.
+export MAX_BODY_MB=$((${MAX_FILE_MB:-50} + 2))

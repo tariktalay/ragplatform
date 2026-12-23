@@ -14,9 +14,10 @@ from functools import partial
 from pathlib import Path
 from uuid import UUID
 
+import openai
 from psycopg.types.json import Jsonb
 
-from app.clients.embed import embedding_signature
+from app.clients.embed import Embedder, check_embedding_model, embedding_signature
 from app.config import Settings
 from app.db import Database
 from app.ingest.chunker import Chunk, chunk
@@ -38,7 +39,21 @@ class ParseFailed(Exception):
 
 
 class ServiceUnavailable(Exception):
-    """Arama modeli yanıt vermiyor. Belgenin suçu değildir, deneme hakkından düşülmez."""
+    """Arama modeli yanıt vermiyor ya da adresi, anahtarı yanlış. Belgenin suçu değildir, deneme hakkından düşülmez."""
+
+
+_NOT_THE_DOCUMENT = (openai.APIConnectionError, openai.InternalServerError, openai.RateLimitError,
+                     openai.AuthenticationError, openai.PermissionDeniedError, openai.NotFoundError)
+
+
+def waiting_embed(embedder: Embedder) -> Callable[[list[str]], Awaitable[list[list[float]]]]:
+    async def embed(texts: list[str]) -> list[list[float]]:
+        try:
+            return await embedder.embed(texts)
+        except _NOT_THE_DOCUMENT as e:
+            raise ServiceUnavailable(f"embed ({type(e).__name__})") from e
+
+    return embed
 
 
 def _parse_loop(factory: Callable[[], Parser], pipe) -> None:
@@ -250,10 +265,8 @@ def _clean(text: str) -> str:
 
 async def main() -> None:
     import httpx
-    import openai
     from tokenizers import Tokenizer
 
-    from app.clients.embed import Embedder, check_embedding_model
     from app.clients.llm import LLM
     from app.config import get_rag_config, get_settings
     from app.ingest.vision import PROMPT
@@ -269,19 +282,13 @@ async def main() -> None:
         embedder, llm = Embedder(settings, http), LLM(settings, http)
         tokenizer = Tokenizer.from_file(str(settings.models_dir / "embed/tokenizer.json"))
 
-        async def embed(texts: list[str]) -> list[list[float]]:
-            try:
-                return await embedder.embed(texts)
-            except (openai.APIConnectionError, openai.InternalServerError, openai.RateLimitError) as e:
-                raise ServiceUnavailable("embed") from e
-
         async def read_image(image: bytes) -> str:
             url = "data:image/webp;base64," + base64.b64encode(image).decode()
             return (await llm.read_image(PROMPT, url))[0]
 
         process = ParserProcess(partial(LocalParser, settings.models_dir, cfg.parsing, settings.parser_threads))
         try:
-            await Worker(db, settings, cfg, process, embed, read_image,
+            await Worker(db, settings, cfg, process, waiting_embed(embedder), read_image,
                          lambda t: len(tokenizer.encode(t, add_special_tokens=False).ids)).run_forever()
         finally:
             process.close()

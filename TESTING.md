@@ -11,7 +11,7 @@
 | Belgesiz sohbette ve saldırıda ne yapıyor? | 276 denemenin hiçbirinde kandırılamadı |
 | Tam metin vermekten daha mı doğru? | Hayır, 40 sayfada bile daha yavaş ve daha pahalı. Kazancı başka yerde: hangi belgede olduğunu bilmeden bütün arşivi arayabilmek |
 | Doğrulama işe yarıyor mu? | Doğruluğu artırmıyor, uydurmayı durduruyor. Bedeli sürenin yarısı |
-| Otomatik test | Arka uç, ölçüm ve çıkış servisi 580, arayüz 23; hepsi geçiyor |
+| Otomatik test | Arka uç, ölçüm ve çıkış servisi 609, arayüz 23; hepsi geçiyor |
 
 > Bu dosyadaki her sayı gerçek bir koşudan gelir; soru başına kayıtlar [evaluation/results](evaluation/results) klasöründedir.
 
@@ -239,7 +239,7 @@ Durdurduğu uydurma: "Menteşe braketinin birim fiyatı nedir?" Bu fiyat belgele
 
 ### Model değişince çalışıyor mu?
 
-Sistem OpenAI istemcisiyle konuşuyor. "Uyumlu" denen sunucular ise aynı değil: biri JSON şemasını, biri görüntüyü, biri araç çağırmayı tanımıyor. Bu yüzden [beş kısa iş](evaluation/model_check.py) yazdım ve sekiz modelle koştum. Beşi de uygulamanın kendi kodunu kullanıyor; "geçti" demek için cevabın içeriğine de bakılıyor.
+Sistem OpenAI istemcisiyle konuşuyor. "Uyumlu" denen sunucular ise aynı değil: biri JSON şemasını, biri görüntüyü, biri araç çağırmayı tanımıyor. Bu yüzden [beş kısa iş](evaluation/model_check.py) yazdım ve sekiz modelle koştum. Beşi de uygulamanın kendi kodunu kullanıyor; "geçti" demek için cevabın içeriğine de bakılıyor. (Araca sonradan arama modelleri için iki iş daha eklendi; sonuçları [aşağıda](#dış-arama-sunucusu).)
 
 | Model | Takip sorusu | Doğrulama | Standart mod | Ajan modu | Görüntü okuma |
 |---|---|---|---|---|---|
@@ -257,6 +257,23 @@ Sistem OpenAI istemcisiyle konuşuyor. "Uyumlu" denen sunucular ise aynı değil
 - Kullanılan modele giden istek değişmedi (testle sabitlendi), bu yüzden eski ölçümler geçerli.
 - Kullanılan model README'deki komutla dört kez daha denetlendi: 20 işin 19'u geçti. Bir kez takip sorusu 8 saniyelik sınıra takıldı; sağlayıcı o sırada yavaştı. Böyle olunca sistem önceki soruyu ekleyip arar, cevap yine gelir.
 - **Sınır:** Öteki modellerde her iş bir kez koşuldu, hepsi Wiro üzerinden. Çalışıp çalışmadığını gösterir, hangi modelin daha doğru olduğunu göstermez. Gerçek vLLM sunucusu ve OpenAI'nin kendi adresi denenmedi.
+
+### Dış arama sunucusu
+
+Arama ve sıralama modelinin adresi `.env`'den verilince sistem çalışıyor mu? Ayrı bir kurulumda denedim: yerel arama servisleri kapalı, aynı iki model yalnızca dış ağda duran ve anahtar isteyen bir TEI sunucusunda, dil modeli sahte.
+
+| Denenen | Sonuç |
+|---|---|
+| Beş belge yüklendi, iki dalgada 12 soru soruldu (4'ü ajan) | Belgeler hazır, 12 sorunun hepsi cevaplandı |
+| Soru ve belge işleyici dış sunucuya doğrudan bağlanabiliyor mu? | Hayır. Yalnızca çıkış servisi ulaşıyor, anahtar da yalnızca onda |
+| Yanlış anahtar | Belge hataya düşmedi, sırada bekledi; anahtar düzelince işlendi |
+| Arama modelinin adı değişti | Belge işleyici açılmadı ve komutu yazdı; yeniden işleyince altı belge de hazır oldu |
+| `MAX_FILE_MB=60`, `MAX_PAGES=40`, `SESSION_HOURS=5` | 55 MB boyut sınırını geçti, 61 MB ve 45 sayfa reddedildi, oturum 5 saat |
+| `model_check` arama satırları | Arama: ilgili metin 0,68, ilgisiz 0,33. Sıralama: 0,9870 ve 0,0000; eşik 0,02 |
+
+Yeni satırları olmayan eski `.env` ile yerel servisler de aynı gün kapalı ağ betiğiyle denendi: 12 sorunun hepsi cevaplandı.
+
+**Sınır:** Cevap kalitesi ölçülmedi, çünkü modeller aynı ve dil modeli sahte. vLLM'in kullandığı `/v1/rerank` biçimi gerçek sunucuda denenmedi.
 
 ### Arama
 

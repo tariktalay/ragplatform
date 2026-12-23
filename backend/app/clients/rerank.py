@@ -17,7 +17,6 @@ class Reranker:
         self._v1 = settings.rerank_format == "v1"
         self._model = settings.rerank_model
         self._url = settings.rerank_base_url.rstrip("/") + "/rerank"
-        self._headers = {"Authorization": f"Bearer {settings.rerank_api_key}"} if settings.rerank_api_key else {}
 
     async def rerank(self, query: str, texts: list[str]) -> list[float]:
         scores: list[float] = []
@@ -31,7 +30,7 @@ class Reranker:
         else:
             body = {"query": query, "texts": texts, "truncate": True}
         try:
-            response = await self._http.post(self._url, json=body, headers=self._headers, timeout=60)
+            response = await self._http.post(self._url, json=body, timeout=60)
             response.raise_for_status()
             data = response.json()
             by_index = {r["index"]: float(r["relevance_score"]) for r in data["results"]} if self._v1 \

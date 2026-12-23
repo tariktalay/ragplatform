@@ -8,12 +8,27 @@ x-backend: &backend
   security_opt: ["no-new-privileges:true"]
   cap_drop: [ALL]
 
-x-model-env: &model-env
+# .env'den gelen ayarlar. Boş kalan, backend/app/config.py içindeki değere döner; örnek ve açıklama .env.example dosyasında.
+x-app-env: &app-env
   LLM_MODEL: ${LLM_MODEL:?.env dosyasında LLM_MODEL boş}
   LLM_EXTRA_BODY: ${LLM_EXTRA_BODY:-}
   HELPER_MODEL: ${HELPER_MODEL:-}
   HELPER_EXTRA_BODY: ${HELPER_EXTRA_BODY:-}
   VERIFIER_MODEL: ${VERIFIER_MODEL:-}
+  # Dış arama modeline de çıkış servisinden gidilir: uygulama servislerinin ne dışarı yolu ne anahtarı var.
+  EMBED_BASE_URL: ${EMBED_BASE_URL:+http://llm-gateway:8080/embed/v1}
+  EMBED_MODEL: ${EMBED_MODEL:-}
+  RERANK_BASE_URL: ${RERANK_BASE_URL:+http://llm-gateway:8080/rerank}
+  RERANK_MODEL: ${RERANK_MODEL:-}
+  RERANK_FORMAT: ${RERANK_FORMAT:-${RERANK_BASE_URL:+v1}}
+  MAX_STANDARD_RUNS: ${MAX_STANDARD_RUNS:-}
+  MAX_AGENT_RUNS: ${MAX_AGENT_RUNS:-}
+  MAX_FILE_MB: ${MAX_FILE_MB:-}
+  MAX_PAGES: ${MAX_PAGES:-}
+  MAX_MEGAPIXELS: ${MAX_MEGAPIXELS:-}
+  PARSER_THREADS: ${PARSER_THREADS:-}
+  SESSION_HOURS: ${SESSION_HOURS:-}
+  COOKIE_SECURE: ${COOKIE_SECURE:-}
 
 services:
   postgres:
@@ -59,6 +74,7 @@ services:
     networks: [ic]
     restart: unless-stopped
     depends_on: { model-init: { condition: service_completed_successfully } }
+    deploy: { replicas: "${EMBED_COPIES:-1}" }
     healthcheck:
       test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/80'"]
       interval: 3s
@@ -67,6 +83,7 @@ services:
   rerank:
     <<: *tei
     command: --model-id /models/rerank --max-batch-tokens 2048 --tokenization-workers 2 --port 80
+    deploy: { replicas: "${RERANK_COPIES:-1}" }
 
   # Dışarı istek atabilen tek servis; API anahtarları yalnızca burada.
   llm-gateway:
@@ -78,9 +95,17 @@ services:
       LLM_MODEL: ${LLM_MODEL}
       HELPER_BASE_URL: ${HELPER_BASE_URL:-}
       HELPER_API_KEY: ${HELPER_API_KEY:-}
-      LLM_BUDGET_USD: ${LLM_BUDGET_USD:-0}
-      LLM_PRICE_IN: ${LLM_PRICE_IN:-0}
-      LLM_PRICE_OUT: ${LLM_PRICE_OUT:-0}
+      EMBED_BASE_URL: ${EMBED_BASE_URL:-}
+      EMBED_API_KEY: ${EMBED_API_KEY:-}
+      RERANK_BASE_URL: ${RERANK_BASE_URL:-}
+      RERANK_API_KEY: ${RERANK_API_KEY:-}
+      LLM_BUDGET_USD: ${LLM_BUDGET_USD:-}
+      LLM_PRICE_IN: ${LLM_PRICE_IN:-}
+      LLM_PRICE_OUT: ${LLM_PRICE_OUT:-}
+      POOL_CHAT: ${POOL_CHAT:-}
+      POOL_AGENT: ${POOL_AGENT:-}
+      POOL_VISION: ${POOL_VISION:-}
+      POOL_SEARCH: ${POOL_SEARCH:-}
     volumes: [harcama:/data]
     networks: [ic, dis]
     restart: unless-stopped
@@ -96,8 +121,7 @@ services:
     command: uvicorn --factory app.api.main:create_app --host 0.0.0.0 --port 8000 --no-access-log --timeout-graceful-shutdown 3
     mem_limit: 1g
     environment:
-      <<: *model-env
-      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      <<: *app-env
       DATABASE_URL: postgresql://app:${APP_DB_PASSWORD}@postgres/belge
     volumes: ["dosyalar:/data/files", "./config:/config:ro"]
     depends_on:
@@ -114,7 +138,7 @@ services:
     stop_grace_period: 30s
     mem_limit: 1g
     environment:
-      <<: *model-env
+      <<: *app-env
       DATABASE_URL: postgresql://runner:${RUNNER_DB_PASSWORD}@postgres/belge
     volumes: ["./config:/config:ro"]
     depends_on:
@@ -131,9 +155,8 @@ services:
     command: python -m app.ingest.worker
     mem_limit: 4g
     environment:
-      <<: *model-env
+      <<: *app-env
       HF_HUB_OFFLINE: "1"
-      PARSER_THREADS: ${PARSER_THREADS:-4}
       DATABASE_URL: postgresql://worker:${WORKER_DB_PASSWORD}@postgres/belge
     volumes: ["dosyalar:/data/files", "./config:/config:ro", "./models:/models:ro"]
     depends_on:
@@ -147,6 +170,7 @@ services:
     build: web
     ports: ["${WEB_BIND:-127.0.0.1}:${WEB_PORT:-8080}:8080"]
     networks: [ic, giris]
+    environment: { MAX_FILE_MB: "${MAX_FILE_MB:-}" }
     restart: unless-stopped
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
@@ -163,7 +187,7 @@ services:
     restart: "no"
     working_dir: /repo
     environment:
-      <<: *model-env
+      <<: *app-env
       PYTHONPATH: /repo:/repo/backend
       DATABASE_URL: postgresql://runner:${RUNNER_DB_PASSWORD}@postgres/belge
       ADMIN_DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD}@postgres/belge

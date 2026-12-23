@@ -1,18 +1,20 @@
 import json
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import ValidationInfo, field_validator
+from pydantic import Field, ValidationInfo, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.rag_config import RagConfig, load_rag_config
+
+Positive = Annotated[int, Field(ge=1)]
 
 
 class Settings(BaseSettings):
     """Bağlantılar ve sınırlar. RAG değerleri burada değil, config/rag.toml dosyasındadır."""
 
-    model_config = SettingsConfigDict(extra="ignore")
+    model_config = SettingsConfigDict(extra="ignore", env_ignore_empty=True)  # .env'de boş bırakılan satır buradaki değere döner
 
     database_url: str = ""
     files_dir: Path = Path("/data/files")
@@ -28,23 +30,22 @@ class Settings(BaseSettings):
     helper_extra_body: str = ""  # aynısı, yardımcı model için
     verifier_model: str | None = None
 
+    # Yerel servisler. .env'de dış adres varsa compose.yaml buraya çıkış servisinin adresini yazar.
     embed_base_url: str = "http://embed/v1"
-    embed_api_key: str = ""
     embed_model: str = "BAAI/bge-m3"
-    embed_dim: int = 1024
+    embed_dim: int = 1024  # veritabanındaki sütunun boyu; .env'den değişmez
     rerank_base_url: str = "http://rerank"
-    rerank_api_key: str = ""
     rerank_model: str = "BAAI/bge-reranker-v2-m3"
     rerank_format: Literal["tei", "v1"] = "tei"
 
-    parser_threads: int = 4
-    max_standard_runs: int = 8
-    max_agent_runs: int = 4
+    parser_threads: Positive = 4
+    max_standard_runs: Positive = 8
+    max_agent_runs: Positive = 4
 
-    max_file_mb: int = 50
-    max_pages: int = 300
-    max_megapixels: int = 40
-    session_hours: int = 12
+    max_file_mb: Positive = 50
+    max_pages: Positive = 300
+    max_megapixels: Positive = 40
+    session_hours: Positive = 12
     cookie_secure: bool = False  # HTTPS arkasında true yapılır
 
     @field_validator("helper_model", "verifier_model", mode="before")

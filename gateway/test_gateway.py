@@ -135,3 +135,64 @@ async def test_rate_limit_is_reported_when_it_does_not_pass(tmp_path):
     async with make(handler, tmp_path, rate_limit_waits=(0.01, 0.01)) as c:
         assert (await asyncio.wait_for(c.post("/llm/v1/chat/completions", json=BODY), 2)).status_code == 429
     assert count == 3
+
+
+SEARCH = dict(embed_base_url="http://vllm:8001/v1", embed_api_key="arama-gizli", rerank_base_url="http://vllm:8002/v1/", rerank_api_key="sira-gizli")
+
+
+async def test_search_models_get_their_own_address_and_key(tmp_path):
+    seen = []
+
+    async def handler(request):
+        seen.append((str(request.url), request.headers["authorization"], json.loads(request.content)))
+        return httpx.Response(200, json=[{"index": 0, "score": 0.5}])  # TEI sıralaması nesne değil liste döndürür
+
+    async with make(handler, tmp_path, **SEARCH) as c:
+        for path in ("/embed/v1/embeddings", "/rerank/rerank"):
+            r = await c.post(path, json={"query": "s"}, headers={"Authorization": "Bearer istemci"})
+            assert r.status_code == 200 and r.json() == [{"index": 0, "score": 0.5}]
+    assert seen == [("http://vllm:8001/v1/embeddings", "Bearer arama-gizli", {"query": "s"}),
+                    ("http://vllm:8002/v1/rerank", "Bearer sira-gizli", {"query": "s"})]
+
+
+@pytest.mark.parametrize("path", ["/embed/v1/embeddings", "/rerank/rerank"])
+async def test_search_path_is_closed_when_no_address_is_given(path, tmp_path):
+    async with make(ok, tmp_path) as c:
+        assert (await c.post(path, json={})).status_code == 404
+
+
+async def test_search_is_not_stopped_by_the_language_model_budget_but_its_cost_counts(tmp_path):
+    """Sınır dolunca kullanıcı "arama çalışmıyor" değil, gerçek nedeni görmeli; onu dil modeli isteği söyler."""
+    async def handler(request):
+        return httpx.Response(200, json={"data": [], "usage": {"prompt_tokens": 5, "cost": 0.5}} if "embeddings" in str(request.url) else OK)
+
+    async with make(handler, tmp_path, llm_budget_usd=0.8, **SEARCH) as c:
+        assert [(await c.post("/embed/v1/embeddings", json={})).status_code for _ in range(3)] == [200, 200, 200]
+        assert (await c.post("/llm/v1/chat/completions", json=BODY)).status_code == 402
+
+
+async def test_free_search_does_not_trip_the_unknown_price_guard(tmp_path):
+    async def handler(request):
+        return httpx.Response(200, json={"data": [], "usage": {"prompt_tokens": 5}} if "embeddings" in str(request.url) else OK)
+
+    async with make(handler, tmp_path, llm_budget_usd=5, llm_price_in=0, llm_price_out=0, **SEARCH) as c:
+        assert (await c.post("/embed/v1/embeddings", json={})).status_code == 200
+        assert (await c.post("/llm/v1/chat/completions", json=BODY)).status_code == 200
+    assert not [line for line in (tmp_path / "usage.jsonl").read_text().splitlines() if '"search"' in line]
+
+
+async def test_full_search_pool_does_not_block_chat(tmp_path):
+    release = asyncio.Event()
+
+    async def handler(request):
+        if "embeddings" in str(request.url):
+            await release.wait()
+        return httpx.Response(200, json=OK)
+
+    async with make(handler, tmp_path, pool_search=1, **SEARCH) as c:
+        search = [asyncio.create_task(c.post("/embed/v1/embeddings", json={})) for _ in range(3)]
+        await asyncio.sleep(0.05)
+        assert (await asyncio.wait_for(c.post("/llm/v1/chat/completions", json=BODY), 1)).status_code == 200
+        assert not any(t.done() for t in search)
+        release.set()
+        assert all(r.status_code == 200 for r in await asyncio.gather(*search))

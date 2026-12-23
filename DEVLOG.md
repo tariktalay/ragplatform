@@ -160,7 +160,7 @@ Open WebUI'da arama sorgusu ve başlık gibi işler ayrı bir modele verilebiliy
 
 ### Karar 10: Kurum içi servislerle uyum
 
-- **vLLM:** Arama ve sıralama modellerinin kurum içinde vLLM ile servis edildiği durumu temel aldım. Dokümanı kontrol ettim: `/v1/embeddings` ve `/v1/rerank` yollarını sunuyor, seçtiğim iki modeli de destekliyor. Yani geçişte yalnızca ayar değişiyor.
+- **vLLM:** Arama ve sıralama modellerinin kurum içinde vLLM ile servis edildiği durumu temel aldım. Dokümanı kontrol ettim: `/v1/embeddings` ve `/v1/rerank` yollarını sunuyor, seçtiğim iki modeli de destekliyor. Yani geçişte yalnızca ayar değişiyor. (Bunu yazdığımda kod hazırdı, ama ayar servislere ulaşmıyordu; [sonradan düzelttim](#yalnızca-ayar-değişiyor-sözü-arama-modellerinde-tutmuyordu).)
 - **Belge ayrıştırma:** Sohbet servisinden zaten ayrıydı. Tek bir arayüzün arkasına aldım, böylece yük artınca docling-serve gibi harici bir servise geçilebilir. MVP'de yazmıyorum: çok kopyalı düzeni Redis istiyor ve henüz darboğaz olduğunu gösteren bir ölçümüm yok.
 
 ### Karar 11: Önce RAG, sonra arayüz
@@ -530,6 +530,27 @@ Standart modun kayıplarını sayınca kanıtı eksik kalan 20 cevabın 19'u kar
 
 **Ölçüm sırasında çıkan hata:** Bir koşu yarıda kesildi. Sayı okuyucu "1.78:1" gibi bir oranı saat sanıp çöküyordu. Standart modda kanıta giren bir belgede "2,5:1" yazsa o soru hiç cevap alamayacaktı. Testini yazıp düzelttim; kayıtlı 7.596 metnin hiçbirinde sonuç değişmediği için eski ölçümler geçerli.
 
+
+### "Yalnızca ayar değişiyor" sözü arama modellerinde tutmuyordu
+
+Karar 10'da arama ve sıralama modeli için "geçişte yalnızca ayar değişiyor" yazmıştım. Kod iki biçimi de konuşuyordu, ama `compose.yaml` bu ayarları hiçbir servise vermiyordu: `.env`'e yazılan adres sessizce yok sayılıyordu. Verilseydi de çalışmazdı, çünkü bu istekleri atan iki servisin dış ağa yolu yok. Dosya boyu, oturum süresi ve eşzamanlılık sınırları da aynı durumdaydı.
+
+| Karar | Elenen | Gerekçe |
+|---|---|---|
+| Dış arama modeline de çıkış servisinden gidiliyor | Soru ve belge işleyiciyi dış ağa bağlamak | Dışarı çıkan tek servis ve anahtarların tek yeri korunuyor |
+| Yerel servisler varsayılan kaldı, onlara doğrudan gidiliyor | Hepsini çıkış servisinden geçirmek | Ölçümler bu yolla yapıldı; yol değişmedi |
+| RAG değerleri `config/rag.toml` içinde kaldı | Onları da `.env`'e taşımak | Aynı değer iki yerde durursa hangisinin geçerli olduğu belirsizleşir; koşu kayıtları da bu dosyanın özetini tutuyor |
+| Arama, harcama sınırına takılmıyor | Sınır dolunca aramayı da durdurmak | Kullanıcı "arama çalışmıyor" yerine gerçek nedeni görüyor. Sunucu ücret bildirirse toplam harcamaya ekleniyor |
+
+**Yinelenmesin diye:** Bir test, koddaki her ayarın `compose.yaml` üzerinden ilgili servislere ulaştığını ve `.env.example` içinde doğru varsayılanla yazdığını denetliyor. Yeni bir ayar eklenip bağlanmazsa test kırılıyor.
+
+**Denerken çıkanlar:**
+
+- Dosya sınırını büyütmek tek başına yetmiyordu: web sunucusu 52 MB'ta kesiyordu. Artık ikisi aynı ayardan hesaplanıyor.
+- Yanlış anahtarda belge "dosyanı denetle" diye hataya düşecekti. Artık sırada bekliyor.
+- Arama modeli değişince çıkan mesajdaki komut, kapanıp açılan kapsayıcıda çalışmıyordu. Mesaj artık çalışan komutu yazıyor.
+
+[Denemenin sonuçları](TESTING.md#dış-arama-sunucusu). Gerçek vLLM sunucusunda denemedim.
 
 ## Kararlar ve dayanakları
 

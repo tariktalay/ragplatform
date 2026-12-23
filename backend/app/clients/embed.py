@@ -13,7 +13,7 @@ class EmbeddingModelChanged(Exception):
 class Embedder:
     def __init__(self, settings: Settings, http: httpx.AsyncClient):
         self.model = settings.embed_model
-        self._client = openai.AsyncOpenAI(base_url=settings.embed_base_url, api_key=settings.embed_api_key or "yok",
+        self._client = openai.AsyncOpenAI(base_url=settings.embed_base_url, api_key="yok",
                                           http_client=http, max_retries=2, timeout=120)
 
     async def embed(self, texts: list[str]) -> list[list[float]]:
@@ -34,4 +34,4 @@ async def check_embedding_model(conn, settings: Settings) -> None:
     if row and row[0] != embedding_signature(settings):
         raise EmbeddingModelChanged(
             f"Belgeler {row[0]} ile işlenmiş, ayar {embedding_signature(settings)}. "
-            "Belgeleri yeniden işleyin: python -m app.ingest.reindex --all")
+            "Belgeleri yeniden işleyin: docker compose run --rm worker python -m app.ingest.reindex --all")

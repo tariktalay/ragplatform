@@ -62,7 +62,7 @@ async def test_changed_embedding_model_stops_the_service(db, worker_db):
     async with db.tx() as c:
         await check_embedding_model(c, Settings(embed_model="eski-model"))
         for changed in (Settings(embed_model="yeni-model"), Settings(embed_model="eski-model", embed_dim=768)):
-            with pytest.raises(EmbeddingModelChanged, match="yeniden işle"):
+            with pytest.raises(EmbeddingModelChanged, match="docker compose run --rm worker python -m app.ingest.reindex --all"):
                 await check_embedding_model(c, changed)
     async with worker_db.tx() as c:
         await c.execute("UPDATE app_meta SET value = 'BAAI/bge-m3|1024' WHERE key = 'embedding'")

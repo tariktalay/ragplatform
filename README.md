@@ -48,7 +48,7 @@ Denemek için hazır belgeler [evaluation/documents](evaluation/documents) klas�
 
 ## Ayarlar
 
-`.env` bağlantıları ve parolaları tutar:
+`.env` bağlantıları, parolaları ve servis sınırlarını tutar. Her satırın açıklaması [.env.example](.env.example) içindedir; silinen ya da boş bırakılan satır varsayılan değere döner.
 
 | Alan | Anlamı |
 |---|---|
@@ -58,8 +58,14 @@ Denemek için hazır belgeler [evaluation/documents](evaluation/documents) klas�
 | `VERIFIER_MODEL` | İsteğe bağlı ayrı doğrulama modeli |
 | `LLM_BUDGET_USD` | Toplam harcama sınırı (dolar). Dolunca model istekleri durur. 0: sınır yok |
 | `LLM_PRICE_IN`, `LLM_PRICE_OUT` | Milyon token başına dolar. Model sunucusu ücret bildirmiyorsa sınır bununla hesaplanır; sınır yazılıp fiyat yazılmazsa istekler durur |
-| `TEI_TAG` | x86 için `cpu-1.10`, Apple Silicon için `cpu-arm64-1.10` |
+| `EMBED_*`, `RERANK_*` | Arama ve sıralama modelinin adresi, adı ve anahtarı. Adres boşsa yerel servisler kullanılır; [ayrıntı](#arama-modelleri) |
+| `TEI_TAG` | Yerel arama servislerinin görüntüsü. x86 için `cpu-1.10`, Apple Silicon için `cpu-arm64-1.10` |
 | `WEB_BIND`, `WEB_PORT` | Arayüzün adresi. Varsayılan yalnızca bu bilgisayar |
+| `COOKIE_SECURE`, `SESSION_HOURS` | Çerezin yalnızca HTTPS ile gitmesi ve oturumun süresi |
+| `MAX_FILE_MB`, `MAX_PAGES`, `MAX_MEGAPIXELS` | Yüklenen dosyanın sınırları |
+| `MAX_STANDARD_RUNS`, `MAX_AGENT_RUNS` | Aynı anda cevaplanan soru sayısı |
+| `POOL_*` | Model sunucularına aynı anda giden istek sayısı |
+| `PARSER_THREADS` | Belge işlerken kullanılan çekirdek sayısı |
 
 Parça boyu, aday sayısı, eşikler ve ajan sınırları [config/rag.toml](config/rag.toml) dosyasındadır. Her değerin gerekçesi [RAG tasarımında](docs/design/2026-12-22-rag-tasarimi.md) yazar.
 
@@ -85,13 +91,43 @@ Sistem hiçbir sağlayıcıya bağlı değil: OpenAI istemcisiyle, **Chat Comple
 docker compose up -d --wait
 ```
 
-Seçilen modelin uygun olup olmadığını beş kısa denemeyle görmek için:
+Seçilen modellerin uygun olup olmadığını yedi kısa denemeyle görmek için (beşi dil modeli, ikisi arama modelleri):
 
 ```bash
 docker compose run --rm evaluation python -m evaluation.model_check
 ```
 
-Tek bir iş süre yüzünden geçmezse yinele; sağlayıcı o an yavaş olabilir. Bu denetim altı firmanın modelleriyle, hepsi Wiro üzerinden koşuldu; sonuçlar [TESTING.md](TESTING.md#model-değişince-çalışıyor-mu) içinde. **Gerçek bir vLLM sunucusunda ve OpenAI'nin kendi adresinde denenmedi**; yukarıdaki ayarlar onların belgelerinden alındı. Denetim çalıştığını gösterir, doğruluğu göstermez: model değişince [ölçümler](#ölçüm) yeniden koşulmalıdır.
+Tek bir iş süre yüzünden geçmezse yinele; sağlayıcı o an yavaş olabilir. Dil modeli denemeleri altı firmanın modelleriyle, hepsi Wiro üzerinden koşuldu; sonuçlar [TESTING.md](TESTING.md#model-değişince-çalışıyor-mu) içinde. **Gerçek bir vLLM sunucusunda ve OpenAI'nin kendi adresinde denenmedi**; yukarıdaki ayarlar onların belgelerinden alındı. Denetim çalıştığını gösterir, doğruluğu göstermez: model değişince [ölçümler](#ölçüm) yeniden koşulmalıdır.
+
+### Arama modelleri
+
+Varsayılan kurulum arama ve sıralama modelini kendi içinde çalıştırır. Kurumun bir sunucusu varsa adresi `.env`'e yazılır:
+
+```
+EMBED_BASE_URL=http://vllm.kurum.local:8001/v1
+EMBED_COPIES=0
+RERANK_BASE_URL=http://vllm.kurum.local:8002/v1
+RERANK_COPIES=0
+```
+
+- İstekler `llm-gateway` üzerinden gider. Dışarı çıkan tek servis yine odur, anahtarlar da yalnızca onda durur.
+- `COPIES=0` yerel servisi açmaz, bellek boşalır. `models/` klasörü yine gerekir: parça boyu oradaki sözlükle sayılır.
+- Sıralama sunucusu TEI ise `RERANK_FORMAT=tei` yazılır. Boş bırakılırsa dış adreste `/v1/rerank` biçimi kullanılır (vLLM, Jina, Cohere).
+- Arama modeli 1.024 boyutlu vektör üretmelidir; veritabanındaki sütun bu boydadır.
+- Başka bir sıralama modelinin puan aralığı farklı olabilir. "Belgede yok" kararı bu puana bakar; `config/rag.toml` içindeki `answer_threshold` yeniden ayarlanmalıdır. `model_check` boyu ve eşiği denetler.
+- Sıralama adresi, anahtarı ya da biçimi yanlışsa sistem durmaz: sonuçları sıralamadan kullanır ve bunu yalnızca günlüğe yazar. Bu yüzden her değişiklikten sonra `model_check` çalıştır.
+
+`EMBED_MODEL` değişince eski vektörler yeni modelle uyuşmaz ve belge işleyici açılmaz. Belgeleri bir kez baştan işle, sonra servisleri yenile. Belgeler hazır olana kadar aranamaz:
+
+```bash
+docker compose run --rm worker python -m app.ingest.reindex --all
+```
+
+```bash
+docker compose up -d --wait
+```
+
+Bu yol, dış ağda duran ve anahtar isteyen ayrı bir TEI sunucusuyla denendi ([sonuç](TESTING.md#dış-arama-sunucusu)). **Gerçek bir vLLM sunucusunda denenmedi**; `/v1/rerank` biçimi yalnızca otomatik testlerde sınandı.
 
 ### İnternete kapalı kurulum
 
