@@ -1,8 +1,9 @@
+import json
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import field_validator
+from pydantic import ValidationInfo, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.rag_config import RagConfig, load_rag_config
@@ -21,9 +22,10 @@ class Settings(BaseSettings):
     # Dil modelleri yalnızca çıkış servisi üzerinden çağrılır; anahtarlar burada yoktur.
     llm_base_url: str = "http://llm-gateway:8080/llm/v1"
     llm_model: str = "alibaba/qwen-4-35b-a3b"
+    llm_extra_body: str = ""  # isteğe eklenecek alanlar (JSON), ör. düşünmeyi kapatmak; adı sunucudan sunucuya değişir. null alanı çıkarır
     helper_base_url: str = "http://llm-gateway:8080/helper/v1"
     helper_model: str | None = None
-    helper_extra_body: str = ""  # isteğe eklenecek alanlar (JSON), ör. düşünmeyi kapatmak; adı sunucudan sunucuya değişir
+    helper_extra_body: str = ""  # aynısı, yardımcı model için
     verifier_model: str | None = None
 
     embed_base_url: str = "http://embed/v1"
@@ -49,6 +51,18 @@ class Settings(BaseSettings):
     @classmethod
     def _empty_is_none(cls, value):
         return value or None
+
+    @field_validator("llm_extra_body", "helper_extra_body")
+    @classmethod
+    def _json_object(cls, value: str, info: ValidationInfo) -> str:
+        """Bozuk ayar ilk soruda değil, servis açılırken ve adıyla görülsün."""
+        try:
+            valid = isinstance(json.loads(value or "{}"), dict)
+        except json.JSONDecodeError:
+            valid = False
+        if not valid:
+            raise ValueError(f'{(info.field_name or "").upper()} bir JSON nesnesi olmalı, ör. {{"reasoning_effort": "none"}}')
+        return value
 
 
 @lru_cache

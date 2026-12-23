@@ -8,6 +8,7 @@ from app.clients.llm import LLM, BudgetExceeded, InvalidModelOutput, ModelUnavai
 from app.config import Settings
 
 MESSAGES = [{"role": "user", "content": "soru"}]
+TOOL = [{"type": "function", "function": {"name": "search"}}]
 
 
 class Item(BaseModel):
@@ -100,7 +101,7 @@ async def test_network_error_is_tried_twice():
     assert len(server.requests) == 2
 
 
-@pytest.mark.parametrize("status, error", [(400, ModelUnavailable), (402, BudgetExceeded)])
+@pytest.mark.parametrize("status, error", [(401, ModelUnavailable), (402, BudgetExceeded), (404, ModelUnavailable)])
 async def test_client_errors_are_not_retried(status, error):
     server = Server(httpx.Response(status, json={"error": "x"}))
     with pytest.raises(error):
@@ -128,6 +129,92 @@ async def test_helper_only_gets_its_extra_settings():
     server = Server(reply(GOOD))  # yardımcı model yoksa iş ana modele gider, ek ayar gitmez
     await llm(server, helper_extra_body='{"reasoning": {"enabled": false}}').structured(MESSAGES, Reply, pool="chat", role="helper")
     assert "reasoning" not in server.requests[0][1]
+
+
+async def test_without_extra_settings_the_request_has_only_the_known_fields():
+    """Ölçümler bu istekle yapıldı; buraya eklenen alan eski ve yeni sonuçları karşılaştırılamaz yapar."""
+    server = Server(reply(GOOD))
+    client = llm(server)
+    await client.structured(MESSAGES, Reply, pool="chat")
+    await client.with_tools(MESSAGES, TOOL, pool="agent")
+    await client.read_image("oku", "data:image/png;base64,AA==")
+    structured, tools, image = [body for _, body in server.requests]
+    assert set(structured) == {"model", "messages", "response_format", "temperature"} and structured["temperature"] == 0
+    assert set(tools) == {"model", "messages", "tools", "temperature"} and tools["temperature"] == 0
+    assert set(image) == {"model", "messages"}
+
+
+@pytest.mark.parametrize("role", ["main", "verifier", "helper"])
+async def test_main_server_gets_its_extra_settings_in_every_role(role):
+    """null yazılan alan istekten çıkar: OpenAI'nin düşünen modelleri temperature alanını hiç kabul etmiyor."""
+    server = Server(reply(GOOD))
+    client = llm(server, llm_extra_body='{"temperature": null, "reasoning_effort": "none"}')
+    await client.structured(MESSAGES, Reply, pool="chat", role=role)
+    await client.with_tools(MESSAGES, TOOL, pool="agent")
+    await client.read_image("oku", "data:image/png;base64,AA==")
+    for _, body in server.requests:
+        assert "temperature" not in body and body["reasoning_effort"] == "none"
+
+
+async def test_separate_helper_does_not_get_the_main_settings():
+    server = Server(reply(GOOD))
+    client = llm(server, helper_model="kucuk", llm_extra_body='{"reasoning_effort": "none"}', helper_extra_body='{"temperature": null}')
+    await client.structured(MESSAGES, Reply, pool="chat", role="helper")
+    body = server.requests[0][1]
+    assert "reasoning_effort" not in body and "temperature" not in body
+
+
+@pytest.mark.parametrize("name", ["llm_extra_body", "helper_extra_body"])
+@pytest.mark.parametrize("value", ["{bozuk", "[1]", '"metin"'])
+def test_broken_extra_settings_stop_the_service_with_the_name_of_the_setting(name, value):
+    with pytest.raises(ValueError, match=name.upper()):
+        Settings(**{name: value})
+
+
+REFUSED = httpx.Response(400, json={"error": "response_format"})
+
+
+def formats(server) -> list[str]:
+    return [body.get("response_format", {}).get("type", "yok") for _, body in server.requests]
+
+
+async def test_helper_moves_to_json_schema_when_json_object_is_refused():
+    """GPT, Gemini ve Claude json_object kabul etmiyor; öğrenilen biçim sonraki isteklerde baştan kullanılır."""
+    server = Server(REFUSED, reply(GOOD))
+    client = llm(server)
+    for _ in range(2):
+        result, _ = await client.structured(MESSAGES, Reply, pool="chat", role="helper")
+        assert result.items[0].name == "a"
+    assert formats(server) == ["json_object", "json_schema", "json_schema"]
+
+
+async def test_model_without_any_json_format_gets_the_schema_in_the_prompt():
+    server = Server(REFUSED, reply(f"Elbette:\n```json\n{GOOD}\n```"))
+    client = llm(server)
+    messages = [{"role": "system", "content": "kurallar"}, *MESSAGES]
+    for _ in range(2):
+        result, _ = await client.structured(messages, Reply, pool="chat")
+        assert result.items[0].name == "a"
+    assert formats(server) == ["json_schema", "yok", "yok"]
+    system, user = server.requests[1][1]["messages"]  # bazı modeller ikinci bir sistem mesajını kabul etmez
+    assert system["content"].startswith("kurallar\n") and '"additionalProperties": false' in system["content"] and user == MESSAGES[0]
+    assert messages[0]["content"] == "kurallar"
+
+
+async def test_format_is_not_blamed_when_every_form_is_refused():
+    """Ret başka bir nedenden gelmiş olabilir (ör. çok uzun istek); sonraki istek yine en sağlam biçimle başlar."""
+    server = Server(REFUSED)
+    client = llm(server)
+    for _ in range(2):
+        with pytest.raises(ModelUnavailable):
+            await client.structured(MESSAGES, Reply, pool="chat")
+    assert formats(server) == ["json_schema", "yok"] * 2
+
+
+async def test_broken_output_in_the_prompt_form_still_gets_one_correction():
+    server = Server(REFUSED, reply("JSON yazamam"), reply(GOOD))
+    result, usage = await llm(server).structured(MESSAGES, Reply, pool="chat")
+    assert result.items[0].name == "a" and usage.calls == 2 and formats(server) == ["json_schema", "yok", "yok"]
 
 
 async def test_second_attempt_waits_a_little(monkeypatch):

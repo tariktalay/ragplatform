@@ -1,4 +1,8 @@
-"""Dil modeli istemcisi. OpenAI uyumlu her sunucuyla (Wiro, vLLM) aynı çalışır."""
+"""Dil modeli istemcisi. OpenAI'nin Chat Completions arayüzünü sunan her adresle konuşur.
+
+Modelden istenenler: JSON yanıt (her cevap), araç çağrısı (ajan modu), görüntü girişi (okunamayan sayfalar).
+JSON biçimini sunucular farklı destekler; reddedilirse sıradaki biçime geçilir. Bir model uygun mu: python -m evaluation.model_check
+"""
 
 import asyncio
 import json
@@ -18,6 +22,10 @@ Role = Literal["main", "helper", "verifier"]
 
 class ModelUnavailable(Exception):
     """Model yanıt vermedi ya da isteği reddetti."""
+
+
+class RequestRefused(ModelUnavailable):
+    """Sunucu isteğin kendisini kabul etmedi: tanımadığı bir alan olabilir."""
 
 
 class BudgetExceeded(ModelUnavailable):
@@ -75,6 +83,19 @@ def strict_schema(node: Any) -> Any:
     return out
 
 
+# İlki tercih edilendir. json_schema'da biçimi sunucu zorlar; prompt'ta şema yalnızca istemde yazar, yanıt yine burada denetlenir.
+_FORMATS: dict[Role, tuple[str, ...]] = {"main": ("json_schema", "prompt"), "verifier": ("json_schema", "prompt"),
+                                         "helper": ("json_object", "json_schema", "prompt")}
+
+
+def _with_schema(messages: list[dict], schema: dict) -> list[dict]:
+    """Şemayı sistem mesajının sonuna ekler; bazı modeller ikinci bir sistem mesajını kabul etmez."""
+    text = f"Yanıtını yalnızca şu JSON şemasına uyan tek bir JSON nesnesi olarak yaz:\n{json.dumps(schema, ensure_ascii=False)}"
+    if messages[0]["role"] == "system":
+        return [{**messages[0], "content": f"{messages[0]['content']}\n\n{text}"}, *messages[1:]]
+    return [{"role": "system", "content": text}, *messages]
+
+
 def _usage(response) -> Usage:
     u = response.usage
     if u is None:
@@ -87,7 +108,10 @@ class LLM:
         def client(base_url: str) -> openai.AsyncOpenAI:
             return openai.AsyncOpenAI(base_url=base_url, api_key="gateway", http_client=http, max_retries=0)
 
-        self._helper_extra = json.loads(settings.helper_extra_body or "{}") if settings.helper_model else {}
+        extra = json.loads(settings.llm_extra_body or "{}")
+        self._extra = {"main": extra, "verifier": extra,
+                       "helper": json.loads(settings.helper_extra_body or "{}") if settings.helper_model else extra}
+        self._formats = dict(_FORMATS)
         main = client(settings.llm_base_url)
         self._targets = {
             "main": (main, settings.llm_model),
@@ -98,16 +122,21 @@ class LLM:
 
     async def _create(self, role: Role, pool: Pool, timeout: float, attempts: int, **kwargs):
         client, model = self._targets[role]
+        extra = self._extra[role]
+        kwargs = {k: v for k, v in kwargs.items() if k not in extra}
+        extra_body = {k: v for k, v in extra.items() if v is not None}
         for attempt in range(1, attempts + 1):
             if attempt > 1:
                 await asyncio.sleep(1.5)  # hemen yinelenen istek aynı kısa kesintiye düşer
             try:
                 return await client.chat.completions.create(
                     model=model, timeout=timeout, extra_headers={"X-Pool": pool},
-                    extra_body=self._helper_extra if role == "helper" else None, **kwargs)
+                    extra_body=extra_body or None, **kwargs)
             except openai.APIStatusError as e:
                 if e.status_code == 402:
                     raise BudgetExceeded("Harcama sınırı doldu") from e
+                if e.status_code in (400, 422):
+                    raise RequestRefused(f"Model isteği reddetti ({e.status_code})") from e
                 if attempt == attempts or e.status_code < 500 and e.status_code != 429:
                     raise ModelUnavailable(f"Model isteği reddetti ({e.status_code})") from e
             except openai.APIConnectionError as e:
@@ -116,18 +145,35 @@ class LLM:
 
     async def structured(self, messages: list[dict], schema: type[T], *, pool: Pool, role: Role = "main",
                          timeout: float = 60) -> tuple[T, Usage]:
-        usage = Usage()
-        if role == "helper":
-            response_format: dict = {"type": "json_object"}
+        choices = self._formats[role]
+        for i, form in enumerate(choices):
+            try:
+                result = await self._structured(messages, schema, form, pool, role, timeout)
+            except RequestRefused:
+                if form == choices[-1]:
+                    raise
+                continue
+            self._formats[role] = choices[i:]  # sunucunun tanımadığı biçim bir daha denenmez
+            return result
+        raise AssertionError("en az bir biçim vardır")
+
+    async def _structured(self, messages: list[dict], schema: type[T], form: str, pool: Pool, role: Role, timeout: float) -> tuple[T, Usage]:
+        usage, messages, request = Usage(), list(messages), {}
+        if form == "json_object":
+            request["response_format"] = {"type": "json_object"}
         else:
-            response_format = {"type": "json_schema", "json_schema": {
-                "name": schema.__name__, "strict": True, "schema": strict_schema(schema.model_json_schema())}}
-        messages = list(messages)
-        for _ in range(1 if role == "helper" else 2):
-            response = await self._create(role, pool, timeout, 1 if role == "helper" else 2,
-                                          messages=messages, response_format=response_format, temperature=0)
+            strict = strict_schema(schema.model_json_schema())
+            if form == "json_schema":
+                request["response_format"] = {"type": "json_schema", "json_schema": {"name": schema.__name__, "strict": True, "schema": strict}}
+            else:
+                messages = _with_schema(messages, strict)
+        tries = 1 if role == "helper" else 2
+        for _ in range(tries):
+            response = await self._create(role, pool, timeout, tries, messages=messages, **request, temperature=0)
             usage += _usage(response)
             content = response.choices[0].message.content or ""
+            if form == "prompt" and "{" in content:  # zorlanmayan yanıtın çevresinde açıklama ya da ``` olabilir
+                content = content[content.index("{"):content.rfind("}") + 1]
             try:
                 return schema.model_validate_json(content), usage
             except ValidationError as e:

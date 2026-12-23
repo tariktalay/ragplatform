@@ -10,6 +10,7 @@ x-backend: &backend
 
 x-model-env: &model-env
   LLM_MODEL: ${LLM_MODEL:?.env dosyasında LLM_MODEL boş}
+  LLM_EXTRA_BODY: ${LLM_EXTRA_BODY:-}
   HELPER_MODEL: ${HELPER_MODEL:-}
   HELPER_EXTRA_BODY: ${HELPER_EXTRA_BODY:-}
   VERIFIER_MODEL: ${VERIFIER_MODEL:-}
