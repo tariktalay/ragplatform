@@ -1,0 +1,3 @@
+# Windows'ta Git satır sonlarını değiştirirse betikler ve .env çalışmaz.
+*.sh text eol=lf
+.env.example text eol=lf

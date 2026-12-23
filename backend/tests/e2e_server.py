@@ -106,6 +106,8 @@ async def upload(http: httpx.AsyncClient, username: str, names: list[str], share
 
 
 async def main(port: int) -> None:
+    if not (ROOT / "models/embed/tokenizer.json").exists():
+        sys.exit("Arayüz testleri gerçek belge işler; models/ klasörü yok. Önce ./baslat.sh çalıştır.")
     base = _admin_url()
     name = f"e2e_{port}"
     for _ in range(60):
