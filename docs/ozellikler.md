@@ -19,6 +19,7 @@ Uygulamada bugün ne var, modlar neyde ayrılıyor, case ne istiyordu? Sayılar 
 | Adımların görünmesi | Var | Var, her araç çağrısı | Yok |
 | **Ölçülen** | | | |
 | Doğru cevap, 42 soruda, üç koşu | 39, 38, 40 | 41, 41, 41 | 40, 40, 40 |
+| Doğru cevap, İngilizce kümedeki 32 soruda, üç koşu | 26, 29, 26 | 28, 29, 29 | 31, 30, 30 |
 | Bütün arşivde doğru cevap | 38, 35, 39 | 42, 40, 39 | yapılamaz |
 | Karşılaştırma soruları | 8/12 | 12/12 | 12/12 |
 | Uydurma | 0 | 0 | 0 |
@@ -27,7 +28,7 @@ Uygulamada bugün ne var, modlar neyde ayrılıyor, case ne istiyordu? Sayılar 
 | Ortanca token | 4.050 | 9.224 | 1.613 |
 | 1.000 soru | 0,53 $ | 0,41 $ | 0,11 $ |
 
-Tam metin bu küçük belge setinde hızlı, ucuz ve doğru. Üründe olmamasının nedeni doğruluk değil: cevabın nereden geldiğini gösteremiyor ve bütün arşivde kullanılamıyor.
+Tam metin bu küçük belge setinde hızlı, ucuz ve doğru. Üründe olmamasının nedeni doğruluk değil: bütün arşiv tek isteğe sığmaz ve ücreti belgenin boyuyla büyür. "Yok" yazan kaynak ve denetim satırları yöntemin sınırı değil, tabanın sade kurulmasının sonucu: tam metinden de alıntı istenip aynı denetimden geçirilebilirdi, bunu denemedim.
 
 ## Kullanıcıya görünen özellikler
 
@@ -46,8 +47,8 @@ Tam metin bu küçük belge setinde hızlı, ucuz ve doğru. Üründe olmamasın
 |---|---|---|
 | PDF, JPG, PNG yükleme | Var | Üç biçim de test setinde |
 | Resimden metin, Türkçe | Var | Taranmış belge soruları, TESTING bölüm 5; OCR motoru karşılaştırması, DEVLOG Görev 2 |
-| Resimden metin, İngilizce | Var, daha az ölçüldü | Test setinde İngilizce tarama yok; ayrı bir OCR denemesi yaptım, TESTING bölüm 5 |
-| Doğal dilde soru, tutarlı yanıt | Var | 62 soru, her yöntem üç kez |
+| Resimden metin, İngilizce | Var | Test setinde bir İngilizce tarama ve bir fotoğraf var; ikisine 7 soru soruldu, TESTING bölüm 5 (İngilizce küme) |
+| Doğal dilde soru, tutarlı yanıt | Var | 94 soru (62 + İngilizce kümede 32), her yöntem üç kez |
 | Belgede olmayanı üretmeme | Büyük ölçüde | Uydurma sıfır değil; sayısı ve örneği TESTING bölüm 5 ve 8'de |
 | Arayüz | Var | Uçtan uca arayüz testleri |
 | Kolay çalıştırma | Var | `./baslat.sh`. Kapalı ağda çalıştığı denendi; dosyaları taşıyarak internetsiz kurulum denenmedi |

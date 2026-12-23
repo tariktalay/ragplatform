@@ -470,6 +470,51 @@ Taban yöntemi iki düzeltmeyle hakkını aldı; sonuç bizim aleyhimize de olsa
 
 **Araç notu:** Kod, test ve belge yazımında da Claude Code kullandım; commit'lerde ortak yazar olarak görünüyor.
 
+### "Herhangi bir model takılabilir" sözünü sınamak
+
+Tasarımın başından beri "kurum içinde yalnızca adres, anahtar ve model adı değişir" diyordum, ama tek bir modelle denemiştim. Sekiz modelle beş kısa iş koşunca söz tutmadı:
+
+| Bulgu | Etkisi | Düzeltme |
+|---|---|---|
+| Dört model takip sorusunda kullandığım `json_object` biçimini reddediyor | Hata görünmüyordu: sistem sessizce önceki soruyu ekleyip arıyordu | Sunucu bir biçimi reddederse sıradaki deneniyor; en sonda şema istemin içine yazılıyor |
+| İki model `json_schema` biçimini reddediyor | Hiç cevap üretilemiyordu | Aynı düzeltme |
+| Düşünen modellerin belgelerinde `temperature` kabul edilmediği yazıyor; bazıları araç çağırmak için ayrı alan istiyor | O modellerde her istek reddedilebilir | `LLM_EXTRA_BODY`: isteğe alan ekler, `null` yazılanı çıkarır |
+
+**Karar:** Modele göre ayar tablosu tutmuyorum; hangi modelin neyi desteklediği sürekli değişiyor. İstek önce en sıkı biçimde gidiyor, sunucu reddederse gevşiyor, öğrendiğini hatırlıyor. Yanıt her durumda aynı şemayla denetleniyor. Kullandığım modele giden istek hiç değişmedi ve bunu bir testle sabitledim; değişseydi eski ölçümler geçersiz olurdu.
+
+**Sınırı:** Denemelerin hepsi aynı sağlayıcı üzerinden yapıldı. Gerçek vLLM sunucusunu ve OpenAI'nin kendi adresini denemedim. Araçları yalnızca Responses arayüzünde sunan modellerde ajan modu çalışmaz.
+
+**Temiz klonda deneme:** README'deki test komutunu ilk kez boş bir klonda çalıştırdım. Arama modelleri inmemişken belge okuma testleri atlanmak yerine hata veriyordu; arayüz testleri de iki dakika bekleyip anlaşılmaz bir bağlantı hatasıyla duruyordu. Artık ikisi de eksik olanı adıyla söylüyor.
+
+**Kendi denetimimin hatası:** İlk yazdığım denetim "takip sorusu" işini modeli hiç çağırmadan geçmiş sayıyordu, çünkü geçmişi olmayan soruda model çağrılmıyor. Testi yakaladı.
+
+**Yan bulgu:** Sıcaklığı sıfır gönderiyorum, ama sağlayıcı bu model için o ayarı desteklenenler arasında saymıyor. Aynı isteği dört kez gönderdim, üç ayrı yanıt geldi. TESTING.md'deki "sıcaklık sıfır olsa da" açıklamasını buna göre düzelttim. Üç koşu kuralı bu yüzden de gerekli.
+
+### İngilizceyi gerçekten ölçmemişim
+
+Case Türkçe ve İngilizce istiyor. Kayıtları belgeye göre sayınca gördüm ki 62 sorunun yalnızca üçü İngilizceydi ve hepsi tek bir dijital kılavuzdandı. İngilizce tarama hakkında tek bir soru bile yoktu. "İngilizce: 3/3" satırı doğruydu, ama hiçbir şey söylemiyordu.
+
+**Yaptığım:** Beş İngilizce belge (kardeş ürün kılavuzu, sözleşme, 44 satırlık fiyat listesi, eğik tarama, fotoğraf) ve 32 soru. Bilerek zorlaştırdım: iki kılavuz aynı cümleleri başka değerlerle yazıyor, bir soru yalnızca öteki kılavuzda yazan bilgiyi soruyor, bazı sorular belgenin dilinde değil. Soruları ilk koşudan önce dondurdum ve ürün kodunu bu sonuçlara göre değiştirmedim. Ayar ve son kümeyle toplamıyorum; ayrı zamanda, zayıf yeri bulmak için yazıldılar.
+
+**Ölçüm aracında bulduğum iki hata:**
+
+| Hata | Etkisi | Düzeltme |
+|---|---|---|
+| Tür tablosu her soruyu tek satıra yazıyordu | İngilizce kılavuza sorulan Türkçe soru "Türkçe" görünüyordu | Soru, uyduğu her satırda sayılıyor. Eski kayıtlardan yeniden çıkarıldı |
+| Notlayıcı "20 days" beklerken "20 gün" yazan doğru cevabı yanlış sayıyordu | En çok taban yöntemini cezalandırıyordu | Değer iki dilde de kabul ediliyor, cevabın dili ayrı satırda sayılıyor |
+
+İkinci düzeltmeyi sonuçları gördükten sonra yaptım. Cevapları yeniden ürettirmedim: kayıtlı cevapları aynı kuralla baştan notlayan bir komut yazdım (`evaluation.regrade`). Eski iki kümenin tek bir notu bile değişmedi.
+
+**Sonuç:** Uydurma yok. Standart 26, 29, 26; ajan 28, 29, 29; tam metin 31, 30, 30. Tam metin bu kümede de önde. OCR'dan kaynaklanan kayıp çıkmadı; 25 kaybın 13'ü kendi sayı denetimimden:
+
+- **Rapor numarası.** "IR-2026-057 numaralı raporda sertlik 156 HB" doğru bir cümle. Denetim, numaradaki 2026 ve 57'yi alıntılanan tablo satırında bulamayınca cümleyi eliyor. Aynı hata son kümede de iki cevabı düşürmüş; o zaman "kayıplar aynı üç soruda" yazıp ötekilerin nedenine bakmamıştım.
+- **İngilizce olumsuz cümle.** Yanlış varsayımı düzelten Türkçe cümleler için yazdığım kuralın İngilizcesi yalnızca "not 2,000" biçimini tanıyor, "not every 2,000 hours" diyeni eliyor.
+
+**Şimdi düzeltmedim.** İkisi de denetim kodunda, düzeltince bütün kümeler yeniden koşulmalı. Bulunan hatayı aynı kümeyle düzeltip aynı kümeyle ölçmek de iyi bir puan verirdi ama bir şey kanıtlamazdı. Ölçümü bu hâliyle yazdım, düzeltme ayrı adım.
+
+**Dersler:** "İki dilde çalışıyor" demek için her kuralı iki dilde ve birkaç yazılışla sınamak gerekiyor; ben İngilizcesini tek cümleyle sınamışım. Bir de otomatik not yetmiyor: doğru sayılan cevapları elle okuyunca ikisinin doğru olmadığını gördüm.
+
+
 ## Kararlar ve dayanakları
 
 Yukarıdaki günlük olayların sırasını anlatıyor. Bu bölüm her kararın neye dayandığını tek yerde topluyor. Dayanak üç türlü: ölçüm, okuduğum kaynak ve yargı. Bunları ayırıyorum, çünkü hepsi aynı ağırlıkta değil.
@@ -508,7 +553,7 @@ Baştan "3 sorudan az fark kazanç sayılmaz" demiştim. Bu satırlarda ölçüm
 ### Ölçümün desteklemediği iki karar
 
 - **Hibrit arama.** Setimde yalnız kelime araması daha iyi: 50/59, hibrit 46/59. Hibriti yine de tuttum, çünkü soruları belgeleri bilerek yazdım ve kelimeler gerçekte olacağından çok örtüşüyor. Bu bir yargı. Gerçek kullanıcı soruları gelince ilk sınayacağım karar bu.
-- **Tam metin yerine RAG.** 42 ayar sorusunda tam metin 40, 40, 40; standart mod 39, 38, 40; ajan 41, 41, 41. 40 sayfalık raporla da tam metin daha hızlı (4,4 ve 19,9 sn) ve daha ucuz. RAG'in gerekçesi bu belgelerde doğruluk, hız ya da ücret değil: bütün arşiv aranabiliyor, her cümlenin kaynağı gösterilebiliyor ve modele giden kanıtın üst sınırı var (3.000 token).
+- **Tam metin yerine RAG.** 42 ayar sorusunda tam metin 40, 40, 40; standart mod 39, 38, 40; ajan 41, 41, 41. 40 sayfalık raporla da tam metin daha hızlı (4,4 ve 19,9 sn) ve daha ucuz. RAG'in gerekçesi bu belgelerde doğruluk, hız ya da ücret değil: hangi belgede olduğunu bilmeden bütün arşiv aranabiliyor ve modele giden kanıtın üst sınırı var (3.000 token). Kaynak göstermeyi gerekçe saymıyorum: tam metinden de alıntı istenip aynı denetimden geçirilebilirdi, denemedim.
 
 ### Kaynak okuyarak verdiğim kararlar
 
@@ -531,7 +576,7 @@ Bunları kendim ölçmedim.
 | pgvector | Qdrant | İkinci veri servisi ve ikinci yetki noktası istemedim | Arama süresi hedefi aşarsa |
 | Kuyruk Postgres'te | Redis, RabbitMQ | Zaten var; aynı işi iki kez vermiyor | Postgres darboğaz olursa |
 | GraphRAG yok | GraphRAG | Birkaç belgelik MVP için kurulum maliyeti fazla | Belgeler arası ilişki soruları artarsa |
-| Dil modeli Qwen (Wiro) | Karşılaştırılmadı | Şemalı cevap ve alıntı denemesi 5/5; ucuz; açık model olduğu için kurumda da çalıştırılabilir | Kurum başka model sunarsa ölçümler yinelenir |
+| Dil modeli Qwen (Wiro) | Sekiz model beş kısa işle denendi, doğrulukları karşılaştırılmadı | Şemalı cevap ve alıntı denemesi 5/5; ucuz; açık model olduğu için kurumda da çalıştırılabilir | Kurum başka model sunarsa `evaluation.model_check` ve ölçümler yinelenir |
 | Cevap harf harf akmıyor | Akan metin | Doğrulanmamış cümle ekrana düşmesin | Bekleme rahatsız ederse, doğrulanan cümleler tek tek gösterilebilir |
 
 ## Baştan başlasam neyi farklı yapardım?

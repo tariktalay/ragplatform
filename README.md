@@ -16,7 +16,9 @@ Modların karşılaştırması ve bütün özellikler: [docs/ozellikler.md](docs
 
 ## Kurulum
 
-Gerekenler: Docker (Compose v2), en az 8 GB'ı Docker'a ayrılmış bellek, yaklaşık 12 GB boş disk. İlk kurulum internet ister.
+Gerekenler: Docker (Compose v2), en az 8 GB'ı Docker'a ayrılmış bellek, yaklaşık 12 GB boş disk. İlk kurulum internet ister. macOS'ta denendi.
+
+**Windows'ta** depoyu WSL2 içindeki bir Linux klasörüne indir ve komutları orada çalıştır; Docker Desktop'ta o dağıtım için WSL bağlantısı açık olmalı. Bu yol denenmedi. Betikler `sh` ister, PowerShell'de çalışmaz.
 
 ```bash
 ./baslat.sh
@@ -50,7 +52,8 @@ Denemek için hazır belgeler [evaluation/documents](evaluation/documents) klas�
 
 | Alan | Anlamı |
 |---|---|
-| `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY` | OpenAI uyumlu dil modeli. Görüntü okuyabilmeli ve araç çağırabilmelidir |
+| `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY` | OpenAI uyumlu dil modeli; koşulları [aşağıda](#başka-bir-model-ya-da-sağlayıcı) |
+| `LLM_EXTRA_BODY` | Her isteğe eklenecek alanlar (JSON). `null` yazılan alan istekten çıkar |
 | `HELPER_*` | İsteğe bağlı küçük model; takip sorusunu düzenler. Boşsa ana model kullanılır |
 | `VERIFIER_MODEL` | İsteğe bağlı ayrı doğrulama modeli |
 | `LLM_BUDGET_USD` | Toplam harcama sınırı (dolar). Dolunca model istekleri durur. 0: sınır yok |
@@ -60,17 +63,35 @@ Denemek için hazır belgeler [evaluation/documents](evaluation/documents) klas�
 
 Parça boyu, aday sayısı, eşikler ve ajan sınırları [config/rag.toml](config/rag.toml) dosyasındadır. Her değerin gerekçesi [RAG tasarımında](docs/design/2026-12-22-rag-tasarimi.md) yazar.
 
-### Kurum içi modele geçiş
+### Başka bir model ya da sağlayıcı
 
-vLLM ile sunulan bir model için yalnızca `.env` değişir:
+Sistem hiçbir sağlayıcıya bağlı değil: OpenAI istemcisiyle, **Chat Completions** arayüzünü sunan her adrese bağlanır. Kod değişmez, `.env` değişir. Wiro yalnızca örnek ayardır.
 
+| Modelde olması gereken | Nerede kullanılır | Yoksa |
+|---|---|---|
+| Araç çağırma (`tools`) | Ajan modu | Ajan modu çalışmaz, standart mod çalışır |
+| Görüntü girişi | OCR'ın iyi okuyamadığı sayfalar | O sayfalar OCR'ın okuduğu hâliyle kalır ve düşük kaliteli diye işaretlenir |
+| JSON yanıtı | Her cevap | Kendiliğinden uyarlanır: sunucu `json_schema` ya da `json_object` tanımıyorsa şema istemin içinde gönderilir, yanıt yine denetlenir |
+
+| Sunucu | `.env` |
+|---|---|
+| Kurum içi vLLM | `LLM_BASE_URL=http://vllm.kurum.local:8000/v1`, `LLM_API_KEY=yok`. Ajan modu için sunucu `--enable-auto-tool-choice --tool-call-parser <modele uygun>` ile, düşünen modelde ayrıca `--reasoning-parser` ile açılır |
+| OpenAI | `LLM_BASE_URL=https://api.openai.com/v1`. Düşünen modeller `temperature` kabul etmez: `LLM_EXTRA_BODY={"temperature": null}`. GPT-6 Luna araç çağırmak için ayrıca `"reasoning_effort": "none"` ister. Araçları yalnızca Responses arayüzünde sunan modellerde ajan modu çalışmaz |
+| Düşünen model yavaşsa | Düşünme kapatılır. vLLM'de Qwen: `LLM_EXTRA_BODY={"chat_template_kwargs": {"enable_thinking": false}}` |
+
+`.env` değişince servisleri yenile; yoksa yeni model adı eski adrese gider:
+
+```bash
+docker compose up -d --wait
 ```
-LLM_BASE_URL=http://vllm.kurum.local:8000/v1
-LLM_MODEL=vllm-de-sunulan-model-adi
-LLM_API_KEY=
+
+Seçilen modelin uygun olup olmadığını beş kısa denemeyle görmek için:
+
+```bash
+docker compose run --rm evaluation python -m evaluation.model_check
 ```
 
-Bu geçiş gerçek bir vLLM sunucusunda denenmedi. Aynı arayüzü sunan sahte bir modelle, interneti kapalı ağda denendi. Model değişince [ölçümler](#ölçüm) yeniden koşulmalıdır.
+Tek bir iş süre yüzünden geçmezse yinele; sağlayıcı o an yavaş olabilir. Bu denetim altı firmanın modelleriyle, hepsi Wiro üzerinden koşuldu; sonuçlar [TESTING.md](TESTING.md#model-değişince-çalışıyor-mu) içinde. **Gerçek bir vLLM sunucusunda ve OpenAI'nin kendi adresinde denenmedi**; yukarıdaki ayarlar onların belgelerinden alındı. Denetim çalıştığını gösterir, doğruluğu göstermez: model değişince [ölçümler](#ölçüm) yeniden koşulmalıdır.
 
 ### İnternete kapalı kurulum
 
@@ -108,19 +129,21 @@ docker compose run --rm evaluation python -m evaluation.load
 docker compose run --rm evaluation python -m evaluation.answers --mode agent
 ```
 
-İlk komut test belgelerini yükler, ikincisi soruları sorar ve cevapları beklenenle karşılaştırır. `--mode` değerleri: `baseline`, `standard`, `agent`. Sohbet mesajlarını ve kandırma denemelerini koşmak için aynı komutta `evaluation.messages` yazılır; o koşudan önce `docker compose stop worker` gerekir. Sonuçlar ve bilinen zayıflıklar [TESTING.md](TESTING.md) dosyasında.
+İlk komut test belgelerini yükler, ikincisi soruları sorar ve cevapları beklenenle karşılaştırır. `--mode` değerleri: `baseline`, `standard`, `agent`. `--split` değerleri: `tuning` (varsayılan), `final`, `english`. Sohbet mesajlarını ve kandırma denemelerini koşmak için aynı komutta `evaluation.messages` yazılır; o koşudan önce `docker compose stop worker` gerekir. Sonuçlar ve bilinen zayıflıklar [TESTING.md](TESTING.md) dosyasında.
 
 ## Testler
 
+Gerekenler: çalışan Docker (geçici bir Postgres açılır), [uv](https://docs.astral.sh/uv/), Node 24 ve arayüz testleri için kurulu Chrome. Anahtar gerekmez, dil modeline istek atılmaz.
+
 ```bash
-uv run --project backend pytest -m "not live" backend evaluation gateway
+uv run --project backend --group ingest pytest backend evaluation gateway
 ```
 
 ```bash
 cd web && npm ci && npx playwright test
 ```
 
-Testler Docker'da geçici bir Postgres açar. Arayüz testleri kurulu Chrome'u kullanır.
+`--group ingest` belge okuma kütüphanelerini (Docling, PyTorch) indirir. Belge okuma testleri ayrıca `models/` klasörünü ister; `./baslat.sh` bir kez çalışınca hazır olur. Klasör yokken 30 test nedeni yazılarak atlanır, geri kalanı koşar. **Arayüz testleri gerçek belge işlediği için `models/` olmadan başlamaz.** Onlardan önce ilk komutu bir kez çalıştır; kütüphaneler inmemişse test sunucusu süresinde açılamayabilir.
 
 ## Bilinen sınırlar
 
