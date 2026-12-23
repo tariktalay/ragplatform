@@ -29,15 +29,14 @@ _DATE = re.compile(
     r"(?<!\d)(?:(?P<d1>\d{1,2}) (?P<m1>%(m)s) (?P<y1>\d{4})|(?P<m2>%(m)s) (?P<d2>\d{1,2}),? (?P<y2>\d{4})"
     r"|(?P<d3>\d{1,2})[./](?P<m3>\d{1,2})[./](?P<y3>\d{4})|(?P<y4>\d{4})-(?P<m4>\d{2})-(?P<d4>\d{2}))(?!\d)"
     % {"m": "|".join(_MONTHS)})
-_NUMBER = re.compile(r"\d+(?:[.,:]\d+)*")
+_NUMBER = re.compile(r"\d{1,2}:\d{2}(?![.,:]?\d)|\d+(?:[.,]\d+)*")  # 14:30 tek değer, 2,5:1 iki sayı
 _WORD_NUMBER = re.compile(r"\b(?:%s)(?: (?:%s))*\b" % (("|".join([*_WORDS, *_SCALES]),) * 2))
 _SCALE_AFTER = re.compile(r"\s+(bin|milyon|milyar|thousand|million|billion)\b")
 
 
 def _numeric(token: str) -> set[Decimal]:
     if ":" in token:
-        parts = token.split(":")
-        return {Decimal(f"{int(parts[0])}.{parts[1]}")} if len(parts) == 2 and parts[1].isdigit() else set()
+        return {Decimal(token.replace(":", "."))}
     seps = [c for c in token if c in ".,"]
     if not seps:
         return {Decimal(token)}

@@ -48,3 +48,11 @@ def test_suffixes_after_numbers_are_ignored():
 
 def test_number_glued_to_a_unit_is_read_but_a_misread_letter_is_not():
     assert values("en geç45gün içinde") == [{Decimal(45)}] and values("tes1im") == []
+
+
+def test_ratio_is_two_numbers_and_does_not_crash():
+    """"2,5:1" saat sanılıp hata veriyordu; böyle bir oran geçen belge parçası cevabı düşürürdü."""
+    assert values("dişli oranı 2,5:1") == [{Decimal("2.5")}, {Decimal(1)}]
+    assert values("a ratio of 1.78:1") == [{Decimal("1.78")}, {Decimal(1)}] and values("1:1.5") == [{Decimal(1)}, {Decimal("1.5")}]
+    assert values("09:00") == values("09.00") and values("saat 14:30'da") == [{Decimal("14.30")}]
+    assert not same("oran 2,5:1", "oran 2,5:3")
