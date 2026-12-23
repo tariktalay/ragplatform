@@ -29,6 +29,7 @@ Source = Literal["chat", "mine", "shared"]
 MAX_PAGES_PER_READ = 5
 MAX_FIND_RESULTS = 10
 MAX_OVERVIEW_DOCUMENTS = 5
+MAX_COMPARABLE = 10  # karşılaştırmada modele adı gösterilen belge
 MAX_GROUPED_RERANK = 60  # karşılaştırmada sıralamaya giden toplam parça; CPU'da parça başına ~0,16 sn
 
 
@@ -224,10 +225,17 @@ class Retriever:
             items += [_merge(g) for g in groups]
         return items, complete
 
+    async def comparable(self, scope: Scope, question: str) -> list[DocumentInfo]:
+        """Karşılaştırılıyor olabilecek belgeler: önce soruda adı geçenler, sonra sohbete eklenenler."""
+        documents = await self.list_documents(scope)
+        named = _mentioned(question, documents)
+        return [*named, *(d for d in documents if d.source == "chat" and d not in named)][:MAX_COMPARABLE]
+
     async def search(self, scope: Scope, question: str, queries: list[str], document_ids: list[UUID] | None = None,
-                     grouped: bool = False) -> SearchResult:
+                     grouped: bool = False, budget: int | None = None) -> SearchResult:
+        """budget yalnız grouped aramada: her başlık ve belge çiftinin en iyisi her zaman girer, sonrakiler bütçe kadar."""
         if grouped:
-            return await self._grouped(scope, queries or [question], document_ids)
+            return await self._grouped(scope, queries or [question], document_ids, budget)
         texts = _unique([question, *queries])
         weights = [self.cfg.original_query_weight] + [1.0] * (len(texts) - 1)
         vectors = await self._embed(texts)
@@ -335,7 +343,7 @@ class Retriever:
                  for g, b in zip(groups, best) if b]
         return [e for _, e in sorted(items, key=lambda x: x[0])]
 
-    async def _grouped(self, scope: Scope, queries: list[str], document_ids: list[UUID] | None) -> SearchResult:
+    async def _grouped(self, scope: Scope, queries: list[str], document_ids: list[UUID] | None, budget: int | None = None) -> SearchResult:
         """Her başlık ve her belge için ayrı arama; karşılaştırmada hiçbir belge ötekinin gölgesinde kalmaz."""
         queries = _unique(queries)
         vectors = await self._embed(queries)
@@ -355,16 +363,32 @@ class Retriever:
                     pairs.append((query, await self._load(c, scope, order)))
         chosen: dict[UUID, tuple[_Chunk, float | None]] = {}
         candidates: list[UUID] = []
+        by_pair: list[list[_Chunk]] = []
         reranked = True
         for query, chunks in pairs:
             candidates += [k.id for k in chunks if k.id not in candidates]
             ranked, scores = await self._rerank(query, chunks) if reranked else (chunks, None)
             reranked = scores is not None
-            for k in ranked[:self.cfg.grouped_results]:
+            by_pair.append(ranked[:self.cfg.grouped_results])
+            for k in by_pair[-1]:
                 score = scores[k.id] if scores is not None else None
                 if k.id not in chosen or (score or 0) > (chosen[k.id][1] or 0):
                     chosen[k.id] = (k, score)
+        if budget is not None:
+            order = {d.id: i for i, d in enumerate(documents)}
+            kept = _within(by_pair, budget)
+            chosen = dict(sorted(((i, c) for i, c in chosen.items() if i in kept), key=lambda x: (order[x[1][0].document_id], x[1][0].position)))
         return SearchResult([_merge([k], score=s) for k, s in chosen.values()], candidates, list(chosen), reranked)
+
+
+def _within(by_pair: list[list[_Chunk]], budget: int) -> set[UUID]:
+    kept: set[UUID] = set()
+    for rank in range(max(map(len, by_pair), default=0)):
+        for k in [chunks[rank] for chunks in by_pair if len(chunks) > rank]:
+            if k.id not in kept and (rank == 0 or k.token_count <= budget):
+                kept.add(k.id)
+                budget -= k.token_count
+    return kept
 
 
 def _words(text: str) -> set[str]:

@@ -75,3 +75,20 @@ async def test_kind_is_recognised_without_the_model(rag, question, kind):
     assert p.fallback and p.kind == kind
     p, _ = await QueryPreparer(FakeLLM(), rag.retrieval.model_copy(update={"query_prep": "off"})).prepare(question, [], {"tr"})
     assert p.kind == kind
+
+
+NAMES = ["Karayel_Sozlesmesi.pdf", "Poyraz_Sozlesmesi.pdf", "Izin_Yonetmeligi.pdf"]
+
+
+async def test_comparison_is_split_into_documents_and_headings(rag):
+    llm = FakeLLM({"documents": ["B2", "B1", "B9", "B2"], "headings": [" Teslim süresi ", "teslim suresi", "", "Garanti"]})
+    documents, headings, usage = await QueryPreparer(llm, rag.retrieval).split("İki sözleşmeyi teslim ve garanti açısından karşılaştır", NAMES)
+    assert documents == [1, 0] and headings == ["Teslim süresi", "Garanti"] and usage.calls == 1
+    assert "Izin_Yonetmeligi.pdf" in llm.text() and llm.calls[0]["role"] == "helper"
+
+
+@pytest.mark.parametrize("reply", [ModelUnavailable("x"), InvalidModelOutput("x"), {"documents": ["B1"], "headings": ["Garanti"]},
+                                   {"documents": ["B1", "B2"], "headings": []}])
+async def test_comparison_that_can_not_be_split_is_left_to_the_normal_search(rag, reply):
+    documents, headings, _ = await QueryPreparer(FakeLLM(reply), rag.retrieval).split("Karşılaştır", NAMES)
+    assert (documents, headings) == ([], [])

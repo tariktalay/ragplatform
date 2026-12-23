@@ -514,6 +514,22 @@ Case Türkçe ve İngilizce istiyor. Kayıtları belgeye göre sayınca gördüm
 
 **Dersler:** "İki dilde çalışıyor" demek için her kuralı iki dilde ve birkaç yazılışla sınamak gerekiyor; ben İngilizcesini tek cümleyle sınamışım. Bir de otomatik not yetmiyor: doğru sayılan cevapları elle okuyunca ikisinin doğru olmadığını gördüm.
 
+### Standart modu karşılaştırmada düzeltmeyi denedim
+
+Standart modun kayıplarını sayınca kanıtı eksik kalan 20 cevabın 19'u karşılaştırma sorusuydu. Okuduğum bir çalışma da ([SPD-RAG](https://arxiv.org/abs/2603.08329)) belge belge aramayı öne çıkarıyordu. Ajan modunun bu aramasını standart moda kapatılabilir bir ayar olarak ekledim ve [ölçtüm](TESTING.md#standart-modda-karşılaştırma-belge-belge-arama-23-aralık-2026).
+
+**Beklediğim oldu:** Gereken bölümlerin hepsi bulundu (arşivde 106/132'den 132/132'ye). Doğru cevap sohbette 15'ten 21'e, arşivde 8'den 17'ye çıktı (24'er cevap).
+
+**Beklemediğim:** Belgede olmayan "doğum günü izni" başlığına da en yakın bölüm geldi ve model onu babalık izniyle doldurdu. Doğrulama altı taslağın ikisinde yakaladı, dördünde yakalamadı. Tek sorguyla ararken bu hiç olmuyordu. Otomatik not bunları doğru saymıştı; 5 ve 10 iş günü iki izinde de geçiyor. Elle okumasam görmezdim.
+
+**Kazancı yanlış yere yazıyordum:** Ayar iki işi birden yapıyor: karşılaştırılan belgeleri seçiyor ve başlık başlık arıyor. İkisini ayırıp ölçünce arşivdeki 9 cevaplık kazancın 5'i yalnız belge seçiminden çıktı. O parça ek model çağrısı istemiyor ve yeni hatayı da getirmiyor. En ağır hatayı da o düzeltiyor: "iki sözleşme" deyince sohbete ekli olanlar yerine arşivdeki ilgisiz sözleşmeleri karşılaştırmak.
+
+**Karar:** Başlık başlık arama kapalı. Sohbette fark baştan koyduğum sınırın altında; arşivde sınırı karşılıyor ama "belgede yoksa söyler" sözünü bozuyor. Sıralama puanına eşik koymak da çözmüyor: olmayan başlık, olan bir başlıktan yüksek puan alıyor. Ajan modu bu işi tabloyla yapıyor, hücrenin başlıkla ilgisini ayrıca denetliyor ve aynı başlığa "belirsiz" diyor. Yalnız belge seçimini eklemek ayrı bir karar; henüz ürüne girmedi.
+
+**Yanıldığım yer:** Aramanın 2 saniyeden 5'e çıkacağını hesaplamıştım. Tek kullanıcıda 0,9'dan 1,7'ye çıktı. Asıl bedel yük altında: sekiz soru aynı anda gelince 5 saniyeden 15'e.
+
+**Ölçüm sırasında çıkan hata:** Bir koşu yarıda kesildi. Sayı okuyucu "1.78:1" gibi bir oranı saat sanıp çöküyordu. Standart modda kanıta giren bir belgede "2,5:1" yazsa o soru hiç cevap alamayacaktı. Testini yazıp düzelttim; kayıtlı 7.596 metnin hiçbirinde sonuç değişmediği için eski ölçümler geçerli.
+
 
 ## Kararlar ve dayanakları
 
@@ -533,6 +549,7 @@ Yukarıdaki günlük olayların sırasını anlatıyor. Bu bölüm her kararın 
 | Denetçinin yapısı | Tek çağrı, iki çağrı | Geçen doğru cümle: 50/64 (%78), **89/96 (%93)**. Kaçan yanlış cümle: 6/44 (%14), 8/66 (%12) | İki çağrı |
 | Doğrulama | Yok, var | Doğru cevap: 118, 117. Derin aramada 111, 112. Uydurma: 1, **0**. Sürenin %49'u | Var. Doğruluğu artırmıyor, uydurmayı durduruyor |
 | Karşılaştırma sorusu | Standart, ajan | Doğru cevap, üç koşu: 8/12, **12/12**. Derin aramada 4/12, **11/12** | Ajan modu; arayüz bu soruda onu öneriyor |
+| Standart modda belge belge arama | Kapalı, açık | Doğru cevap: sohbette 15/24, 21/24; arşivde 8/24, 17/24 (yalnız belge seçimiyle 13/24). Açıkken belgede olmayan başlığı başka bilgiyle dolduruyor | Kapalı; karşılaştırma ajan modunun işi |
 | Ajan modunun varsayılan olması | Açık, kapalı | Ortanca: 33,2 sn ve 9.224 token; standart 13,8 sn ve 4.050 token | Kapalı, isteyen açıyor |
 | "Belgede yok" eşiği | Standart 0,02, karşılaştırma hücresi 0,1 | Standart: konu dışı sorular 0,007 altında, cevaplı en düşük soru 0,026. Hücre: olmayan başlık 0,06 altında, olan 0,20 üstünde | Eşik iki grubun arasında |
 | Ajanın süre sınırı | 90 sn, 120 sn | 90 sn'de 6 koşunun 2'si kesildi; 120 sn ve ara kayıtla 8 koşunun 8'i tamam | 120 sn |
@@ -561,7 +578,7 @@ Bunları kendim ölçmedim.
 
 | Karar | Seçenekler | Dayanak | Eksik kalan |
 |---|---|---|---|
-| Arama modeli BGE-M3 | Qwen3-Embedding-8B | TR-TEB arama puanı 59,30 ve 59,62; öteki yaklaşık 13 kat büyük | Kendi setimde ikinci model denemedim |
+| Arama modeli BGE-M3 | Qwen3-Embedding-8B | TR-TEB arama puanı 59,30 ve 59,62; öteki yaklaşık 13 kat büyük | Kendi setimde ikinci model denemedim. Sonradan okuduğum ölçüm bu dayanağı zayıflatıyor: aşağıda "Kaynak artarsa" |
 | Belge ayrıştırma Docling | Sabit uzunlukta bölme | Türkçe karşılaştırmada tablo sorularında 17 puan fark | Başka ayrıştırıcıyı kendi belgelerimle denemedim |
 | Başlangıç parça boyu ve örtüşme | 512 token, örtüşmeli | İki Türkçe çalışma 150-300 token öneriyor | Kendi ölçümüm ayırt edemedi (yukarıda) |
 | Kurum içinde vLLM | TEI | Dokümanda `/v1/embeddings` ve `/v1/rerank` var | Gerçek vLLM sunucusunda denenmedi |
@@ -578,6 +595,36 @@ Bunları kendim ölçmedim.
 | GraphRAG yok | GraphRAG | Birkaç belgelik MVP için kurulum maliyeti fazla | Belgeler arası ilişki soruları artarsa |
 | Dil modeli Qwen (Wiro) | Sekiz model beş kısa işle denendi, doğrulukları karşılaştırılmadı | Şemalı cevap ve alıntı denemesi 5/5; ucuz; açık model olduğu için kurumda da çalıştırılabilir | Kurum başka model sunarsa `evaluation.model_check` ve ölçümler yinelenir |
 | Cevap harf harf akmıyor | Akan metin | Doğrulanmamış cümle ekrana düşmesin | Bekleme rahatsız ederse, doğrulanan cümleler tek tek gösterilebilir |
+
+### Hangi modelleri karşılaştırdım?
+
+| İş | Kullanılan | Karşılaştırma | Eksik kalan |
+|---|---|---|---|
+| OCR | RapidOCR | **Ölçüldü:** Tesseract ile, doğru okunan sayı 214 ve 95 (214 üzerinden) | Ekran kartı isteyen modeller denenmedi |
+| Sorgu hazırlama | Ana model | **Ölçüldü:** 9B modelle, isabet farksız, 9B on kat yavaş | |
+| Sıralama | bge-reranker-v2-m3, int8 | **Yarım:** aynı modelin iki sürümü ölçüldü | Başka sıralama modeli denenmedi |
+| Cevap yazma | Qwen 35B | **Yarım:** sekiz model beş kısa işle denendi, [çalışıp çalışmadığı](TESTING.md#model-değişince-çalışıyor-mu) yazıldı | Hangisi daha doğru, ölçülmedi |
+| Denetim | Ana model | **Yarım:** tek ve iki çağrı ölçüldü | Başka model denenmedi. Cevabı yazan ve denetleyen aynı model |
+| Arama (embedding) | BGE-M3, int8 | **Ölçülmedi:** yayımlanmış puana bakarak seçildi | Kendi setimde ikinci model denenmedi |
+
+### Kaynak artarsa neyi iyileştiririm?
+
+Ekran kartı, bütçe ya da insan emeği gelirse sıram bu. Kazanç sütunundaki dış kaynaklı sayılar başka verilerle ölçülmüş; bizde aynı kazanç varsayılmaz, ölçülür.
+
+| Sıra | Ne | Neden | Bedeli |
+|---|---|---|---|
+| 1 | Başkasının yazdığı sorular, gerçek taramalar | Karşılaştırma dışında gereken bölüm zaten 411'de 410 bulunuyor. Bu set daha iyi bir arama modelini ayırt edemez | İnsan emeği; öteki satırların ön koşulu |
+| 2 | Sıralama modelini ekran kartına almak ya da çoğaltmak | 50 kullanıcılı yük denemesinde darboğaz bu servisti | Donanım. Hız kazandırır, doğruluk değil |
+| 3 | Daha güçlü cevap modeli | [TREC 2026 katılımcısı RMIT'in denemelerinde](https://arxiv.org/html/2611.16425) en büyük farkı cevabı yazan model yarattı | Soru başına ücret ve süre; üç küme yeniden ölçülür |
+| 4 | Daha güçlü arama modeli, ilk aday Qwen3-Embedding-4B | [Türkçe finans mevzuatında](https://arxiv.org/html/2612.25729v1) 86,9; BGE-M3 81,3, yalnız kelime araması 82,7 | Aşağıda |
+| 5 | Ekran kartında çalışan OCR, ör. PaddleOCR-VL | OCRTurk'te düz metinde Docling'den iyi, tabloda neredeyse eşit | Donanım. Kendi ölçümümde OCR'dan kaynaklanan kayıp çıkmadı |
+
+**Arama modelini değiştirmek bir ayar satırından fazlası:**
+
+- Bütün belgeler baştan işlenir (`python -m app.ingest.reindex --all`). Eski ve yeni vektör birlikte aranamaz, servis bunu açılışta denetler.
+- Model tam boyda 2.560 sayılık vektör üretir: parça başına yaklaşık 10 KB, bugün 4 KB. pgvector'ün HNSW dizini `vector` türünde 2.000 boyuta kadar çalışır; 1.024'e kısaltmak ikisini de çözer, ama kısaltmanın Türkçedeki kaybını ölçmedim.
+- Sorguya kısa bir yönerge eklemek gerekir; model sayfası yönergesiz %1-5 kayıptan söz ediyor. Bizim istemci bugün soruya ve belgeye aynı işlemi yapıyor, küçük bir kod değişikliği ister.
+- Yeniden sıralama aradaki farkı azaltabilir: başka bir çalışmada [sıralama varken](https://arxiv.org/html/2603.23533) aramayı zenginleştirmenin kazancı 5,5 puandan 0,4'e inmiş.
 
 ## Baştan başlasam neyi farklı yapardım?
 

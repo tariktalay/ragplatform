@@ -1,4 +1,5 @@
 import json
+import re
 
 import pytest
 
@@ -24,10 +25,11 @@ def judged(*values):
 
 @pytest.fixture
 def ask(make_retriever, rag, contracts):
-    async def go(*replies, question="Karayel sözleşmesinde teslim süresi nedir?", history=(), events=None, threshold=0.0, wide=False, prep="always"):
+    async def go(*replies, question="Karayel sözleşmesinde teslim süresi nedir?", history=(), events=None, threshold=0.0, wide=False, prep="always",
+                 per_document=False):
         import dataclasses
         llm = FakeLLM(*replies)
-        retriever = make_retriever(answer_threshold=threshold)
+        retriever = make_retriever(answer_threshold=threshold, compare_per_document=per_document)
 
         async def emit(kind, data):
             if events is not None:
@@ -409,3 +411,37 @@ async def test_self_computed_result_is_sent_to_the_calculation_field(ask):
     wrong = answer(("İki teslim süresi toplam 60 gündür.", "K1", QUOTE))
     _, llm = await ask(PREP, wrong, answer(("Teslim süresi 30 gündür.", "K1", QUOTE)), judged(True))
     assert "calculations" in llm.calls[2]["messages"][-1]["content"]
+
+
+def quoting(messages):
+    """Teslim maddesini, o koşuda hangi kanıt kimliğini aldıysa onunla alıntılar."""
+    id_ = next(k for k, body in re.findall(r'<kanit id="(K\d+)"[^>]*>\n(.*?)\n</kanit>', messages[-1]["content"], re.S) if QUOTE in body)
+    return answer(("Teslim süresi 30 gündür.", id_, QUOTE))
+
+
+COMPARE = "Karayel ve Poyraz sözleşmelerini teslim ve garanti süresi açısından karşılaştır"
+SPLIT = {"documents": ["B1", "B2"], "headings": ["Teslim süresi", "Garanti süresi"]}
+
+
+async def test_comparison_searches_every_heading_in_every_document(ask):
+    events = []
+    result, llm = await ask(SPLIT, quoting, judged(True), question=COMPARE, prep="history", per_document=True, events=events)
+    assert [c["schema"] for c in llm.calls][:2] == ["_Split", "Answer"]
+    assert result.status == "answered" and result.usage.calls == 4
+    seen = {(e.document_name, topic) for e in result.evidence for topic in ("Teslim", "Garanti") if topic in e.heading}
+    assert len(seen) == 4
+    prepared = next(d for k, d in events if d["id"] == "prepare" and d["state"] == "done")
+    assert prepared["queries"] == SPLIT["headings"]
+
+
+async def test_comparison_falls_back_to_the_normal_search(ask):
+    result, llm = await ask(ModelUnavailable("kapalı"), quoting, judged(True), question=COMPARE, prep="history", per_document=True)
+    assert result.status == "answered" and [c["schema"] for c in llm.calls][:2] == ["_Split", "Answer"]
+
+
+async def test_other_questions_and_the_closed_setting_do_not_pay_for_the_split(ask, rag):
+    good = answer(("Teslim süresi 30 gündür.", "K1", QUOTE))
+    _, llm = await ask(good, judged(True), prep="history", per_document=True)
+    assert [c["schema"] for c in llm.calls] == ["Answer", "_Support"]
+    _, llm = await ask(quoting, judged(True), question=COMPARE, prep="history", per_document=False)
+    assert [c["schema"] for c in llm.calls] == ["Answer", "_Support"]

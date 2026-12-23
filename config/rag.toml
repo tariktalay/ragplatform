@@ -31,6 +31,7 @@ evidence_order = "score"        # score | edges; ölçümde fark çıkmadı, sad
 answer_threshold = 0.02         # konu dışı sorular 0,007 altında, cevaplı en düşük soru 0,026
 grouped_candidates = 5          # karşılaştırmada sorgu ve belge başına
 grouped_results = 2
+compare_per_document = false    # standart modda karşılaştırma. Daha çok bölüm buluyor ama belgede olmayan başlığı dolduruyor (TESTING.md)
 
 [agent]
 max_tool_calls = 8

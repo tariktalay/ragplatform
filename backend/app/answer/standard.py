@@ -6,6 +6,7 @@ from collections.abc import Awaitable, Callable
 from decimal import Decimal
 from functools import partial
 from typing import Any
+from uuid import UUID
 
 from app.answer import schema
 from app.answer.evidence import EvidenceBook, as_data, order_for_prompt, render
@@ -119,13 +120,15 @@ class Answerer:
             main = f"{history[-1].question} {question}" if prepared.fallback else prepared.question
             queries = [question, *queries]
         result.question = main
-        await emit("step", {"id": "prepare", "state": "done", "question": main, "queries": queries})
+        compared, headings = await self._split(scope, main, result) if prepared.kind == "comparison" and cfg.compare_per_document else ([], [])
+        await emit("step", {"id": "prepare", "state": "done", "question": main, "queries": headings or queries})
 
         await emit("step", {"id": "search", "state": "running"})
         found = await self._overview(scope, main, result) if prepared.kind == "overview" and not prepared.talk else None
         weak, talk = False, prepared.talk
         if found is None:
-            found = await self.retriever.search(scope, main, queries)
+            found = (await self.retriever.search(scope, main, headings, compared, grouped=True, budget=cfg.evidence_max_tokens) if headings
+                     else await self.retriever.search(scope, main, queries))
             if is_weak(found, cfg) and not talk:
                 new, talk, used = await self.preparer.rewrite(main, [main, *queries])
                 result.usage += used
@@ -169,6 +172,14 @@ class Answerer:
             result.suggestion = not_found_suggestion
         elif prepared.kind in ("comparison", "multi_step"):
             result.suggestion = "agent"
+
+    async def _split(self, scope: Scope, question: str, result: Result) -> tuple[list[UUID], list[str]]:
+        documents = await self.retriever.comparable(scope, question)
+        if len(documents) < 2:
+            return [], []
+        chosen, headings, used = await self.preparer.split(question, [d.name for d in documents])
+        result.usage += used
+        return [documents[i].id for i in chosen], headings
 
     async def _overview(self, scope: Scope, question: str, result: Result) -> SearchResult | None:
         items, complete = await self.retriever.overview(scope, question)

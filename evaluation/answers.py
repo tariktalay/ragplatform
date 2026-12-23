@@ -103,6 +103,7 @@ def as_shown(draft: Answer) -> dict:
 async def ours(bench: Bench, answerer: Answerer | AgentRunner, q: Question, wide: bool) -> dict:
     steps, started = defaultdict(float), {}
     tools: list[str] = []
+    searched: dict = {}
 
     async def emit(kind: str, data: dict) -> None:
         if data["state"] == "running":
@@ -111,6 +112,7 @@ async def ours(bench: Bench, answerer: Answerer | AgentRunner, q: Question, wide
             steps[data["id"]] = round(steps[data["id"]] + time.monotonic() - started.pop(data["id"]), 2)
             if data["id"] == "tool":
                 tools.append(f"{data['name']}: {data['input']}")
+            searched.update({k: data[k] for k in ("queries", "sections", "documents") if k in data and data["id"] in ("prepare", "search")})
 
     drafts: list[Answer] = []
     _draft.set(drafts)
@@ -125,7 +127,7 @@ async def ours(bench: Bench, answerer: Answerer | AgentRunner, q: Question, wide
         lines += [f"{c['heading']} / {c['document']}: {c['value'] or c['status']}{f' ({c['condition']})' if c['condition'] else ''}" for c in table]
         places += [p for c in r.table["cells"] if c["status"] == "found" for p in c["citations"]]
     return {"status": r.status, "talk": r.talk, "answer": "\n".join(lines), "missing": r.missing, "dropped": r.dropped, "suggestion": r.suggestion,
-            "error": r.error, "incomplete": r.incomplete, "question": r.question, "steps": steps, "tools": tools, "table": table, "usage": r.usage, "rejected": r.rejected,
+            "error": r.error, "incomplete": r.incomplete, "question": r.question, "steps": steps, "searched": searched, "tools": tools, "table": table, "usage": r.usage, "rejected": r.rejected,
             "draft": as_shown(drafts[0]) if drafts and isinstance(answerer, Answerer) else None,
             "citations": [{"document": p.document_name, "page": p.page, "quote": p.quote} for p in places],
             "nearest": [f"{p.document_name} s.{p.page}" for p in r.nearest],

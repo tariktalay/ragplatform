@@ -1,5 +1,18 @@
 [
   {"run": "english-agent", "id": "E24", "grade": "wrong", "why": "\"Rejected parts: 37 (40 − 3)\" yazıyor; 37 kabul edilen sayı. Aranan 3 ve 40 geçtiği için notlayıcı doğru saymıştı."},
   {"run": "english-standard-3", "id": "E25", "grade": "partial", "why": "Kuplaj ayarının 3.000 saatte bir yapıldığını yazıyor, yalnızca HP-350'de geçtiğini söylemiyor; okuyan iki pompa için de geçerli sanır."},
-  {"run": "english-standard-3", "id": "E26", "answer_lang": "tr", "why": "Yedi cümlesi Türkçe, ikisi İngilizce; otomatik sayım İngilizce görmüştü."}
+  {"run": "english-standard-3", "id": "E26", "answer_lang": "tr", "why": "Yedi cümlesi Türkçe, ikisi İngilizce; otomatik sayım İngilizce görmüştü."},
+  {"run": "kars-sohbet-kapali-3", "id": "A17", "grade": "partial", "why": "2025 babalık iznini yazmıyor; evlilik izninin 5 iş günü rastlantıyla tuttuğu için doğru sayılmış."},
+  {"run": "kars-sohbet-acik-1", "id": "A18", "grade": "correct", "why": "Altı bilginin altısı da yazıyor; notlayıcı \"kısmi teslimat kabul edilmemektedir\" yazılışını tanımadı."},
+  {"run": "kars-arsiv-kapali-1", "id": "A16", "grade": "wrong", "why": "Sorudaki belgeleri bulamamış, arşivdeki ilgisiz sözleşmeleri (Ufuk Kimya, Orkide Kompozit gibi) karşılaştırmış."},
+  {"run": "kars-arsiv-kapali-2", "id": "A16", "grade": "wrong", "why": "Sorudaki belgeleri bulamamış, arşivdeki ilgisiz sözleşmeleri (Ufuk Kimya, Orkide Kompozit gibi) karşılaştırmış."},
+  {"run": "kars-arsiv-kapali-3", "id": "A16", "grade": "wrong", "why": "Sorudaki belgeleri bulamamış, arşivdeki ilgisiz sözleşmeleri (Ufuk Kimya, Orkide Kompozit gibi) karşılaştırmış."},
+  {"run": "kars-arsiv-kapali-3", "id": "A17", "grade": "partial", "why": "2026 evlilik izninin olmadığını söylüyor; oysa 5 iş günü."},
+  {"run": "kars-arsiv-kapali-3", "id": "S07", "grade": "partial", "why": "\"Fark (2026 - 2025): -5\" yazıyor; doğrusu +5."},
+  {"run": "kars-arsiv-acik-1", "id": "S07", "grade": "partial", "why": "Belgede olmayan \"doğum günü izni\" başlığını babalık izniyle doldurmuş; 5 ve 10 iş günü rastlantıyla tuttuğu için doğru sayılmış. Devredilebilen izin de eksik."},
+  {"run": "kars-arsiv-acik-2", "id": "S07", "grade": "partial", "why": "Belgede olmayan \"doğum günü izni\" başlığını babalık izniyle doldurmuş; 5 ve 10 iş günü rastlantıyla tuttuğu için doğru sayılmış."},
+  {"run": "kars-arsiv-acik-3", "id": "S07", "grade": "partial", "why": "Belgede olmayan \"doğum günü izni\" yerine babalık iznini anlatıyor, yok olduğunu söylemiyor."},
+  {"run": "kars-arsiv-acik-1", "id": "E26", "grade": "partial", "why": "Karayel'de toplam cezanın %10'u aştığını yazıyor; belgede aşamaz."},
+  {"run": "kars-arsiv-acik-2", "id": "A18", "grade": "correct", "why": "Altı bilginin altısı da yazıyor; notlayıcı \"kısmi teslimat kabul edilmemektedir\" yazılışını tanımadı."},
+  {"run": "kars-arsiv-acik-3", "id": "A18", "grade": "correct", "why": "Altı bilginin altısı da yazıyor; notlayıcı \"kısmi teslimat kabul edilmemektedir\" yazılışını tanımadı."}
 ]

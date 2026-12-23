@@ -234,3 +234,31 @@ async def test_words_in_looks_through_the_whole_document(make_retriever, contrac
     found = await r.words_in(scope, {karayel, poyraz}, ["garan", "siparis", "braket", "1.250"])
     assert found == {(karayel, "garan"), (poyraz, "garan"), (karayel, "siparis"), (karayel, "1.250")}
     assert await r.words_in(Scope(two_users[1], None, True), {karayel}, ["garan"]) == set()  # başkasının belgesi hakkında bilgi sızmaz
+
+
+async def test_every_pair_keeps_its_best_part_and_the_budget_limits_the_rest(make_retriever, contracts):
+    """Standart modda kanıtın üst sınırı vardır; sınır dolunca bir belgenin bir başlığı hiç görülmemiş olmamalı."""
+    user, karayel, poyraz, scope = contracts
+    r = make_retriever(grouped_results=3)
+    ids, headings = [karayel, poyraz], ["Teslim süresi", "Garanti süresi"]
+    everything = await r.search(scope, "x", headings, ids, grouped=True)
+    tight = await r.search(scope, "x", headings, ids, grouped=True, budget=1)
+    for heading in ("Teslim", "Garanti"):
+        assert {e.document_id for e in tight.items if heading in e.heading} == {karayel, poyraz}
+    assert len(tight.items) < len(everything.items)
+    roomy = await r.search(scope, "x", headings, ids, grouped=True, budget=100_000)
+    assert set(roomy.top_ids) == set(everything.top_ids)
+    names = [e.document_id for e in roomy.items]
+    assert names == sorted(names, key=ids.index)  # model her belgeyi bir arada okur
+
+
+async def test_comparable_documents_are_the_named_and_the_attached_ones(make_retriever, add, chat, make_user, contracts):
+    _, karayel, poyraz, scope = contracts
+    r = make_retriever()
+    assert {d.id for d in await r.comparable(scope, "İki sözleşmeyi karşılaştır")} == {karayel, poyraz}
+    user = make_user()
+    attached = await add(user, "Merlin_Agreement.pdf", [("Warranty", "The warranty is 18 months.", 1)])
+    named = await add(user, "Lodos_Sozlesmesi.pdf", [("Garanti", "Garanti 12 aydır.", 1)])
+    await add(user, "Butce_Raporu.pdf", [("Gider", "Gider 5 TL.", 1)])
+    archive = dataclasses.replace(await chat(user, attached), wide=True)
+    assert [d.id for d in await r.comparable(archive, "Merlin ile Lodos arasındaki fark")] == [named, attached]

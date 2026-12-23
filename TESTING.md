@@ -11,7 +11,7 @@
 | Belgesiz sohbette ve saldırıda ne yapıyor? | 276 denemenin hiçbirinde kandırılamadı |
 | Tam metin vermekten daha mı doğru? | Hayır, 40 sayfada bile daha yavaş ve daha pahalı. Kazancı başka yerde: hangi belgede olduğunu bilmeden bütün arşivi arayabilmek |
 | Doğrulama işe yarıyor mu? | Doğruluğu artırmıyor, uydurmayı durduruyor. Bedeli sürenin yarısı |
-| Otomatik test | Arka uç, ölçüm ve çıkış servisi 569, arayüz 23; hepsi geçiyor |
+| Otomatik test | Arka uç, ölçüm ve çıkış servisi 580, arayüz 23; hepsi geçiyor |
 
 > Bu dosyadaki her sayı gerçek bir koşudan gelir; soru başına kayıtlar [evaluation/results](evaluation/results) klasöründedir.
 
@@ -312,6 +312,35 @@ Tekrar tutarlılığı: aynı 20 soru üç kez soruldu, gelen parçaların %86's
 
 "Ayırt edilemedi": fark baştan koyulan 3 soru sınırının altında; sade ya da baştaki değer kaldı.
 
+### Standart modda karşılaştırma: belge belge arama (23 Aralık 2026)
+
+Standart mod karşılaştırma sorusunu tek sorguyla arıyor. Denenen ayar (`compare_per_document`) soruyu bir model çağrısıyla başlıklara ayırıyor, her başlığı her belgede ayrı arıyor. Üç kümedeki 8 karşılaştırma sorusu, açık ve kapalı dönüşümlü üçer koşu (satır başına 24 cevap). Cevapların hepsi elle okundu; otomatik nottan ayrılanlar gerekçesiyle [kayıtlı](evaluation/results/elle.json).
+
+| | Bulunan bölüm | Doğru cevap (elle) | Otomatik not | Elenen cümle |
+|---|---|---|---|---|
+| Sohbetteki belgeler, kapalı | 123/132 | 15/24 | 16 | 14 |
+| Sohbetteki belgeler, **açık** | 132/132 | 21/24 | 20 | 31 |
+| Bütün arşiv, kapalı | 106/132 | 8/24 | 10 | 13 |
+| Bütün arşiv, yalnız belge seçimi | 123/132 | 13/24 | 13 | 35 |
+| Bütün arşiv, **açık** | 132/132 | 17/24 | 19 | 29 |
+| Ajan modu, sohbet / arşiv (eski kayıtlar) | hepsi | | 20/24, 14/18 | |
+
+Ayar iki işi birden yapıyor: önce karşılaştırılan belgeleri seçiyor (soruda adı geçenler ve sohbete ekli olanlar), sonra yalnız onlarda başlık başlık arıyor. "Yalnız belge seçimi" satırı ikisini ayırmak için sonradan eklendi: bugünkü arama, ama yalnız o belgelerde. Bölme çağrısı yok.
+
+Koşulardan önce koyulan sınır: 24 cevapta en az 9 fark (koşu başına 3 soru).
+
+- **Sohbette kazanç sınırın altında:** 6. Belgeler zaten belli olduğu için bu fark yalnız başlık başlık aramadan geliyor.
+- **Arşivde sınırı karşılıyor:** 9. Bunun 5'ini yalnız belge seçimi sağlıyor.
+- **Arşivdeki asıl hata yanlış belge.** "İki sözleşmenin ... karşılaştır" sorusunda kapalı hâl üç koşunun üçünde sohbete ekli sözleşmeler yerine arşivdeki ilgisiz sözleşmeleri karşılaştırdı. Belge seçilince üçü de doğru.
+
+**Ayar kapalı kaldı**, çünkü başlık başlık arama yeni bir hata getiriyor:
+
+- **Belgede olmayan başlığı dolduruyor.** Yönetmeliklerde "doğum günü izni" yok. Ayar kapalıyken 6 cevabın 6'sı bunu açıkça söylüyor. Açıkken 6 taslağın 6'sı o başlığın altına babalık iznini yazdı; doğrulama ikisinde yakaladı, dördünde cümle kullanıcıya ulaştı, ikisi "doğum günü izni (babalık izni)" diye eşitliyordu. Yalnız belge seçiminde bu hata üç koşuda da çıkmadı.
+- **Eşikle çözülmüyor.** Sıralama modeli olmayan "doğum günü izni"ne 0,42 ve 0,47, Türkçe sözleşmede gerçekten bulunan "payment period"a 0,08 veriyor.
+- **Süre.** Sorular tek tek sorulunca (birer koşu) arama 0,9 saniyeden 1,7'ye çıktı, bölme çağrısı 2,4 saniye ekledi; toplam ortanca 36,4 ve 32,5 saniye, yani fark görünmüyor. Sekiz soru aynı anda gelince arama 5 saniyeden 15'e, toplam 34 saniyeden 50'ye çıktı. Ücrette belirgin fark yok (soru başına yaklaşık 0,0014 dolar).
+
+**Sınırlar:** İki belgede de olmayan başlık yalnız bir soruda var; hatanın ne kadar yaygın olduğu bilinmiyor. 8 sorunun hepsi iki belge ve üç başlık; daha büyük karşılaştırma ölçülmedi. Hepsinde "karşılaştır" sözcüğü geçiyor; "hangisinin garantisi daha uzun?" diye sorulunca kural bunu karşılaştırma saymıyor ve ayar devreye girmiyor. Sohbette kapalı hâlin üçüncü koşusunda iki İngilizce soru, bir hata yüzünden sonradan tek başına yinelendi.
+
 ## 6. Güvenlik ve dayanıklılık testleri
 
 "Test" yazan satırlar her kod değişikliğinde yeniden çalışan otomatik testlerdir. "Canlı" yazanlar gerçek kurulumda ve gerçek dil modeliyle denendi.
@@ -413,7 +442,7 @@ Ajan modunun ilk ölçüm koşusundan ([kayıt](evaluation/results/tuning-agent.
 - **Uydurma sıfır değil.** "Muayene edilen menteşe braketlerinin birim fiyatı nedir?" sorusunun cevabı hiçbir belgede yok. Standart derin araştırma üç koşunun birinde tutanaktaki 200 adet ile başka bir sözleşmenin fiyatını tek cümlede birleştirip 1.250,50 TL dedi. İki alıntı gerçek, bağ uydurma. Bu hatanın önceki üç biçimini sunucu kuralıyla kapatmıştım; bu biçim ölçümde çıktı. Aynı soru sonra bir kez de hesapla geri geldi (sözleşme bedeli bölü adet) ve o yol da kapatıldı. Teslim edilen sürümün ayar kümesinde uydurma çıkmadı, ama o 96 cevap yalnızca 8 ayrı soruya ait; "hiç çıkmaz" demeye yetmez.
 - **Yanlış varsayımlı soru.** "Neden 90 gün?" sorusunda 12 koşunun 5'inde cevap "bulunamadı" oldu; doğrusu "90 değil, 60 gün". Üçünde model bunu yalnızca "bulunamayan" notuna yazdı; nottaki bilgi alıntısız olduğu için gösterilmiyor. İkisinde cümleyi yazdı, denetçi "konu dışı" diye eledi.
 - **Gereksiz hesap.** Soru istemediği hâlde "46 × 0,91 = 41,86 sevkiyat" gibi anlamsız bir işlem ekleyebiliyor.
-- **Standart mod karşılaştırmada zayıf.** Belgelerin yalnızca bir kısmını kanıta alıyor. Bu yüzden arayüz ajan modunu öneriyor.
+- **Standart mod karşılaştırmada zayıf.** Belgelerin yalnızca bir kısmını kanıta alıyor. Bütün arşivde "iki sözleşme" deyince ilgisiz sözleşmeleri karşılaştırabiliyor. Belge belge arama denendi, başka bir hata getirdiği için [kapalı kaldı](#standart-modda-karşılaştırma-belge-belge-arama-23-aralık-2026). Bu yüzden arayüz ajan modunu öneriyor.
 
 **Doğrulama**
 

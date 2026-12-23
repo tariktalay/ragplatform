@@ -56,6 +56,7 @@ class RetrievalConfig(_Section):
     answer_threshold: Annotated[float, Field(ge=0, le=1)]
     grouped_candidates: Annotated[int, Field(ge=1, le=50)]
     grouped_results: Annotated[int, Field(ge=1, le=10)]
+    compare_per_document: bool
 
 
 class AgentConfig(_Section):
