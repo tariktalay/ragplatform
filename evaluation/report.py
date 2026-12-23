@@ -1,31 +1,38 @@
 """Ölçüm kayıtlarından belge türüne göre sonuç tablosu yazar (TESTING.md, bölüm 5).
 
-    uv run --project backend python -m evaluation.report tuning
+    uv run --project backend python -m evaluation.report tuning      (ya da final, english)
 """
 
 import json
 import sys
+from collections.abc import Callable
 from pathlib import Path
 from statistics import median
 
-from evaluation.questions import Question, load_questions
+from app.text.turkish import detect_lang
+from evaluation.questions import ENGLISH, SCANNED, Question, load_questions, subjects
 
 RESULTS = Path(__file__).parent / "results"
 MODES = {"baseline": "Taban", "standard": "Standart", "agent": "Ajan", "standard-arsiv": "Standart, derin araştırma", "agent-arsiv": "Ajan, derin araştırma"}
-SCANNED = {"Muayene_Tutanagi_Taranmis.pdf", "Servis_Formu.png", "Depo_Talimati_Foto.jpg"}
 LONG = "Faaliyet_Raporu_2025.pdf"  # 40 sayfa; ötekiler 1-3 sayfa
-KINDS = ["Türkçe", "İngilizce", "Taranmış", "Tablolu", "Karşılaştırma"]
+# Bir soru, uyduğu her satırda sayılır: taranmış İngilizce bir tablodan sorulan soru üç satırda birden yer alır.
+KINDS: dict[str, Callable[[Question], bool]] = {
+    "Türkçe belge": lambda q: bool(subjects(q) - ENGLISH),
+    "İngilizce belge": lambda q: bool(subjects(q) & ENGLISH),
+    "Taranmış belge ya da fotoğraf": lambda q: bool(subjects(q) & SCANNED),
+    "Tablodan okunan bilgi": lambda q: q.type == "table",
+    "Karşılaştırma": lambda q: q.type == "comparison",
+    "İngilizce soru": lambda q: q.lang == "en",
+    "Soru ile belgenin dili farklı": lambda q: bool(subjects(q) - ENGLISH if q.lang == "en" else subjects(q) & ENGLISH),
+    "Belgede olmayan bilgi": lambda q: not q.answerable,
+}
 
 
-def kind(q: Question) -> str:
-    """Her soru tek satırda sayılır; en ayırt edici özellik önce gelir."""
-    if q.type == "comparison":
-        return "Karşılaştırma"
-    if q.type == "table":
-        return "Tablolu"
-    if {e.document for e in q.expected} & SCANNED:
-        return "Taranmış"
-    return "İngilizce" if q.lang == "en" else "Türkçe"
+def read_run(path: Path) -> list[dict]:
+    """Kayıtlar; notlayıcının göremediği hatalar elle.json'daki gerekçeli notla değiştirilir."""
+    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+    by_hand = {x["id"]: x for x in json.loads((RESULTS / "elle.json").read_text(encoding="utf-8")) if x["run"] == path.stem}
+    return [{**r, **{k: v for k, v in by_hand.get(r["id"], {}).items() if k in ("grade", "answer_lang")}} for r in rows]
 
 
 def number(x: float, digits: int = 0) -> str:
@@ -45,6 +52,12 @@ def total(name: str, runs: list[list[dict]], questions: dict[str, Question]) -> 
                        f"{number(median(r['seconds'] for r in rows), 1)} sn", f"{number(median(r['tokens'] for r in rows))} |"])
 
 
+def in_language(rows: list[dict]) -> str:
+    """Cevap sorunun dilinde mi? Notu etkilemez: doğru değer yanlış dilde yazılmışsa bilgi doğrudur, sunum kusurludur."""
+    answered = [r for r in rows if r["answer"]]
+    return f"{sum((r.get('answer_lang') or detect_lang(r['answer'])) == r['lang'] for r in answered)}/{len(answered)}" if answered else "yok"
+
+
 def by_length(name: str, rows: list[dict], questions: dict[str, Question]) -> str:
     """Uzun rapor sohbetteyken ve değilken token, süre ve ücret. Karşılaştırma soruları sayılmaz; o fark ayrı satırda."""
     cells = [f"| {name}"]
@@ -57,16 +70,21 @@ def by_length(name: str, rows: list[dict], questions: dict[str, Question]) -> st
 def main(split: str) -> None:
     questions = {q.id: q for q in load_questions(split)}
     # Yinelenen koşular aynı adın sonuna -2, -3 eklenerek kaydedilir; hepsi sayılır, seçilmez.
-    runs = {name: [[json.loads(line) for line in p.read_text(encoding="utf-8").splitlines()]
+    runs = {name: [read_run(p)
                    for p in (RESULTS / f"{split}-{m}{end}.jsonl" for end in ("", "-2", "-3")) if p.exists()] for m, name in MODES.items()}
     runs = {name: files for name, files in runs.items() if files}
     print("| Yöntem | Doğru, koşu başına | Doğru sayfa | Doğru reddetme | Uydurma | Hata | Ortanca süre | Ortanca token |\n|---|---|---|---|---|---|---|---|")
     for name, files in runs.items():
         print(total(name, files, questions))
-    print(f"\n| Belge türü | {' | '.join(runs)} |\n|---|{'---|' * len(runs)}")
-    for k in KINDS:
-        found = [share([r for run in files for r in run if kind(questions[r["id"]]) == k]) for files in runs.values()]
-        print(f"| {k} | {' | '.join(found)} |")
+    print(f"\n| Tür | Soru | {' | '.join(runs)} |\n|---|---|{'---|' * len(runs)}")
+    for name, belongs in KINDS.items():
+        found = [share([r for run in files for r in run if belongs(questions[r["id"]])]) for files in runs.values()]
+        print(f"| {name} | {sum(map(belongs, questions.values()))} | {' | '.join(found)} |")
+    for lang, name in (("en", "Cevap İngilizce mi (İngilizce soru)"), ("tr", "Cevap Türkçe mi (Türkçe soru)")):
+        found = [in_language([r for run in files for r in run if r["lang"] == lang]) for files in runs.values()]
+        print(f"| {name} | {sum(q.lang == lang for q in questions.values())} | {' | '.join(found)} |")
+    if not any(LONG in q.documents for q in questions.values()):
+        return
     print("\n| Yöntem | Kısa belgeler: doğru | token | süre | 1.000 soru, dolar | 40 sayfalık rapor varken: doğru | token | süre | 1.000 soru, dolar |\n|---|---|---|---|---|---|---|---|---|")
     for name, files in runs.items():
         if "derin" not in name:

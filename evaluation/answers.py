@@ -141,6 +141,18 @@ def cites_expected(q: Question, row: dict) -> bool | None:
     return all((x.document, x.page) in shown for x in q.expected)
 
 
+def score(q: Question, row: dict, agent: bool) -> None:
+    """Notları kaydın üstüne yazar. Koşu sırasında ve evaluation.regrade ile sonradan aynı kural çalışır."""
+    row["grade"] = "wrong" if row["status"] == "error" else grade(q, row["answer"], refused=not row["answer"], missing=row.get("missing"))
+    if row.get("draft"):
+        row["draft"]["grade"] = grade(q, row["draft"]["answer"], refused=not row["draft"]["answer"], missing=row["draft"]["missing"])
+    row["cited"] = cites_expected(q, row)
+    if q.cells and agent:
+        row["cells"] = grade_cells(q, row.get("table") or [])
+        if row["status"] != "error":
+            row["grade"] = "correct" if set(row["cells"]) == {"correct"} else "partial" if "correct" in row["cells"] else "wrong"
+
+
 def summary(rows: list[dict]) -> str:
     def line(name: str, group: list[dict]) -> str:
         g = Counter(r["grade"] for r in group)
@@ -162,7 +174,7 @@ def summary(rows: list[dict]) -> str:
 
 async def main() -> None:
     args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    args.add_argument("--split", choices=["tuning", "final"], default="tuning")
+    args.add_argument("--split", choices=["tuning", "final", "english"], default="tuning")
     args.add_argument("--mode", choices=["baseline", "standard", "agent"], default="standard")
     args.add_argument("--wide", action="store_true")
     args.add_argument("--only", default="")
@@ -194,14 +206,7 @@ async def main() -> None:
             usage = row.pop("usage")
             row = {"id": q.id, "type": q.type, "lang": q.lang, "text": q.text, **row, "seconds": round(seconds, 2),
                    "tokens": usage.tokens if usage else 0, "usd": usage.usd if usage else 0}
-            row["grade"] = "wrong" if row["status"] == "error" else grade(q, row["answer"], refused=not row["answer"], missing=row.get("missing"))
-            if row.get("draft"):
-                row["draft"]["grade"] = grade(q, row["draft"]["answer"], refused=not row["draft"]["answer"], missing=row["draft"]["missing"])
-            row["cited"] = cites_expected(q, row)
-            if q.cells and a.mode == "agent":
-                row["cells"] = grade_cells(q, row.get("table") or [])
-                if row["status"] != "error":
-                    row["grade"] = "correct" if set(row["cells"]) == {"correct"} else "partial" if "correct" in row["cells"] else "wrong"
+            score(q, row, agent=a.mode == "agent")
             return row
 
         for q in questions:  # sohbetler önceden açılır, aynı anda iki kez açılmasın

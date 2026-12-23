@@ -6,6 +6,7 @@
 import io
 import json
 import random
+import time
 from pathlib import Path
 
 import matplotlib
@@ -25,12 +26,15 @@ from reportlab.pdfgen import canvas
 from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from evaluation import document_texts as T
+from evaluation import english_texts as E
 from evaluation.report_texts import rapor_sayfalari
 
 OUT = Path(__file__).parent / "documents"
 TRUTH = Path(__file__).parent / "ground_truth.json"
 
 rl_config.invariant = 1  # aynı girdi, aynı dosya
+_AN = time.struct_time((2026, 12, 21, 23, 7, 59, 0, 355, 0))
+TARAMA = {"format": "PDF", "resolution": 150, "quality": 70, "creationDate": _AN, "modDate": _AN}  # Pillow yoksa üretim saatini yazar
 FONTS = Path(matplotlib.get_data_path()) / "fonts/ttf"
 pdfmetrics.registerFont(TTFont("Metin", FONTS / "DejaVuSans.ttf"))
 pdfmetrics.registerFont(TTFont("Kalin", FONTS / "DejaVuSans-Bold.ttf"))
@@ -64,14 +68,14 @@ def govde(bloklar) -> list:
     return akis
 
 
-def yaz(hedef, baslik: str | None, akis: list, ust: str | None = None) -> None:
+def yaz(hedef, baslik: str | None, akis: list, ust: str | None = None, sayfa: str = "Sayfa") -> None:
     def cerceve(c, doc):
         if not ust:
             return
         c.setFont("Metin", 8)
         c.setFillColor(colors.HexColor("#5b6673"))
         c.drawString(2.2 * cm, A4[1] - 1.3 * cm, ust)
-        c.drawRightString(A4[0] - 2.2 * cm, 1.1 * cm, f"Sayfa {doc.page}")
+        c.drawRightString(A4[0] - 2.2 * cm, 1.1 * cm, f"{sayfa} {doc.page}")
 
     doc = SimpleDocTemplate(str(hedef) if isinstance(hedef, Path) else hedef, pagesize=A4,
                             leftMargin=2.2 * cm, rightMargin=2.2 * cm, topMargin=2.2 * cm, bottomMargin=2.1 * cm,
@@ -157,12 +161,32 @@ def bozuk_metin_katmani(temiz: bytes, hedef: Path) -> None:
     c.save()
 
 
+def ingilizce(gercek: dict[str, list[str]], dijital, temiz_pdf) -> None:
+    """İngilizce ölçümün belgeleri: iki dijital metin, iki sayfalık tablo, eğik tarama ve telefon fotoğrafı."""
+    dijital("HP350_Pump_Manual.pdf", "HP-350 Hydraulic Transfer Pump: Operating Manual", E.HP350, "HP-350 Operating Manual", "Page")
+    dijital("Merlin_Supply_Agreement.pdf", "Supply Agreement", E.MERLIN, "Agreement No: SA-2026-031", "Page")
+
+    ad = "Spare_Parts_List_2026.pdf"  # ikinci sayfada sütun başlığı yinelenmez
+    yaz(OUT / ad, "Spare Parts List 2026", [
+        Paragraph(E.PARTS_NOTE, GOVDE), Table(E.parts(), style=CIZGI, colWidths=[2.4 * cm, 4.6 * cm, 2.4 * cm, 3.8 * cm, 2.8 * cm], hAlign="LEFT"),
+        Spacer(1, 10), Paragraph(E.PARTS_END, GOVDE)], "After-Sales Service", "Page")
+    gercek[ad] = sayfa_metinleri(OUT / ad)
+
+    ad, temiz = "Inspection_Report_Scanned.pdf", temiz_pdf(None, E.INSPECTION)
+    gercek[ad] = sayfa_metinleri(temiz)
+    tarama(goruntu(temiz, 0, 150)).save(OUT / ad, **TARAMA)
+
+    ad, temiz = "Crane_Safety_Photo.jpg", temiz_pdf(None, E.CRANE)
+    gercek[ad] = sayfa_metinleri(temiz)
+    fotograf(goruntu(temiz, 0, 150).crop((0, 0, 1240, 1000))).save(OUT / ad, quality=78)
+
+
 def main() -> None:
     OUT.mkdir(exist_ok=True)
     gercek: dict[str, list[str]] = {}
 
-    def dijital(ad, baslik, bloklar, ust):
-        yaz(OUT / ad, baslik, govde(bloklar), ust)
+    def dijital(ad, baslik, bloklar, ust, sayfa="Sayfa"):
+        yaz(OUT / ad, baslik, govde(bloklar), ust, sayfa)
         gercek[ad] = sayfa_metinleri(OUT / ad)
 
     def temiz_pdf(baslik, bloklar) -> bytes:
@@ -200,7 +224,7 @@ def main() -> None:
     # Zor kopyalar: doğru metin, bozulmadan önceki temiz sürümden alınır.
     temiz = temiz_pdf(None, T.TUTANAK)
     gercek["Muayene_Tutanagi_Taranmis.pdf"] = sayfa_metinleri(temiz)
-    tarama(goruntu(temiz, 0, 150)).save(OUT / "Muayene_Tutanagi_Taranmis.pdf", "PDF", resolution=150, quality=70)
+    tarama(goruntu(temiz, 0, 150)).save(OUT / "Muayene_Tutanagi_Taranmis.pdf", **TARAMA)
 
     temiz = temiz_pdf(None, T.DEPO)
     gercek["Depo_Talimati_Foto.jpg"] = sayfa_metinleri(temiz)
@@ -214,6 +238,7 @@ def main() -> None:
     gercek["Servis_Formu.png"] = sayfa_metinleri(temiz)
     goruntu(temiz, 0, 130).crop((0, 0, 1075, 760)).convert("L").save(OUT / "Servis_Formu.png", optimize=True)
 
+    ingilizce(gercek, dijital, temiz_pdf)
     TRUTH.write_text(json.dumps(gercek, ensure_ascii=False, indent=1), encoding="utf-8")
     for ad, sayfalar in gercek.items():
         print(f"{ad:40} {len(sayfalar):3} sayfa  {(OUT / ad).stat().st_size // 1024:5} KB")

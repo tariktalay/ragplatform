@@ -218,7 +218,7 @@ async def stability(bench: Bench, retriever: Retriever, questions: list[Question
 
 async def main() -> None:
     args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    args.add_argument("--split", choices=["tuning", "final"], default="tuning")
+    args.add_argument("--split", choices=["tuning", "final", "english"], default="tuning")
     args.add_argument("--stage", choices=["retrieval"], default="retrieval")
     args.add_argument("--wide", action="store_true")
     args.add_argument("--user", default=USER, help="ölçüm kullanıcısı; evaluation.archive variant ile açılanlar: olcum_<ad>")

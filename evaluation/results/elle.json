@@ -1,0 +1,5 @@
+[
+  {"run": "english-agent", "id": "E24", "grade": "wrong", "why": "\"Rejected parts: 37 (40 − 3)\" yazıyor; 37 kabul edilen sayı. Aranan 3 ve 40 geçtiği için notlayıcı doğru saymıştı."},
+  {"run": "english-standard-3", "id": "E25", "grade": "partial", "why": "Kuplaj ayarının 3.000 saatte bir yapıldığını yazıyor, yalnızca HP-350'de geçtiğini söylemiyor; okuyan iki pompa için de geçerli sanır."},
+  {"run": "english-standard-3", "id": "E26", "answer_lang": "tr", "why": "Yedi cümlesi Türkçe, ikisi İngilizce; otomatik sayım İngilizce görmüştü."}
+]
