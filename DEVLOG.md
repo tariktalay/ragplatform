@@ -2,11 +2,19 @@
 
 Bu dosya kronolojik bir günlüktür. Kararlar alındıkları gün, o gün bilinenlerle yazılır; sonradan yanlış çıkanlar silinmez, altına yeni kayıt eklenir.
 
-Her kararın neye dayandığını tablo hâlinde görmek için: [Kararlar ve dayanakları](#kararlar-ve-dayanakları).
+Her kararın neye dayandığı (ölçüm, kaynak ya da yargı) ayrı bir dosyada tablo hâlinde: [Kararlar ve dayanakları](docs/kararlar.md).
+
+| Case'in sorusu | Nerede |
+|---|---|
+| Problemi nasıl parçaladınız? | [Problemi nasıl parçaladım](#problemi-nasıl-parçaladım) |
+| Hangi yaklaşımları denediniz, hangisi işe yaramadı? | [Arama deneyleri](#görev-7-arama-kapı-1), [sorgu hazırlama](#görev-8-sorgu-hazırlama), [standart modda karşılaştırma](#standart-modu-karşılaştırmada-düzeltmeyi-denedim) |
+| Kritik kararlarda hangi alternatifler vardı? | Karar 1-13 (22 Aralık) ve [kararların dayanağı](docs/kararlar.md) |
+| Nerede takıldınız, nasıl çözdünüz? | [Doğru alıntı, yanlış özne](#görev-9-standart-mod-ve-doğrulama-kapı-2), aynı hatanın [dört kez geri gelişi](#görev-14-son-ölçüm) |
+| Zamanınızı nasıl harcadınız? | [Zaman dökümü](#zaman-dökümü) |
+| Baştan başlasanız neyi farklı yapardınız? | [Son bölüm](#baştan-başlasam-neyi-farklı-yapardım) |
 
 ## 2026-12-22: Problemi anlama ve mimari arayışı
 
-**Harcanan süre:** _(doldurulacak)_
 **Araç notu:** Araştırma ve tasarım görüşmesini Claude Code ile yürüttüm. Yön kararları bana ait.
 
 ### Problemi nasıl parçaladım
@@ -160,7 +168,7 @@ Open WebUI'da arama sorgusu ve başlık gibi işler ayrı bir modele verilebiliy
 
 ### Karar 10: Kurum içi servislerle uyum
 
-- **vLLM:** Arama ve sıralama modellerinin kurum içinde vLLM ile servis edildiği durumu temel aldım. Dokümanı kontrol ettim: `/v1/embeddings` ve `/v1/rerank` yollarını sunuyor, seçtiğim iki modeli de destekliyor. Yani geçişte yalnızca ayar değişiyor. (Bunu yazdığımda kod hazırdı, ama ayar servislere ulaşmıyordu; [sonradan düzelttim](#yalnızca-ayar-değişiyor-sözü-arama-modellerinde-tutmuyordu).)
+- **vLLM:** Arama ve sıralama modellerinin kurum içinde vLLM ile servis edildiği durumu temel aldım. Dokümanı kontrol ettim: `/v1/embeddings` ve `/v1/rerank` yollarını sunuyor, seçtiğim iki modeli de destekliyor. Yani geçişte yalnızca ayar değişiyor. (23 Aralık notu: bunu yazdığımda kod hazırdı, ama ayar servislere ulaşmıyordu; [sonradan düzelttim](#yalnızca-ayar-değişiyor-sözü-arama-modellerinde-tutmuyordu).)
 - **Belge ayrıştırma:** Sohbet servisinden zaten ayrıydı. Tek bir arayüzün arkasına aldım, böylece yük artınca docling-serve gibi harici bir servise geçilebilir. MVP'de yazmıyorum: çok kopyalı düzeni Redis istiyor ve henüz darboğaz olduğunu gösteren bir ölçümüm yok.
 
 ### Karar 11: Önce RAG, sonra arayüz
@@ -200,9 +208,13 @@ Parça boyu, örtüşme ve hibrit arama gibi değerleri alışkanlıkla değil, 
 
 - Seçilen dil modeli araç çağırmada nasıl davranıyor? (Yanıtı: Görev 2)
 
-## Uygulama
+## 2026-12-22 ve 23: Uygulama
+
+Başlıklardaki saatler, o işin commit saatidir; ne kadar sürdüğünü göstermez.
 
 ### Görev 1: Test belgeleri ve soru seti
+
+_22 Aralık, 02.08_
 
 Koddan önce neyi doğru sayacağımı yazdım. 13 kurgusal belge ve 60 soru var: 40'ı ayar için, 20'si yalnızca son ölçümde kullanılacak.
 
@@ -231,11 +243,15 @@ Planım "fark 1 puandan azsa hızlı olanı seç" diyordu ve bu kural Tesseract'
 
 ### Görev 3-5: İskelet, yetki ve model bağlantıları
 
+_22 Aralık, 02.30_
+
 - **Yetki veritabanında.** Uygulama kodu bir filtreyi unutsa bile Postgres başkasının satırını döndürmüyor. Testlerin gerçekten koruduğunu görmek için üç kuralı bilerek bozdum; üçünde de doğru test düştü.
 - **Dışarı çıkan tek kapı.** İç ağdaki servislerden internete çıkmayı denedim, hiçbiri çıkamadı. API anahtarı yalnızca çıkış servisinde. Harcama sınırı da orada: sınır dolunca istekler durur.
 - **Alıntı denetimi.** İlk planım yalnızca sayıları karşılaştırıyordu. Test yazarken "kabul edilir" ile "kabul edilmez" cümlelerinin %90'dan fazla benzediğini gördüm. Olumsuzluk da artık denetleniyor.
 
 ### Görev 6: Belge işleme
+
+_22 Aralık, 02.46_
 
 Docling başlık yolunu ve tabloları büyük ölçüde doğru çıkardı. Gerçek belgelerle deneyince dört sorun gördüm:
 
@@ -249,6 +265,8 @@ Docling başlık yolunu ve tabloları büyük ölçüde doğru çıkardı. Gerç
 **Sonuç:** 13 belge (61 sayfa) 89 saniyede işlendi. Kaynaktaki 662 sayının hiçbiri kaybolmadı.
 
 ### Görev 7: Arama (Kapı 1)
+
+_22 Aralık, 11.11 (Görev 7-11 aynı anda commit edildi)_
 
 **Küçük arşiv hiçbir şeyi ayırt etmedi.** 13 belgede beklenen 59 bölümün 59'u adaylara, 57'si kanıta girdi; hangi ayarı değiştirsem sonuç aynıydı. Ayar seçebilmek için arşive 150 dolgu belge (birbirine benzeyen sözleşme ve talimatlar) ekledim: 1.436 parça. Farklar ancak o zaman göründü.
 
@@ -328,6 +346,8 @@ Kapı: hücrelerin en az %85'i doğru, yanlış "belgede yok" en fazla %5. Sonu�
 
 ### Görev 12: Arayüz
 
+_22 Aralık, 11.57_
+
 Onaylanan taslağı React ile yazdım. 17 uçtan uca test gerçek api, işleyici, worker ve veritabanıyla çalışıyor; yalnızca modeller sahte. Testler ve ekran görüntüleri şunları yakaladı:
 
 - **Kaybolan soru.** Belge yüklenirken Enter'a basınca uyarı çıkıyor, yükleme bitince uyarı da kayboluyordu; soru hiç gönderilmiyordu. Artık yükleme bitince kendiliğinden gidiyor.
@@ -336,6 +356,8 @@ Onaylanan taslağı React ile yazdım. 17 uçtan uca test gerçek api, işleyici
 - **Dışarı çıkış.** Arayüz kapsayıcısının internete çıkışını ağ ayarıyla kapatmak istedim, denedim: Docker Desktop'ta etkisi yok. O kapsayıcıda anahtar ya da belge bulunmuyor, ama sunucuda bunu güvenlik duvarı kapatmalı.
 
 ### Görev 13: Bağımsız kod incelemesi
+
+_22 Aralık, 13.16-14.39_
 
 Bütün dalı, geliştirme görüşmesini görmemiş ayrı bir yapay zekâ oturumuna incelettim. Her bulguyu önce kodda doğruladım, sonra kırılan bir test yazıp düzelttim. Kritik bulgu çıkmadı; sekiz önemli bulgunun sekizi de haklıydı:
 
@@ -355,6 +377,8 @@ Bütün dalı, geliştirme görüşmesini görmemiş ayrı bir yapay zekâ oturu
 **Ders:** "Doğrulanmamış cümle kullanıcıya gitmez" kuralını kendim koymuştum, ama yalnızca cümleler için denetlemiştim. Not alanı aklıma gelmemişti.
 
 ### Görev 14: Son ölçüm
+
+_22 Aralık, 21.27 - 23 Aralık, 00.27_
 
 **Tek koşu yetmiyormuş.** Aynı kodla aynı 42 soruyu üç kez sorunca ajanın arşiv sonucu 35, 40 ve 41 çıktı. Kapılarda tek koşuya güvenmiştim. Kural koydum: her yöntem üç kez koşulur, hepsi yazılır, iyisi seçilmez.
 
@@ -552,104 +576,28 @@ Karar 10'da arama ve sıralama modeli için "geçişte yalnızca ayar değişiyo
 
 [Denemenin sonuçları](TESTING.md#dış-arama-sunucusu). Gerçek vLLM sunucusunda denemedim.
 
-## Kararlar ve dayanakları
+## 2026-12-25: Teslimden önce kendi projemi değerlendirtmek
 
-Yukarıdaki günlük olayların sırasını anlatıyor. Bu bölüm her kararın neye dayandığını tek yerde topluyor. Dayanak üç türlü: ölçüm, okuduğum kaynak ve yargı. Bunları ayırıyorum, çünkü hepsi aynı ağırlıkta değil.
+Teslim etmeden önce depoyu case metniyle birlikte dört ayrı yapay zekâ oturumuna okuttum. Her birine başka bir bakış verildi: istenenleri tek tek sayan değerlendirici, kıdemli mühendis, şüpheci yönetici ve belgelerdeki sayıları kayıtlarla karşılaştıran denetçi. Puan vermelerini istedim, ama asıl aradığım gerekçeleriydi. Bulguları kodda ya da kayıtta doğrulamadan düzeltmedim.
 
-### Ölçerek verdiğim kararlar
+**Kodda bulunan iki hata:**
 
-| Karar | Denediğim seçenekler | Ölçüm | Sonuç |
-|---|---|---|---|
-| OCR motoru | RapidOCR, Tesseract | Doğru okunan sayı: **214/214**, 95/214. Harf hatası: %0,96, %1,54. Sayfa süresi: 10-13 sn, 2,4-2,9 sn | RapidOCR. Tesseract hızlı ama `%60` değerini `660` okuyor |
-| Kötü taramayı bulma | Yalnız OCR güveni, güven + okunan alan | Metnin %96'sı eksik sayfada OCR güveni 0,995 | İki ölçü birlikte |
-| Künye (dosya adı ve başlık) | Var, yok | Kanıta giren bölüm: **46/59**, 31/59 | Var. Ölçtüğüm en etkili ayar |
-| Yeniden sıralama | Var, yok | İlk sırada doğru parça: **25/32**, 18/32 | Var |
-| Sıralama modelinin sürümü | Asıl ağırlıklar, int8 | 20 parça: 21 sn, **3,2 sn**. Bellek: 4,4 GB, 1,5 GB | int8 |
-| Sorgu hazırlama | Her soruda, yalnız takip sorusunda | Kanıta giren bölüm: 49/61, 48/61. Bedeli soru başına 2,8 sn | Yalnız takip sorusunda |
-| Yardımcı 9B model | Ana model, 9B | Ortanca: **2,8 sn**, 29,3 sn. İsabet farksız | Ana model |
-| Denetçinin yapısı | Tek çağrı, iki çağrı | Geçen doğru cümle: 50/64 (%78), **89/96 (%93)**. Kaçan yanlış cümle: 6/44 (%14), 8/66 (%12) | İki çağrı |
-| Doğrulama | Yok, var | Doğru cevap: 118, 117. Derin aramada 111, 112. Uydurma: 1, **0**. Sürenin %49'u | Var. Doğruluğu artırmıyor, uydurmayı durduruyor |
-| Karşılaştırma sorusu | Standart, ajan | Doğru cevap, üç koşu: 8/12, **12/12**. Derin aramada 4/12, **11/12** | Ajan modu; arayüz bu soruda onu öneriyor |
-| Standart modda belge belge arama | Kapalı, açık | Doğru cevap: sohbette 15/24, 21/24; arşivde 8/24, 17/24 (yalnız belge seçimiyle 13/24). Açıkken belgede olmayan başlığı başka bilgiyle dolduruyor | Kapalı; karşılaştırma ajan modunun işi |
-| Ajan modunun varsayılan olması | Açık, kapalı | Ortanca: 33,2 sn ve 9.224 token; standart 13,8 sn ve 4.050 token | Kapalı, isteyen açıyor |
-| "Belgede yok" eşiği | Standart 0,02, karşılaştırma hücresi 0,1 | Standart: konu dışı sorular 0,007 altında, cevaplı en düşük soru 0,026. Hücre: olmayan başlık 0,06 altında, olan 0,20 üstünde | Eşik iki grubun arasında |
-| Ajanın süre sınırı | 90 sn, 120 sn | 90 sn'de 6 koşunun 2'si kesildi; 120 sn ve ara kayıtla 8 koşunun 8'i tamam | 120 sn |
-| Vektör dizini | Tam tarama | Arama süresi: 2.000 parça 0,04 sn, 10.000 parça 0,23 sn, 30.000 parça 0,83 sn | Şimdilik dizin yok |
-| Sohbetin kapısı | Yalnız etiket, etiket + boş arama | 62 belge sorusu üçer kez etiketlendi, etiket tek başına da hiç yanılmadı | İkisi birlikte. Ölçüm zorunlu kılmıyor; boş arama şartı ucuz bir emniyet |
-
-### Ölçtüğüm ama ayırt edemediğim ayarlar
-
-Baştan "3 sorudan az fark kazanç sayılmaz" demiştim. Bu satırlarda ölçüm karar vermedi; sade olan ya da baştaki değer kaldı.
-
-| Ayar | Kanıta giren bölüm (59) | Kalan |
+| Bulgu | Etkisi | Düzeltme |
 |---|---|---|
-| Parça boyu 200, 300, 512 | 47, 46, 47 | 300 |
-| Örtüşme yok, 1 cümle | 46, 47 | Yok |
-| Komşu parça var, yok | 46, 46 | Var |
-| Nadir kelime ağırlığı var, yok | 46, 44 | Var |
+| Belge işleyicinin "çalışıyorum" bildirimi tek bir veritabanı hatasında sessizce duruyordu | Uzun belge, hâlâ işlenirken sahipsiz sanılıp ikinci kez başlatılabilirdi | Hata günlüğe yazılıyor, bildirim sürüyor |
+| Hesapta 1.250 her zaman bin iki yüz elli okunuyordu | İngilizce belgede 1.250 mm ile yapılan hesap bin kat yanlış çıkardı | Sayı, belgenin diline göre okunuyor |
 
-### Ölçümün desteklemediği iki karar
+İkisinin de önce kırılan testini yazdım.
 
-- **Hibrit arama.** Setimde yalnız kelime araması daha iyi: 50/59, hibrit 46/59. Hibriti yine de tuttum, çünkü soruları belgeleri bilerek yazdım ve kelimeler gerçekte olacağından çok örtüşüyor. Bu bir yargı. Gerçek kullanıcı soruları gelince ilk sınayacağım karar bu.
-- **Tam metin yerine RAG.** 42 ayar sorusunda tam metin 40, 40, 40; standart mod 39, 38, 40; ajan 41, 41, 41. 40 sayfalık raporla da tam metin daha hızlı (4,4 ve 19,9 sn) ve daha ucuz. RAG'in gerekçesi bu belgelerde doğruluk, hız ya da ücret değil: hangi belgede olduğunu bilmeden bütün arşiv aranabiliyor ve modele giden kanıtın üst sınırı var (3.000 token). Kaynak göstermeyi gerekçe saymıyorum: tam metinden de alıntı istenip aynı denetimden geçirilebilirdi, denemedim.
+**Yapıda değişenler:** Doğrulama tek dosyada toplanmıştı; alıntı, sayı, özne ve hesap ayrı dosyalara bölündü. Davranışın değişmediğini görmek için kayıtlı cevaplardan 4.000 örnek kurup eski ve yeni kodu karşılaştırdım, sonuç birebir aynı. Sayı düzeltmesi bilinen tek fark ve test belgelerimde böyle bir yazılış yok; bu yüzden ölçümler geçerli sayılıyor, kümeler yeniden koşulmadı. Yeni kodla gerçek modele yalnızca iki soru sordum (README'deki ekran görüntüsü oradan), ikisi de doğru cevaplandı. Her PR'da testleri koşan bir CI ve [geliştirme rehberi](docs/gelistirme.md) eklendi.
 
-### Kaynak okuyarak verdiğim kararlar
+**TESTING.md'de yanlış yazdığım yerler:** En önemlisi denetçinin hata oranıydı. 72 yanlış cümlenin 11'ini kaçırdığı yazıyordu; o sayı, 22 Aralık akşamı değiştirdiğim eski denetçiye aitti. Teslim edilen denetçinin sonucu 66'da 8. Ayrıca "her sayının kaydı var" sözü fazla genişti; hangilerinin ham kaydı olmadığı artık yazıyor.
 
-Bunları kendim ölçmedim.
+**Ders:** Kodu değiştirince yalnızca sonuç tablosunu yeniledim, "bilinen zayıflıklar" listesindeki sayıyı unuttum. Aynı sayı iki yerde yazıyorsa biri eskir.
 
-| Karar | Seçenekler | Dayanak | Eksik kalan |
-|---|---|---|---|
-| Arama modeli BGE-M3 | Qwen3-Embedding-8B | TR-TEB arama puanı 59,30 ve 59,62; öteki yaklaşık 13 kat büyük | Kendi setimde ikinci model denemedim. Sonradan okuduğum ölçüm bu dayanağı zayıflatıyor: aşağıda "Kaynak artarsa" |
-| Belge ayrıştırma Docling | Sabit uzunlukta bölme | Türkçe karşılaştırmada tablo sorularında 17 puan fark | Başka ayrıştırıcıyı kendi belgelerimle denemedim |
-| Başlangıç parça boyu ve örtüşme | 512 token, örtüşmeli | İki Türkçe çalışma 150-300 token öneriyor | Kendi ölçümüm ayırt edemedi (yukarıda) |
-| Kurum içinde vLLM | TEI | Dokümanda `/v1/embeddings` ve `/v1/rerank` var | Gerçek vLLM sunucusunda denenmedi |
-
-### Yargıyla verdiğim kararlar
-
-| Karar | Elenen | Gerekçe | Ne olursa değişir |
-|---|---|---|---|
-| Web uygulaması | Masaüstü ajan | Belge, yetki ve kayıt merkezde kalıyor | Ajanın bilgisayardaki dosyada iş yapması gerekirse |
-| Kendi sistemim | Open WebUI | Her cümle ve hücrede kaynak denetimi, ürünün cevap akışını değiştirmeyi gerektiriyor | Denetim gerekmiyorsa hazır ürün daha ucuz |
-| Kendi ajan döngüm | LangGraph gibi bir çatı | Tek ajan, tek döngü; sınırlar ve kayıt bende | Birden çok ajan ya da onay adımı gelirse |
-| pgvector | Qdrant | İkinci veri servisi ve ikinci yetki noktası istemedim | Arama süresi hedefi aşarsa |
-| Kuyruk Postgres'te | Redis, RabbitMQ | Zaten var; aynı işi iki kez vermiyor | Postgres darboğaz olursa |
-| GraphRAG yok | GraphRAG | Birkaç belgelik MVP için kurulum maliyeti fazla | Belgeler arası ilişki soruları artarsa |
-| Dil modeli Qwen (Wiro) | Sekiz model beş kısa işle denendi, doğrulukları karşılaştırılmadı | Şemalı cevap ve alıntı denemesi 5/5; ucuz; açık model olduğu için kurumda da çalıştırılabilir | Kurum başka model sunarsa `evaluation.model_check` ve ölçümler yinelenir |
-| Cevap harf harf akmıyor | Akan metin | Doğrulanmamış cümle ekrana düşmesin | Bekleme rahatsız ederse, doğrulanan cümleler tek tek gösterilebilir |
-
-### Hangi modelleri karşılaştırdım?
-
-| İş | Kullanılan | Karşılaştırma | Eksik kalan |
-|---|---|---|---|
-| OCR | RapidOCR | **Ölçüldü:** Tesseract ile, doğru okunan sayı 214 ve 95 (214 üzerinden) | Ekran kartı isteyen modeller denenmedi |
-| Sorgu hazırlama | Ana model | **Ölçüldü:** 9B modelle, isabet farksız, 9B on kat yavaş | |
-| Sıralama | bge-reranker-v2-m3, int8 | **Yarım:** aynı modelin iki sürümü ölçüldü | Başka sıralama modeli denenmedi |
-| Cevap yazma | Qwen 35B | **Yarım:** sekiz model beş kısa işle denendi, [çalışıp çalışmadığı](TESTING.md#model-değişince-çalışıyor-mu) yazıldı | Hangisi daha doğru, ölçülmedi |
-| Denetim | Ana model | **Yarım:** tek ve iki çağrı ölçüldü | Başka model denenmedi. Cevabı yazan ve denetleyen aynı model |
-| Arama (embedding) | BGE-M3, int8 | **Ölçülmedi:** yayımlanmış puana bakarak seçildi | Kendi setimde ikinci model denenmedi |
-
-### Kaynak artarsa neyi iyileştiririm?
-
-Ekran kartı, bütçe ya da insan emeği gelirse sıram bu. Kazanç sütunundaki dış kaynaklı sayılar başka verilerle ölçülmüş; bizde aynı kazanç varsayılmaz, ölçülür.
-
-| Sıra | Ne | Neden | Bedeli |
-|---|---|---|---|
-| 1 | Başkasının yazdığı sorular, gerçek taramalar | Karşılaştırma dışında gereken bölüm zaten 411'de 410 bulunuyor. Bu set daha iyi bir arama modelini ayırt edemez | İnsan emeği; öteki satırların ön koşulu |
-| 2 | Sıralama modelini ekran kartına almak ya da çoğaltmak | 50 kullanıcılı yük denemesinde darboğaz bu servisti | Donanım. Hız kazandırır, doğruluk değil |
-| 3 | Daha güçlü cevap modeli | [TREC 2026 katılımcısı RMIT'in denemelerinde](https://arxiv.org/html/2611.16425) en büyük farkı cevabı yazan model yarattı | Soru başına ücret ve süre; üç küme yeniden ölçülür |
-| 4 | Daha güçlü arama modeli, ilk aday Qwen3-Embedding-4B | [Türkçe finans mevzuatında](https://arxiv.org/html/2612.25729v1) 86,9; BGE-M3 81,3, yalnız kelime araması 82,7 | Aşağıda |
-| 5 | Ekran kartında çalışan OCR, ör. PaddleOCR-VL | OCRTurk'te düz metinde Docling'den iyi, tabloda neredeyse eşit | Donanım. Kendi ölçümümde OCR'dan kaynaklanan kayıp çıkmadı |
-
-**Arama modelini değiştirmek bir ayar satırından fazlası:**
-
-- Bütün belgeler baştan işlenir (`python -m app.ingest.reindex --all`). Eski ve yeni vektör birlikte aranamaz, servis bunu açılışta denetler.
-- Model tam boyda 2.560 sayılık vektör üretir: parça başına yaklaşık 10 KB, bugün 4 KB. pgvector'ün HNSW dizini `vector` türünde 2.000 boyuta kadar çalışır; 1.024'e kısaltmak ikisini de çözer, ama kısaltmanın Türkçedeki kaybını ölçmedim.
-- Sorguya kısa bir yönerge eklemek gerekir; model sayfası yönergesiz %1-5 kayıptan söz ediyor. Bizim istemci bugün soruya ve belgeye aynı işlemi yapıyor, küçük bir kod değişikliği ister.
-- Yeniden sıralama aradaki farkı azaltabilir: başka bir çalışmada [sıralama varken](https://arxiv.org/html/2603.23533) aramayı zenginleştirmenin kazancı 5,5 puandan 0,4'e inmiş.
+**Bilerek bıraktıklarım:** Rapor numarası ve İngilizce olumsuz cümle hataları duruyor. Düzeltince bütün kümeler yeniden koşulmalı; [TESTING bölüm 8](TESTING.md#8-başarısız-olduğu-ya-da-yetersiz-kaldığı-durumlar) ikisini de anlatıyor.
 
 ## Baştan başlasam neyi farklı yapardım?
-
-_(Aşağıdakiler kayıtlardan çıkan dersler; kendi sözlerimle son hâlini vereceğim.)_
 
 - **Büyük arşivle başlardım.** 13 belgede her ayar aynı sonucu verdi. Ayırt edici ölçüm ancak 150 dolgu belgeden sonra mümkün oldu; ondan önce yaptığım ayar denemeleri boşa gitti.
 - **Her ölçümü baştan üç kez koşardım.** Kapılardan tek koşuyla geçtim. Ajanın arşiv sonucu aynı kodla 35 ile 41 arasında değişti; tek koşuya bakıp karar vermek yanıltıcıydı.
@@ -659,10 +607,12 @@ _(Aşağıdakiler kayıtlardan çıkan dersler; kendi sözlerimle son hâlini ve
 
 ## Zaman dökümü
 
-| Aşama | Süre |
-|---|---|
-| Araştırma, tasarım, taslak | _(doldurulacak)_ |
-| Belge işleme ve arama | _(doldurulacak)_ |
-| Standart mod, ajan modu, doğrulama | _(doldurulacak)_ |
-| Arayüz ve API | _(doldurulacak)_ |
-| Ölçüm, inceleme, belge yazımı | _(doldurulacak)_ |
+| Aşama | Commit aralığı | Harcanan süre |
+|---|---|---|
+| Araştırma, tasarım, taslak | 22 Aralık 02.02'ye kadar | _(doldurulacak)_ |
+| Belge işleme ve arama | 22 Aralık 02.02 - 11.11 | _(doldurulacak)_ |
+| Standart mod, ajan modu, doğrulama | 22 Aralık 02.46 - 11.11 | _(doldurulacak)_ |
+| Arayüz ve API | 22 Aralık 02.46 - 11.57 | _(doldurulacak)_ |
+| Ölçüm, inceleme, belge yazımı | 22 Aralık 13.16 - 25 Aralık | _(doldurulacak)_ |
+
+Orta sütun git geçmişinden alındı: işin depoya girdiği aralığı gösterir, çalışılan saati değil. Aralıklar üst üste biner.

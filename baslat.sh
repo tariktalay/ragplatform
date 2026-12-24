@@ -47,7 +47,7 @@ if [ "${1:-}" = "--internetsiz" ]; then
   done
   if [ -n "$missing" ]; then
     echo "İnternetsiz kurulum için eksik olanlar:$missing"
-    echo "Hazırlama adımları README dosyasında."
+    echo "Hazırlama adımları docs/kurulum.md dosyasında."
     exit 1
   fi
   docker compose up -d --wait --no-build --pull never
