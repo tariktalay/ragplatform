@@ -1,5 +1,6 @@
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import './styles.css'
 
-createRoot(document.getElementById('kok')!).render(<App />)
+createRoot(document.getElementById('kok')!).render(<ErrorBoundary><App /></ErrorBoundary>)

@@ -348,3 +348,13 @@ test('okunamayan sayfalar listede ve cevapta söylenir', async ({ page }) => {
   await expect(page.getByRole('row').filter({ hasText: K })).toContainText('2 sayfa okunamadı')
   await expect(page.getByRole('row').filter({ hasText: P })).not.toContainText('okunamadı')
 })
+
+test('çizim hatasında boş ekran yerine açıklama ve yenileme düğmesi çıkar', async ({ page }) => {
+  await login(page)
+  await page.route('**/api/documents', (route) => route.fulfill({ json: [null] })) // arayüzün beklemediği yanıt
+  await page.goto('/belgelerim')
+  await expect(page.getByRole('alert')).toContainText('Beklenmedik bir hata oldu')
+  await page.unroute('**/api/documents')
+  await page.getByRole('button', { name: 'Sayfayı yenile' }).click()
+  await expect(page.getByRole('row').filter({ hasText: K })).toBeVisible()
+})
