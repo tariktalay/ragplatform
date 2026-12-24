@@ -51,8 +51,7 @@ export const documentOrigin = (d: Doc) => (d.shared ? `Ortak, ${d.added_by}` : '
 export const isWaiting = (d: Doc) => d.status === 'queued' || d.status === 'processing'
 
 export const LIST_LIMIT = 500 // sunucudaki sınır: backend/app/api/documents.py
-export const MAX_MB = 50
-export function rejection(f: File): string | null {
+export function rejection(f: File, maxMb: number): string | null {
   if (!/\.(pdf|jpe?g|png)$/i.test(f.name)) return `${f.name}: yalnızca PDF, JPG ve PNG eklenebilir.`
-  return f.size > MAX_MB * 1024 * 1024 ? `${f.name}: dosya ${MAX_MB} MB sınırını aşıyor.` : null
+  return f.size > maxMb * 1024 * 1024 ? `${f.name}: dosya ${maxMb} MB sınırını aşıyor.` : null
 }

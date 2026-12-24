@@ -6,7 +6,7 @@ from PIL import Image, ImageDraw
 from rapidfuzz.distance import Levenshtein
 
 from app.ingest.chunker import chunk
-from app.ingest.parser import ink_coverage, is_invisible, text_layer_is_broken
+from app.ingest.parser import ParsedDocument, ParsedPage, ink_coverage, is_invisible, text_layer_is_broken
 from app.ingest.vision import apply_vision, is_unreliable
 from app.text.turkish import fold
 from tests.conftest import ROOT
@@ -110,7 +110,7 @@ async def test_low_confidence_page_goes_to_vision(parse, cfg):
     assert (table.kind, table.header_row, table.text) == ("table", "Ölçüm | Değer", "En düşük | 6,4 µm")
 
 
-@pytest.mark.parametrize("answer", [RuntimeError("yok"), ""])
+@pytest.mark.parametrize("answer", [RuntimeError("yok"), "", "[okunmuyor]", "# [okunmuyor]\n\n| [okunmuyor] |\n|---|"])
 async def test_vision_failure_keeps_ocr_text(parse, cfg, answer):
     import copy
     doc = copy.deepcopy(parse("Muayene_Tutanagi_Taranmis.pdf"))
@@ -124,6 +124,18 @@ async def test_vision_failure_keeps_ocr_text(parse, cfg, answer):
 
     await apply_vision(doc, read, cfg.parsing)
     assert doc.pages[0].method == "ocr" and doc.pages[0].low_quality and doc.pages[0].text == before
+
+
+async def test_partly_unreadable_page_is_reported_and_only_its_text_is_indexed(cfg):
+    page = ParsedPage(1, "", "ocr", confidence=0.3, coverage=0.2)
+    doc = ParsedDocument([page], [])
+
+    async def read(image):
+        return "Ödeme süresi [okunmuyor] gündür.\n\n[okunmuyor]"
+
+    await apply_vision(doc, read, cfg.parsing)
+    assert page.method == "vision" and page.low_quality
+    assert [b.text for b in doc.blocks] == ["Ödeme süresi [okunmuyor] gündür."]
 
 
 async def test_good_pages_never_go_to_vision(parse, cfg):

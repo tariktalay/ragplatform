@@ -6,11 +6,11 @@ import type { Question } from './ConfirmDialog'
 import { type MenuButton, ShowMenu } from './Sidebar'
 
 interface Props {
-  shared: boolean; documents?: Doc[]; menuButton: MenuButton
+  shared: boolean; maxMb: number; documents?: Doc[]; menuButton: MenuButton
   confirm: (q: Question) => void; onAsk: (d: Doc) => void; refresh: () => Promise<void>; say: (text: string) => void
 }
 
-export function DocumentList({ shared, documents, menuButton, confirm, onAsk, refresh, say }: Props) {
+export function DocumentList({ shared, maxMb, documents, menuButton, confirm, onAsk, refresh, say }: Props) {
   const [filter, setFilter] = useState('')
   const [uploading, setUploading] = useState(0)
   const [problems, setProblems] = useState<string[]>([])
@@ -20,7 +20,7 @@ export function DocumentList({ shared, documents, menuButton, confirm, onAsk, re
   async function upload(files: File[]) {
     setProblems([])
     for (const f of files) {
-      const reason = rejection(f)
+      const reason = rejection(f, maxMb)
       if (reason) { setProblems((p) => [...p, reason]); continue }
       setUploading((n) => n + 1)
       try {
