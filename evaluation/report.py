@@ -1,6 +1,6 @@
 """Ölçüm kayıtlarından belge türüne göre sonuç tablosu yazar (TESTING.md, bölüm 5).
 
-    uv run --project backend python -m evaluation.report tuning      (ya da final, english)
+    PYTHONPATH=backend uv run --project backend python -m evaluation.report tuning      (ya da final, english)
 """
 
 import json
@@ -49,7 +49,8 @@ def total(name: str, runs: list[list[dict]], questions: dict[str, Question]) -> 
     cited = [r["cited"] for r in rows if questions[r["id"]].answerable and r["cited"] is not None]
     return " | ".join([f"| {name}", ", ".join(share(run) for run in runs), f"{sum(cited)}/{len(cited)}" if cited else "yok", share(absent),
                        str(sum(r["grade"] == "fabricated" for r in rows)), str(sum(r["status"] == "error" for r in rows)),
-                       f"{number(median(r['seconds'] for r in rows), 1)} sn", f"{number(median(r['tokens'] for r in rows))} |"])
+                       f"{number(median(r['seconds'] for r in rows), 1)} / {number(max(r['seconds'] for r in rows), 1)} sn",
+                       f"{number(median(r['tokens'] for r in rows))} / {number(max(r['tokens'] for r in rows))} |"])
 
 
 def in_language(rows: list[dict]) -> str:
@@ -73,7 +74,7 @@ def main(split: str) -> None:
     runs = {name: [read_run(p)
                    for p in (RESULTS / f"{split}-{m}{end}.jsonl" for end in ("", "-2", "-3")) if p.exists()] for m, name in MODES.items()}
     runs = {name: files for name, files in runs.items() if files}
-    print("| Yöntem | Doğru, koşu başına | Doğru sayfa | Doğru reddetme | Uydurma | Hata | Ortanca süre | Ortanca token |\n|---|---|---|---|---|---|---|---|")
+    print("| Yöntem | Doğru, koşu başına | Doğru sayfa | Doğru reddetme | Uydurma | Hata | Süre, ortanca / en uzun | Token, ortanca / en çok |\n|---|---|---|---|---|---|---|---|")
     for name, files in runs.items():
         print(total(name, files, questions))
     print(f"\n| Tür | Soru | {' | '.join(runs)} |\n|---|---|{'---|' * len(runs)}")

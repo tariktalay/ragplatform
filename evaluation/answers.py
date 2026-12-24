@@ -13,6 +13,7 @@ ayrı koşuların farkından değil, aynı cevabın iki hâlinden okunur: python
 import argparse
 import asyncio
 import json
+import os
 import time
 from collections import Counter, defaultdict
 from contextvars import ContextVar
@@ -175,6 +176,14 @@ def summary(rows: list[dict]) -> str:
                       f"ücret {sum(r['usd'] for r in rows):.4f} dolar, elenen cümle {sum(r.get('dropped') or 0 for r in rows)}"])
 
 
+def require_writable(folder: Path = RESULTS) -> None:
+    """Koşu ücretlidir; sonucun yazılamayacağı koşu bittikten sonra değil, başlamadan anlaşılsın."""
+    folder.mkdir(exist_ok=True)
+    if not os.access(folder, os.W_OK):
+        raise SystemExit(f"{folder} klasörüne yazılamıyor. Linux'ta komuta kendi kullanıcını ekle: "
+                         'docker compose run --rm --user "$(id -u):$(id -g)" evaluation ...')
+
+
 async def main() -> None:
     args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     args.add_argument("--split", choices=["tuning", "final", "english"], default="tuning")
@@ -186,6 +195,7 @@ async def main() -> None:
     args.add_argument("--rejected", action="store_true", help="elenen cümleleri nedeniyle yaz")
     args.add_argument("--name", default="", help="sonuç dosyasının adı")
     a = args.parse_args()
+    require_writable()
     settings, cfg = get_settings(), changed(get_rag_config(), a.set)
     questions = [q for q in load_questions(a.split) if not a.only or q.id in a.only.split(",")]
     db = Database(settings.database_url, max_size=a.parallel + 2)
@@ -219,7 +229,6 @@ async def main() -> None:
         finally:
             await bench.close()
     await db.close()
-    RESULTS.mkdir(exist_ok=True)
     name = a.name or f"{a.split}-{a.mode}{'-arsiv' if a.wide else ''}"
     (RESULTS / f"{name}.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
     print(summary(rows))

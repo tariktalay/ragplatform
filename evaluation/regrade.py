@@ -3,8 +3,8 @@
 Notlayıcıda ya da beklenen bilgide bir kusur düzeltilince bütün yöntemler aynı kuralla, aynı cevaplar üzerinden yeniden sayılır;
 yeniden koşmak, düzeltmenin etkisini modelin koşular arası oynamasıyla karıştırırdı.
 
-    uv run --project backend python -m evaluation.regrade english            değişecekleri gösterir
-    uv run --project backend python -m evaluation.regrade english --write    kayıtlara yazar
+    PYTHONPATH=backend uv run --project backend python -m evaluation.regrade english            değişecekleri gösterir
+    PYTHONPATH=backend uv run --project backend python -m evaluation.regrade english --write    kayıtlara yazar
 """
 
 import json
