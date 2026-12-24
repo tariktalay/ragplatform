@@ -23,9 +23,10 @@ import httpx
 from pydantic import BaseModel
 
 from app.agent.loop import AgentRunner
+from app.answer.calculate import format_number
+from app.answer.check import ABSENCE
 from app.answer.schema import Answer, Calculation
 from app.answer.standard import Answerer
-from app.answer.verify import _ABSENCE, format_number
 from app.clients.embed import Embedder
 from app.clients.llm import LLM, InvalidModelOutput, ModelUnavailable
 from app.clients.rerank import Reranker
@@ -54,7 +55,7 @@ class BaselineAnswer(BaseModel):
 
 def admits_absence(answer: str) -> str | None:
     """Tabanın ayrı bir "bulunamayan" alanı yok, "belgede yazmıyor" sözünü cevabın içinde söylüyor. Bu uydurma sayılmaz."""
-    return answer if _ABSENCE.search(fold(answer)) else None
+    return answer if ABSENCE.search(fold(answer)) else None
 
 
 async def baseline(bench: Bench, llm: LLM, q: Question) -> dict:
