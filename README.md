@@ -1,12 +1,12 @@
 # Belge Analiz
 
-Belgelerine Türkçe ya da İngilizce soru sorarsın; cevap yalnızca belgelerde yazanlardan gelir ve her cümle kaynağındaki sayfayı açar. Belgede olmayan bilgi için "belgelerinde yok" der.
+Belgelerine Türkçe ya da İngilizce soru sorarsın; cevap yalnızca belgelerde yazanlardan gelir ve her cümle kaynağındaki sayfayı açar. Belgede olmayan bilgi için "belgelerinde yok" der. Ölçümde kalan hatalar [TESTING.md](TESTING.md#8-başarısız-olduğu-ya-da-yetersiz-kaldığı-durumlar) içinde.
 
 - PDF, JPG ve PNG okur, taranmış sayfaları tanır.
 - **Standart mod** sabit adımlarla cevaplar. **Ajan modu** belgeleri kendisi araştırır ve belgeleri tablo hâlinde karşılaştırır.
 - **Derin araştırma** açıkken yalnızca sohbetteki belgeler değil, erişebildiğin bütün belgeler aranır.
 - Selam, teşekkür ya da belge dışı bir mesaja da karşılık verir, ama **yalnızca belgelerden cevap verdiğini söyler**. Bu cevapların metni sabittir, model yazmaz.
-- Kurum içinde, internete kapalı çalışacak biçimde kuruldu. Dışarı çıkan tek bağlantı dil modeli adresidir; o da kurum içindeki bir modele çevrilebilir.
+- Kurum içinde, internete kapalı çalışacak biçimde kuruldu. Belge ve soru içeriği yalnızca dil modelinin (yazıldıysa dış arama sunucusunun) adresine gider; o da kurum içindeki bir modele çevrilebilir.
 
 > Dil modeli adresi dışarıdaysa (örnek ayarda Wiro) soruyla ilgili belge bölümleri ve iyi okunamayan sayfaların görüntüleri o adrese gider. Gizli belgeleri yalnızca kurum içi modelle kullan.
 
@@ -29,7 +29,7 @@ Gerekenler: Docker (Compose v2), en az 8 GB'ı Docker'a ayrılmış bellek, yakl
 ```
 
 1. İlk çalıştırma `.env` dosyasını oluşturur, veritabanı parolalarını üretir ve dil modeli anahtarını ister.
-2. `.env` içindeki `LLM_API_KEY` satırını doldur ve betiği yeniden çalıştır. Örnek ayar Wiro'dur: anahtar, hesabındaki [proje sayfasından](https://wiro.ai/panel/project) alınır. Projenin türü "API Key Only" ise anahtarın kendisi, "Signature" ise `ANAHTAR:GİZLİ_ANAHTAR` biçiminde ikisi yazılır. Başka sağlayıcı için [hazır satırlar](docs/kurulum.md#başka-bir-model-ya-da-sağlayıcı).
+2. `.env` içindeki `LLM_API_KEY` satırını doldur ve betiği yeniden çalıştır. Örnek ayar Wiro'dur: Wiro hesabındaki projenin anahtarı yazılır. Projenin türü "API Key Only" ise anahtarın kendisi, "Signature" ise `ANAHTAR:GİZLİ_ANAHTAR` biçiminde ikisi yazılır. Başka sağlayıcı için [hazır satırlar](docs/kurulum.md#başka-bir-model-ya-da-sağlayıcı).
 3. Betik bitince adresi ve iki örnek kullanıcının parolasını yazar. Parolalar bir daha gösterilmez.
 
 Kullanıcı eklemek ya da parola yenilemek için:
@@ -47,6 +47,8 @@ docker compose up -d --build --wait
 ```bash
 docker compose exec worker python -m app.ingest.reindex
 ```
+
+Örnek ayarla 1.000 soru yaklaşık 0,3-0,8 dolar tutar. Anahtarsız, sahte modelle denemek için: [geliştirme rehberi](docs/gelistirme.md#yerelde-çalışma).
 
 Denemek için hazır belgeler [evaluation/documents](evaluation/documents) klasöründedir. Hepsi kurgudur.
 
@@ -105,7 +107,7 @@ uv run --project backend --group ingest pytest backend evaluation gateway
 cd web && npm ci && npx playwright test
 ```
 
-`--group ingest` belge okuma kütüphanelerini (Docling, PyTorch) indirir. Belge okuma testleri ayrıca `models/` klasörünü ister; `./baslat.sh` bir kez çalışınca hazır olur. Klasör yokken 30 test nedeni yazılarak atlanır, geri kalanı koşar. **Arayüz testleri gerçek belge işlediği için `models/` olmadan başlamaz.** Onlardan önce ilk komutu bir kez çalıştır; kütüphaneler inmemişse test sunucusu süresinde açılamayabilir.
+`--group ingest` belge okuma kütüphanelerini (Docling, PyTorch) indirir. Belge okuma testleri ayrıca `models/` klasörünü ister; `./baslat.sh` bir kez çalışınca hazır olur. Klasör yokken 32 test nedeni yazılarak atlanır, geri kalanı koşar. **Arayüz testleri gerçek belge işlediği için `models/` olmadan başlamaz.** Onlardan önce ilk komutu bir kez çalıştır; kütüphaneler inmemişse test sunucusu süresinde açılamayabilir.
 
 ## Bilinen sınırlar
 
@@ -115,7 +117,7 @@ cd web && npm ci && npx playwright test
 - `web` kapsayıcısının dışarı çıkışını sunucunun güvenlik duvarı kapatmalı; ayrıntı [compose.yaml](compose.yaml) içinde.
 - Word ve Excel dosyaları okunmaz.
 - Doğrulama bazen doğru bir cümleyi eler. Böyle durumda ekranda kaç cümlenin gösterilmediği yazar.
-- Bir belge silinince ondan alınan alıntılar da silinir, ama eski sohbetlerdeki cevap cümleleri kalır. Cümlenin de gitmesi için sohbet silinmelidir.
+- Bir belge silinince ondan alınan alıntılar da silinir, ama eski sohbetlerdeki cevap cümleleri kalır. Sohbet silme henüz yok.
 
 ## Belgeler
 

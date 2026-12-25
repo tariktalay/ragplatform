@@ -18,7 +18,7 @@
 | Karşılaştırma sorusu | Standart, ajan | Doğru cevap, üç koşu: 8/12, **12/12**. Derin aramada 4/12, **11/12** | Ajan modu; arayüz bu soruda onu öneriyor |
 | Standart modda belge belge arama | Kapalı, açık | Doğru cevap: sohbette 15/24, 21/24; arşivde 8/24, 17/24 (yalnız belge seçimiyle 13/24). Açıkken belgede olmayan başlığı başka bilgiyle dolduruyor | Kapalı; karşılaştırma ajan modunun işi |
 | Ajan modunun varsayılan olması | Açık, kapalı | Ortanca: 33,2 sn ve 9.224 token; standart 13,8 sn ve 4.050 token | Kapalı, isteyen açıyor |
-| "Belgede yok" eşiği | Standart 0,02, karşılaştırma hücresi 0,1 | Standart: konu dışı sorular 0,007 altında, cevaplı en düşük soru 0,026. Hücre: olmayan başlık 0,06 altında, olan 0,20 üstünde | Eşik iki grubun arasında |
+| "Belgede yok" eşiği | Standart 0,02, karşılaştırma hücresi 0,1 | Standart: konu dışı sorular 0,007 altında, cevaplı en düşük soru 0,026. Hücre: olmayan başlık 0,06 altında, olan 0,20 üstünde. Sonraki ölçüm bunu bozdu: olmayan bir başlık 0,47, olan bir başlık 0,08 aldı | Eşik ilk ölçümde iki grubun arasındaydı; yanlış tarafta kalan hücre "belirsiz" oluyor |
 | Ajanın süre sınırı | 90 sn, 120 sn | 90 sn'de 6 koşunun 2'si kesildi; 120 sn ve ara kayıtla 8 koşunun 8'i tamam | 120 sn |
 | Vektör dizini | Tam tarama | Arama süresi: 2.000 parça 0,04 sn, 10.000 parça 0,23 sn, 30.000 parça 0,83 sn | Şimdilik dizin yok |
 | Sohbetin kapısı | Yalnız etiket, etiket + boş arama | 62 belge sorusu üçer kez etiketlendi, etiket tek başına da hiç yanılmadı | İkisi birlikte. Ölçüm zorunlu kılmıyor; boş arama şartı ucuz bir emniyet |

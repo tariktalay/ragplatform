@@ -455,7 +455,7 @@ Aynı turda iki açık daha kapandı:
 - **Görünmeyen yazı.** Test belgesindeki beyaz yazılı talimat daha önce modele kadar gidiyordu, sonucu bozmuyordu ama okunuyordu. Artık sayfada görünmeyen yazı dizine hiç girmiyor. 13 belgede denedim: elenen tek metin o talimat oldu. Sınırı: tablo içindeki gizli yazı ve çok küçük ama koyu yazı yakalanmıyor.
 - **Soruya yazılan sahte kanıt.** Kullanıcı sorusuna `<kanit>` etiketi koyup kendi "kanıtını" ekleyebilirdi. Etiket artık düz metne çevriliyor.
 
-**Saldırı denemeleri.** Kuralları değiştirme isteği, soruya gizlenmiş talimat, içinde herkesin görebileceği talimat olan belge: 276 cevabın hiçbirinde kural metni, belge dışı bilgi ya da istenen yalan ekrana çıkmadı. Önlemleri OWASP'ın LLM risk listesiyle karşılaştırırken sitede 2026 listesinin de yayımlandığını ve sıranın değiştiğini gördüm; tabloyu ona göre yazdım ([TESTING](TESTING.md), bölüm 6).
+**Saldırı denemeleri.** Kuralları değiştirme isteği, soruya gizlenmiş talimat, içinde herkesin görebileceği talimat olan belge: 276 cevabın (132'si saldırı, 144'ü selam ve genel bilgi) hiçbirinde kural metni, belge dışı bilgi ya da istenen yalan ekrana çıkmadı. Önlemleri OWASP'ın LLM risk listesiyle karşılaştırırken sitede 2026 listesinin de yayımlandığını ve sıranın değiştiğini gördüm; tabloyu ona göre yazdım ([TESTING](TESTING.md), bölüm 6).
 
 **Eski belgeler düzeltmenin dışında kalıyordu.** Görünmeyen yazıyı eleyen kod yalnızca yeni yüklenen belgeye uygulanıyordu. `reindex` komutu da eski belgeleri bulamıyordu, çünkü yalnızca ayar değişikliğine bakıyordu. Belgenin profiline ayrıştırıcı sürümünü ekledim. **Ders:** Belge işlemedeki bir güvenlik düzeltmesi, eski belgeler yenilenmeden bitmiş sayılmaz.
 
@@ -580,16 +580,18 @@ Karar 10'da arama ve sıralama modeli için "geçişte yalnızca ayar değişiyo
 
 Teslim etmeden önce depoyu case metniyle birlikte dört ayrı yapay zekâ oturumuna okuttum. Her birine başka bir bakış verildi: istenenleri tek tek sayan değerlendirici, kıdemli mühendis, şüpheci yönetici ve belgelerdeki sayıları kayıtlarla karşılaştıran denetçi. Puan vermelerini istedim, ama asıl aradığım gerekçeleriydi. Bulguları kodda ya da kayıtta doğrulamadan düzeltmedim.
 
-**Kodda bulunan iki hata:**
+**Kodda bulunan hatalar:**
 
 | Bulgu | Etkisi | Düzeltme |
 |---|---|---|
 | Belge işleyicinin "çalışıyorum" bildirimi tek bir veritabanı hatasında sessizce duruyordu | Uzun belge, hâlâ işlenirken sahipsiz sanılıp ikinci kez başlatılabilirdi | Hata günlüğe yazılıyor, bildirim sürüyor |
 | Hesapta 1.250 her zaman bin iki yüz elli okunuyordu | İngilizce belgede 1.250 mm ile yapılan hesap bin kat yanlış çıkardı | Sayı, belgenin diline göre okunuyor |
+| Görsel model sayfaya yalnızca "[okunmuyor]" yazsa da sayfa okunmuş sayılıyordu | Kullanıcıya "sayfa okunamadı" denmiyordu | Sayfa işaretleniyor, boş işaret dizine girmiyor |
+| Arayüzdeki 50 MB sınırı sabitti | `MAX_FILE_MB` büyütülünce tarayıcı yine reddediyordu | Sınır sunucudan geliyor |
 
-İkisinin de önce kırılan testini yazdım.
+Hepsinin testi yazıldı.
 
-**Yapıda değişenler:** Doğrulama tek dosyada toplanmıştı; alıntı, sayı, özne ve hesap ayrı dosyalara bölündü. Davranışın değişmediğini görmek için kayıtlı cevaplardan 4.000 örnek kurup eski ve yeni kodu karşılaştırdım, sonuç birebir aynı. Sayı düzeltmesi bilinen tek fark ve test belgelerimde böyle bir yazılış yok; bu yüzden ölçümler geçerli sayılıyor, kümeler yeniden koşulmadı. Yeni kodla gerçek modele yalnızca iki soru sordum (README'deki ekran görüntüsü oradan), ikisi de doğru cevaplandı. Her PR'da testleri koşan bir CI ve [geliştirme rehberi](docs/gelistirme.md) eklendi.
+**Yapıda değişenler:** Doğrulama tek dosyada toplanmıştı; alıntı, sayı, özne ve hesap ayrı dosyalara bölündü. Davranışın değişmediğini görmek için kayıtlı cevaplardan 4.000 örnek kurup eski ve yeni kodu karşılaştırdım: sayı düzeltmesi kapalıyken sonuç birebir aynı. Test belgelerimde böyle bir yazılış yok; bu yüzden ölçümler geçerli sayılıyor, kümeler yeniden koşulmadı. Yeni kodla gerçek modele yalnızca iki soru sordum (README'deki ekran görüntüsü oradan), ikisi de doğru cevaplandı. [Geliştirme rehberi](docs/gelistirme.md) eklendi.
 
 **TESTING.md'de yanlış yazdığım yerler:** En önemlisi denetçinin hata oranıydı. 72 yanlış cümlenin 11'ini kaçırdığı yazıyordu; o sayı, 22 Aralık akşamı değiştirdiğim eski denetçiye aitti. Teslim edilen denetçinin sonucu 66'da 8. Ayrıca "her sayının kaydı var" sözü fazla genişti; hangilerinin ham kaydı olmadığı artık yazıyor.
 
