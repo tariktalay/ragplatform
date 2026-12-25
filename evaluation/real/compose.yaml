@@ -1,0 +1,29 @@
+# Gerçek test kümesinin ayrı kurulumu: kendi veritabanı, kendi imaj adları. Asıl kurulumun verisine ve imajlarına dokunmaz.
+# Depo kökünden:
+#   docker compose -f compose.yaml -f evaluation/real/compose.yaml up -d --build worker llm-gateway rerank
+#   docker compose -f compose.yaml -f evaluation/real/compose.yaml run --rm evaluation python -m evaluation.real_load load
+# .env ve models/ başka klasördeyse: --env-file /yol/.env ve MODELS_DIR=/yol/models
+name: gercek-kume
+
+services:
+  migrate: { image: gercek-kume-app }
+  api: { image: gercek-kume-app }
+  runner: { image: gercek-kume-app }
+  evaluation:
+    image: gercek-kume-app
+    volumes: ["${MODELS_DIR:-./models}/embed:/models/embed:ro"]
+  worker:
+    image: gercek-kume-worker
+    volumes: ["${MODELS_DIR:-./models}:/models:ro"]
+  model-init:
+    image: gercek-kume-worker
+    volumes: ["${MODELS_DIR:-./models}:/models:ro"]  # modeller asıl kurulumda inmiş olmalı
+  embed:
+    volumes: ["${MODELS_DIR:-./models}:/models:ro"]
+  rerank:
+    volumes: ["${MODELS_DIR:-./models}:/models:ro"]
+  llm-gateway:
+    image: gercek-kume-gateway
+    environment: { LLM_BUDGET_USD: "${REAL_BUDGET_USD:-2}" }  # bu kurulumun kendi harcama sınırı
+  web:
+    image: gercek-kume-web

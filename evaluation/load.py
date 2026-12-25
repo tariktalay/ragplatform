@@ -8,11 +8,12 @@ import json
 import os
 import re
 import time
+from typing import Literal
 from uuid import UUID
 
 import psycopg
 
-from app.config import get_settings
+from app.config import Settings, get_settings
 from app.db import Database
 from app.ingest.accept import accept, create_document
 from app.ingest.worker import original_path
@@ -52,6 +53,26 @@ def page_error(got: str, truth: str, repeated: set[str]) -> tuple[float, int, in
     return Levenshtein.normalized_distance(plain(got), plain("\n".join(kept))), lost, len(set(expected))
 
 
+async def upload(db: Database, settings: Settings, user: UUID, name: str, data: bytes, visibility: Literal["private", "shared"] = "private") -> UUID:
+    file = accept(data, name)
+    async with db.user_tx(user) as c:
+        document, created = await create_document(c, user, file, visibility)
+        if created:
+            target = original_path(settings.files_dir, document)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(file.data)
+    return document
+
+
+async def wait_until_read(db: Database, user: UUID) -> int:
+    while True:
+        async with db.user_tx(user) as c:
+            rows = await (await c.execute("SELECT id, status FROM documents")).fetchall()
+        if not any(r[1] in ("queued", "processing") for r in rows):
+            return len(rows)
+        await asyncio.sleep(1)
+
+
 async def main() -> None:
     settings = get_settings()
     user = evaluation_user()
@@ -60,24 +81,9 @@ async def main() -> None:
     started = time.monotonic()
     names = {}
     for path in sorted(DOCS.iterdir()):
-        if path.suffix not in (".pdf", ".jpg", ".png"):
-            continue
-        file = accept(path.read_bytes(), path.name)
-        async with db.user_tx(user) as c:
-            document, created = await create_document(c, user, file, "private")
-            if created:
-                target = original_path(settings.files_dir, document)
-                target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_bytes(file.data)
-        names[document] = path.name
-    while True:
-        async with db.user_tx(user) as c:
-            rows = await (await c.execute("SELECT id, status FROM documents")).fetchall()
-        waiting = [r for r in rows if r[1] in ("queued", "processing")]
-        if not waiting:
-            break
-        await asyncio.sleep(1)
-    print(f"{len(rows)} belge, {time.monotonic() - started:.0f} sn")
+        if path.suffix in (".pdf", ".jpg", ".png"):
+            names[await upload(db, settings, user, path.name, path.read_bytes())] = path.name
+    print(f"{await wait_until_read(db, user)} belge, {time.monotonic() - started:.0f} sn")
     async with db.user_tx(user) as c:
         for document, name in names.items():
             status, chunks = await (await c.execute(

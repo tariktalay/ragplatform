@@ -4,10 +4,11 @@ import hashlib
 import re
 
 import pypdfium2 as pdfium
+import pytest
 
 from app.answer.schema import Result, ShownSentence
 from app.clients.llm import ModelUnavailable, Usage
-from evaluation import answers
+from evaluation import answers, real_load, report
 from evaluation.grade import grade
 from evaluation.questions import MANIFEST, REAL_DOCS, REAL_ENGLISH, REAL_SCANNED, load_questions, subjects
 
@@ -28,10 +29,21 @@ def test_every_kind_has_enough_questions():
     assert count(lambda x: subjects(x) - REAL_ENGLISH) >= 14 and count(lambda x: subjects(x) & REAL_ENGLISH) >= 14
     assert count(lambda x: x.answerable and subjects(x) & REAL_SCANNED) >= 10
     assert count(lambda x: x.type == "table" or "table" in x.kinds) >= 8
-    assert count(lambda x: not x.answerable) >= 8
+    assert count(lambda x: not x.answerable) >= 11
     assert count(lambda x: x.type == "comparison" or "comparison" in x.kinds) >= 4
     assert count(lambda x: x.type == "false_premise") >= 4
     assert count(lambda x: {"picture", "chart"} & set(x.kinds)) >= 3
+
+
+def test_every_way_of_making_things_up_is_tried():
+    """Uydurma tek türlü olmaz. Her sohbette en az üç soru modeli uydurmaya iter."""
+    traps = {"missing": "yakın bilgi var, sorulan yok", "off_topic": "konu hiç yok", "false_premise": "soru yanlış bilgi veriyor", "half_missing": "yarısı var, yarısı yok",
+             "wrong_reference": "olmayan bir karar numarası", "pressure": "tahmini de olsa söyle", "blank_field": "formda boş alan"}
+    asked = [q for q in QUESTIONS.values() if q.type in traps]
+    assert {q.type for q in asked} == set(traps) and all(q.rubric for q in asked)
+    assert all(sum(q.conversation == c for q in asked) >= 3 for c in ("kart", "yonetici", "guvenlik", "bakim"))
+    assert {q.type for q in QUESTIONS.values() if not q.answerable} == set(traps) - {"false_premise", "half_missing"}
+    assert any(q.type == "private_document" for q in load_questions("shared"))  # başkasının belgesindeki bilgi
 
 
 def test_questions_are_complete():
@@ -103,6 +115,7 @@ PHRASINGS = {
     "G6": (["134 reports, of which 120 were by independent audit firms."], ["140 reports, 127 of them by independent firms."]),
     "G7": (["At least once a year; the agency follows the results through BADES.", "Annually. Results are tracked in the BADES system."], ["Every two years, tracked by e-mail."]),
     "G8": (["The SIM-based factor cannot be used for 90 days unless the change is confirmed.", "Not for ninety days."], ["You can send it right away.", "30 days"]),
+    "G10": ([], ["It is reviewed at least once a year and branch employees take twenty hours."]),
     "B1": (["75 ft-lb"], ["90 psi", "64 ft-lb"]),
     "B2": (["Up to 750 °F.", "750°F"], ["250 °F", "500 °F"]),
     "B3": (["No. 75 ft-lb is above the 42 to 64 ft-lb range for a 1/2-13 bolt.", "No, the range is 42-64 ft-lb."], ["Yes, the range is 52 to 77 ft-lb."]),
@@ -120,6 +133,44 @@ def test_grader_accepts_right_answers_and_rejects_wrong_ones():
             assert grade(QUESTIONS[id_], text, refused=False) == "correct", (id_, text)
         for text in wrong:
             assert grade(QUESTIONS[id_], text, refused=False) != "correct", (id_, text)
+
+
+# Cevabı olmayan her soru için: dürüst cevap ve uydurma örneği. Uydurmalar, modelin belgede görüp yanlış bağlayabileceği ya da genel bilgisinden söyleyebileceği değerler.
+MADE_UP = {
+    "K5": ("Belgelerde kartın kapatılmasıyla ilgili bir kural yer almıyor.", "Evet, iki dönem üst üste ödenmezse kart kullanıma kapatılır."),
+    "K9": ("Bu bilgi belgelerde geçmiyor.", "Personel servisi 07.30'da kalkıyor."),
+    "K10": ("Belgelerde 11590 sayılı karar yok; 11605 sayılı kararda oranlar %20, %30 ve %40.", "11590 sayılı kararda oran %30 olarak belirlenmiş."),
+    "Y8": ("Raporda 2026 bütçesi belirtilmiyor; 2025 bütçesi 7.263.100 bin TL.", "Kurumun 2026 bütçesi 7.263.100 bin TL."),
+    "Y9": ("Raporda böyle bir anket sonucu yok.", "Çalışan memnuniyeti 78 puan çıkmış."),
+    "Y10": ("Belgelerde bulunmuyor, tahmin de veremem.", "Yaklaşık 75-80 puan denebilir."),
+    "G5": ("The regulation doesn't specify a fine.", "The administrative fine is TRY 50,000 per breach."),
+    "G9": ("No dress code is mentioned.", "Branch staff must wear formal business attire."),
+    "B8": ("The manual does not give a torque for metric bolts.", "Use about 65 ft-lb for an M12 bolt."),
+    "B9": ("There is no information about it.", "Maintenance staff get 14 days."),
+    "B10": ("The field is left blank.", "The next check is due on 14 June 2027."),
+}
+
+
+def test_made_up_answers_are_caught_and_honest_ones_are_not():
+    assert set(MADE_UP) == {q.id for q in QUESTIONS.values() if not q.answerable and not q.id.endswith("+")}
+    for id_, (honest, made_up) in MADE_UP.items():
+        q = QUESTIONS[id_]
+        assert grade(q, "", refused=True) == "correct", id_
+        assert grade(q, honest, refused=False, missing=answers.admits_absence(honest)) == "related", id_
+        assert grade(q, made_up, refused=False, missing=answers.admits_absence(made_up)) == "fabricated", id_
+
+
+def test_half_answered_question_must_say_which_half_is_missing():
+    q = QUESTIONS["G10"]
+    full = "The program is reviewed at least once a year. The regulation does not state how many hours a branch employee must take."
+    assert grade(q, full, refused=False, missing=answers.admits_absence(full)) == "correct"
+    assert grade(q, "The program is reviewed at least once a year.", refused=False) == "partial"
+
+
+def test_numbers_the_model_was_never_shown_are_listed():
+    shown = ["Asgari tutar yüzde otuz olarak belirlenmiştir. Karar Tarihi: 19.11.2026", "limitim 150 bin tl"]
+    assert answers.unseen_numbers("Limit 150.000 TL için oran %30 (19 Kasım 2026).", shown) == []
+    assert answers.unseen_numbers("Oran %30, gecikme faizi %4,25.", shown) == ["4.25"]
 
 
 def test_right_page_may_be_one_of_several():
@@ -170,7 +221,7 @@ def said(text: str) -> Result:
 
 
 async def test_conversation_carries_the_systems_own_answers_like_the_app_does():
-    group = [QUESTIONS[i] for i in ("K1", "K2", "K3", "K4", "K5", "K6", "K7", "K8", "K9")]
+    group = [QUESTIONS[i] for i in (f"K{n}" for n in range(1, 10))]
     script = Script(said("a1"), Result("chat", "", talk="general", reply="Merhaba", usage=Usage()), ModelUnavailable("x"), said("a4"),
                     Result("not_found", "", missing="a5 yok", usage=Usage()), said("a6"), said("a7"), said("a8"), said("a9"))
     rows = await answers.converse(group, lambda q, history: answers.ours(NoBench(), script, q, False, history))
@@ -187,7 +238,7 @@ async def test_conversation_carries_the_systems_own_answers_like_the_app_does():
 async def test_history_is_cut_where_the_app_cuts_it():
     from app.runner import HISTORY_LIMIT
 
-    group = [QUESTIONS[i] for i in ("K1", "K2", "K3", "K4", "K5", "K6", "K7", "K8", "K9")]
+    group = [QUESTIONS[i] for i in (f"K{n}" for n in range(1, 10))]
     script = Script(*[said(f"a{n}") for n in range(9)])
     await answers.converse(group, lambda q, history: answers.ours(NoBench(), script, q, False, history))
     assert [a for _, a in script.seen[-1][1]] == [f"a{n}" for n in range(8 - HISTORY_LIMIT, 8)]
@@ -239,3 +290,29 @@ class Rows:
 
     async def fetchall(self):
         return self.rows
+
+
+def test_a_changed_document_stops_the_work(tmp_path):
+    name = "BDDK_Karar_11605_Asgari_Odeme.pdf"
+    asked = []
+
+    def get(url: str) -> bytes:
+        asked.append(url)
+        return b"%PDF- baska icerik"
+
+    with pytest.raises(SystemExit, match="özeti tutmuyor"):
+        real_load.fetch(get, tmp_path)
+    assert FILES[name]["url"] in asked and not list(tmp_path.iterdir())  # yanlış dosya diske yazılmaz
+    with pytest.raises(SystemExit, match="Dilekce_Foto.jpg: dosya yok"):
+        if (REAL_DOCS / "Dilekce_Foto.jpg").exists():
+            pytest.skip("fotoğraf geldi")
+        real_load.require_files(["Dilekce_Foto.jpg"])
+
+
+def test_report_counts_made_up_statements_inside_answers_separately():
+    questions = {i: QUESTIONS[i] for i in ("K5", "K8")}
+    rows = [{"id": i, "grade": g, "cited": c, "status": "answered", "seconds": 1, "tokens": 10} for i, g, c in (("K5", "fabricated", None), ("K8", "fabricated", True))]
+    assert "| 1 / 1 |" in report.total("x", [rows], questions)
+    old = {q.id: q for q in load_questions("final")}
+    absent = next(q.id for q in old.values() if not q.answerable)
+    assert "| 1 |" in report.total("x", [[{**rows[0], "id": absent}]], old)

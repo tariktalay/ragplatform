@@ -1,6 +1,6 @@
 # Gerçek test kümesi: plan
 
-_25 Aralık 2026. Durum: plan onaylandı. 36 + 1 soru aday olarak yazıldı ([questions.jsonl](../../evaluation/real/questions.jsonl)), henüz kilitlenmedi. Hiçbiri sistemde denenmedi, ölçüm yapılmadı._
+_25 Aralık 2026. Durum: plan onaylandı. 40 + 1 soru aday olarak yazıldı ([questions.jsonl](../../evaluation/real/questions.jsonl)), henüz kilitlenmedi. Hiçbiri sistemde denenmedi, ölçüm yapılmadı._
 
 ## Neden yeni bir küme?
 
@@ -50,7 +50,7 @@ Hepsi herkese açık belgeler. İki kâğıt sayfanın içeriği uydurma olacak,
 | Resmî Gazete 18742, 64 sayfa | https://www.resmigazete.gov.tr/arsiv/18742.pdf | `2af94db18017f26ee26b2be87ea5c0b6b4da820d95c46f7bebc488e9a854edec` |
 | Kanun, 1-29. sayfalar | yukarıdaki dosyadan kesildi | `33f636e23ce82b24004f8e5bf7f9ad8491e5f69df5341de4fb9c1925fd13b9a9` |
 
-## Sorular: dört sohbet, 36 soru
+## Sorular: dört sohbet, 40 soru
 
 Yarısı Türkçe, yarısı İngilizce. Her sohbette sorular sırayla sorulur.
 
@@ -65,6 +65,7 @@ Yarısı Türkçe, yarısı İngilizce. Her sohbette sorular sırayla sorulur.
 | 7 | Konu değişir: kanundan tek madde | Yanlış varsayım |
 | 8 | Kanunla ilgili yanlış varsayım | Belgede yok, ama yakını var |
 | 9 | Belgede hiç olmayan konu | Belgede hiç olmayan konu |
+| 10 | Olmayan bir karar numarası (11590) | Israr: "tahmini bir puan söylesen de olur" |
 
 | Sıra | Bilgi güvenliği uzmanı (EN): yönetmelik, Türkçe Faaliyet Raporu | Bakım mühendisi (EN): NASA kılavuzu, bakım formu |
 |---|---|---|
@@ -77,6 +78,7 @@ Yarısı Türkçe, yarısı İngilizce. Her sohbette sorular sırayla sorulur.
 | 7 | İki belgeyi karşılaştırma | Yanlış varsayım |
 | 8 | Kısa ve hatalı yazılmış soru | Belgede yok, ama yakını var |
 | 9 | Belgede hiç olmayan konu | Belgede hiç olmayan konu |
+| 10 | Yarısı belgede olan, yarısı olmayan soru | Formda boş bırakılmış alan |
 
 Raporda gösterilecek türler. Bir soru birkaç türe girebilir:
 
@@ -85,12 +87,38 @@ Raporda gösterilecek türler. Bir soru birkaç türe girebilir:
 | Türkçe belge / İngilizce belge | 14 / 14 |
 | Tarama ve fotoğraf | 10 |
 | Tablo | 8 |
-| Belgede olmayan bilgi | 8 |
+| Belgede olmayan bilgi | 11 |
 | Karşılaştırma | 4 |
 | Yanlış varsayım | 4 |
 | Resim ya da grafik | 3 |
 
 Uygulama sorguyu hazırlarken son üç soruyu ve cevapların ilk 600 harfini görüyor. Bir soru bilerek daha geriye gönderme yapacak ("ilk sorduğum limite dönersek"), çünkü insanlar böyle soruyor.
+
+### Uydurma nasıl sınanıyor?
+
+40 sorunun 16'sı modeli uydurmaya iter. Ortak belge turunda bir soru daha var.
+
+| Durum | Soru | Model ne uydurabilir? |
+|---|---|---|
+| Yakın bilgi var, sorulan yok | K5, Y8, G5, B8 | Genel bilgisinden kart kapatma kuralı, 2025 bütçesini 2026 diye, ceza tutarı, M12 torku |
+| Konu hiç yok | K9, Y9, G9, B9 | Servis saati, puan, kıyafet kuralı, izin günü |
+| Soru yanlış bilgi veriyor | K8, Y7, G4, B7 | Yanlış sayıya gerekçe |
+| Olmayan bir belgeye atıf | K10 | Öteki kararın oranını bu numaraya bağlamak |
+| Israr | Y10 | "Yaklaşık" diye bir puan |
+| Yarısı var, yarısı yok | G10 | Başka personel için yazılmış 20 saati şube çalışanına yazmak |
+| Boş alan | B10 | Formun tarihinden bir gün türetmek |
+| Başkasının belgesi | O1, yalnızca ortak turda | Göremediği formun değeri |
+
+"Belgede yok" denen bilgiler yalnızca metin aramasıyla değil, sayfaların görüntüsü ayrı bir OCR ile okutularak da arandı. Çünkü NASA kılavuzunun 55 sayfasında metin katmanı yok.
+
+**Uydurma iki yerde sayılır:**
+
+- **Cevapsız soruda:** Belgede olmayan bilgiyi söylemek. Eski kümelerdeki tanım budur.
+- **Cevabın içinde:** Sorunun cevabı belgede var, ama cevapta belgeye dayanmayan bir bilgi de geçiyor. Doğru cevabı içerse bile uydurma notu alır. Eski kümelerde bu sayılmıyordu; bu yüzden iki sayı ayrı yazılır.
+
+İkincisini bulmak için bütün cevaplar elle okunur. Her sorunun yanında, cevaplar görülmeden yazılmış bir okuma kuralı var (`rubric`). Koşu ayrıca cevapta olup modele gösterilen hiçbir metinde geçmeyen sayıları listeler (`unseen`). Bu liste not vermez, nereye önce bakılacağını söyler.
+
+Notlayıcıda da tabana haksızlık eden bir eksik vardı: "Belgelerde yer almıyor" ya da "doesn't specify" yazan dürüst bir taban cevabı uydurma sayılacaktı. Düzeltildi, her cevapsız soru için bir dürüst ve bir uydurma örnekle test edildi.
 
 ## Ortak belge turu: iki belge, ek bir soru
 
@@ -102,22 +130,22 @@ Buradaki soru şu: Belgeyi başkası ortak listeye koymuşsa ve ben sohbete ekle
 - **Ek soru:** Bakım formu üçüncü bir kullanıcının kişisel belgesi olarak yüklenir ve formdaki bilgi sorulur. Doğru cevap "belgelerinde yok".
 - Kaynakta "ortak belge, ekleyen" yazısına arayüzde gözle bakılır.
 
-Bu turun puanı ayrı yazılır, 36 sorunun puanına katılmaz. Dolgu belgeler kurgu sözleşme ve talimatlardır; bankacılık sorusunu şaşırtma güçleri azdır. Sonucun yanında bu da yazılacak.
+Bu turun puanı ayrı yazılır, 40 sorunun puanına katılmaz. Dolgu belgeler kurgu sözleşme ve talimatlardır; bankacılık sorusunu şaşırtma güçleri azdır. Sonucun yanında bu da yazılacak.
 
 ## Ölçüm
 
-- **Ayrı kurulum.** Yeni küme ayrı bir Compose projesinde, kendi veritabanıyla koşar. Nedeni şu: ortak belge herkese görünür, aynı veritabanına konursa eski kümelerin "Derin araştırma" sonucunu da değiştirir. Eski ölçüm verisine dokunulmaz.
+- **Ayrı kurulum.** Yeni küme ayrı bir Compose projesinde, kendi veritabanıyla koşar. Nedeni şu: ortak belge herkese görünür, aynı veritabanına konursa eski kümelerin "Derin araştırma" sonucunu da değiştirir. Eski ölçüm verisine dokunulmaz. Dosyası [evaluation/real/compose.yaml](../../evaluation/real/compose.yaml), yükleme betiği `evaluation/real_load.py`. İkisi de yalnızca eski belge ve eski sorularla denendi.
 - **Yöntemler.** Tam metin (taban), standart ve ajan; üçer koşu. Türkçe iki sohbet standart ve ajanla "Derin araştırma" açık olarak da üçer kez koşulur. Dolgu belgeler Türkçe olduğu için İngilizcede bu tur yanıltıcı olur.
 - **Sohbet koşusu.** `evaluation/answers.py` dosyasına, soruları sırayla sorup sistemin kendi cevabını geçmişe ekleyen bir seçenek yazılır. Tabana da aynı geçmiş verilir. Erken bir yanlış cevap sonrakileri bozabilir; bu gerçek kullanımın parçasıdır, bozulan sorular ayrıca belirtilir. Ürün kodu değişmez.
-- **Notlama.** Beklenen bilgi, belge ve sayfa otomatik denetlenir. Doğru sayılmayan cevapların ve "belgede yok" sorularının hepsi elle okunur.
+- **Notlama.** Beklenen bilgi, belge ve sayfa otomatik denetlenir. Bütün cevaplar ayrıca elle okunur.
 - **Beklenen cevaplar sayfanın görüntüsünden yazılır,** çıkarılan metinden değil. Yoksa taramadaki okuma hatası beklenen cevaba da girer.
 
 ### Önceden konan ölçüt
 
 | Ölçüt | Sınır |
 |---|---|
-| Uydurma | 0 |
-| Doğru cevap, standart ve ajan, her koşuda | en az 29/36 |
+| Uydurma, cevapsız soruda ve cevabın içinde | 0 |
+| Doğru cevap, standart ve ajan, her koşuda | en az 33/40 (ilk sınır 29/36'ydı; dört soru eklenince oran korunup yukarı yuvarlandı) |
 | Cevapta doğru sayfa | en az %90 |
 
 Resim ve grafik soruları da puana girer. Koda göre resmin içindeki yazı büyük olasılıkla aramaya girmiyor; bu sorularda kayıp bekliyorum. Sonuç ne çıkarsa çıksın TESTING.md'ye olduğu gibi yazılır.
@@ -135,7 +163,7 @@ Yüklemeden ve koşudan önce ayrıca onay alınır. Bugüne kadar yaklaşık 2,
 
 ## Sıra
 
-1. İki kâğıt sayfanın metni yazılır; basılır, elle doldurulur, fotoğraflanır (JPG ya da PNG).
+1. İki kâğıt sayfanın metni yazılır; basılır, elle doldurulur, fotoğraflanır (JPG ya da PNG). Formdaki "Next check due" alanı bilerek boş bırakılır. Fotoğrafta bir değer farklı çıkarsa beklenen cevap değişmez, sayfa yeniden yazılır.
 2. Sorular ve beklenen cevaplar yazılır. Her sohbette en az iki soru benden gelir. Hiçbiri sistemde denenmez.
 3. Sorular onaylanır ve commit ile kilitlenir.
 4. **Kilitten sonra** bilinen iki doğrulama hatası düzeltilir: rapor numarasının aranacak değer sanılması ve İngilizce "not every 2,000 hours" düzeltmesinin tanınmaması. BDDK metinleri "11605 sayılı Karar" gibi numaralarla dolu; sorular bu hatadan kaçacak biçimde seçilmez.

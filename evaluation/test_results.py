@@ -6,7 +6,7 @@ from evaluation.answers import RESULTS, require_writable, score
 from evaluation.questions import load_questions
 
 
-@pytest.mark.parametrize("split", ["tuning", "final", "english"])
+@pytest.mark.parametrize("split", ["tuning", "final", "english", *(s for s in ("real", "shared") if list(RESULTS.glob(f"{s}-*.jsonl")))])
 def test_every_stored_grade_comes_from_todays_grader(split):
     """Notlayıcı değişip eski kayıtlar yenilenmezse kümeler ve yöntemler ayrı kurallarla karşılaştırılmış olur."""
     questions = {q.id: q for q in load_questions(split)}

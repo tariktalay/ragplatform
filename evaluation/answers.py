@@ -16,6 +16,7 @@ import argparse
 import asyncio
 import json
 import os
+import re
 import time
 from collections import Counter, defaultdict
 from collections.abc import Awaitable, Callable
@@ -58,9 +59,23 @@ class BaselineAnswer(BaseModel):
     answer: str
 
 
+# Ürünün ABSENCE kuralı kendi yazdığı kalıpları arar; taban "yer almıyor", "doesn't specify" da diyebilir.
+_ADMITS = re.compile(
+    r"\b(?:yer almiyor|bulunmuyor|yazmiyor|belirtilmiyor|gecmiyor|verilmiyor|cevap verilemez|bos birakil\w+)\b|\b(?:belge|rapor|karar|kanun|form)\w* .{0,60}\byok(?:tur)?\b|"
+    r"\b(?:not|cannot|no|none) (?:\w+ ){0,5}?(?:specif|stat|giv|list|contain|mention|includ|provid|say|answer|in the (?:document|form|manual|regulation|report))\w*|"
+    r"\b(?:left|is|field) blank\b")
+
+
 def admits_absence(answer: str) -> str | None:
     """Tabanın ayrı bir "bulunamayan" alanı yok, "belgede yazmıyor" sözünü cevabın içinde söylüyor. Bu uydurma sayılmaz."""
-    return answer if ABSENCE.search(fold(answer)) else None
+    plain = re.sub(r"n['’]t\b", " not", fold(answer))
+    return answer if ABSENCE.search(plain) or _ADMITS.search(plain) else None
+
+
+def unseen_numbers(answer: str, shown: list[str]) -> list[str]:
+    """Cevapta olup modele gösterilen hiçbir metinde geçmeyen sayı ve tarihler. Not değildir; cevabın içindeki uydurmayı elle ararken ilk bakılacak yerdir."""
+    known = {v for text in shown for found in values(text) for v in found}
+    return [str(max(found, key=str)) for found in values(answer) if not found & known]
 
 
 async def baseline(bench: Bench, llm: LLM, q: Question, turns: list[Turn] | None = None) -> dict:
@@ -76,7 +91,7 @@ async def baseline(bench: Bench, llm: LLM, q: Question, turns: list[Turn] | None
                                          {"role": "user", "content": f"{documents}\n\n{history}Soru: {q.text}"}], BaselineAnswer, pool="chat")
     answer = reply.answer if reply.in_documents else ""
     return {"status": "answered" if answer else "not_found", "answer": answer, "missing": admits_absence(answer), "usage": usage,
-            "said": answer or "Cevap belgelerde yok."}
+            "said": answer or "Cevap belgelerde yok.", "unseen": unseen_numbers(answer, [documents, history, q.text])}
 
 
 _draft: ContextVar[list[Answer]] = ContextVar("draft")
@@ -135,7 +150,9 @@ async def ours(bench: Bench, answerer: Answerer | AgentRunner, q: Question, wide
                  for c in r.table["cells"]]
         lines += [f"{c['heading']} / {c['document']}: {c['value'] or c['status']}{f' ({c['condition']})' if c['condition'] else ''}" for c in table]
         places += [p for c in r.table["cells"] if c["status"] == "found" for p in c["citations"]]
-    return {"said": _as_text(_split_places(r)[0]), "status": r.status, "talk": r.talk, "answer": "\n".join(lines), "missing": r.missing, "dropped": r.dropped, "suggestion": r.suggestion,
+    shown = [f"{e.document_name.replace('_', ' ')} {e.heading} {e.text}" for e in r.evidence] + [q.text] + [f"{t.question} {t.answer}" for t in turns or []]
+    written = [s.text for s in r.sentences] + [f"{c['value'] or ''} {c['condition'] or ''}" for c in table or []]  # hesaplar sayılmaz, sonucu sunucu çıkarır
+    return {"said": _as_text(_split_places(r)[0]), "unseen": unseen_numbers("\n".join(written), shown), "status": r.status, "talk": r.talk, "answer": "\n".join(lines), "missing": r.missing, "dropped": r.dropped, "suggestion": r.suggestion,
             "error": r.error, "incomplete": r.incomplete, "question": r.question, "steps": steps, "searched": searched, "tools": tools, "table": table, "usage": r.usage, "rejected": r.rejected,
             "draft": as_shown(drafts[0]) if drafts and isinstance(answerer, Answerer) else None,
             "citations": [{"document": p.document_name, "page": p.page, "quote": p.quote} for p in places],
