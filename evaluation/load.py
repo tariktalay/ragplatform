@@ -21,6 +21,7 @@ from evaluation.questions import DOCS
 
 TRUTH = json.loads((DOCS.parent / "ground_truth.json").read_text(encoding="utf-8"))
 USER = "olcum"
+USERS = {"real": "gercek", "shared": "gercek_soran"}  # öteki kümeler USER ile sorulur
 
 
 def evaluation_user(name: str = USER) -> UUID:

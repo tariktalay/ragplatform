@@ -1,6 +1,6 @@
 # Gerçek test kümesi: plan
 
-_25 Aralık 2026. Durum: plan onaylandı. Sorular henüz yazılmadı, ölçüm yapılmadı._
+_25 Aralık 2026. Durum: plan onaylandı. 36 + 1 soru aday olarak yazıldı ([questions.jsonl](../../evaluation/real/questions.jsonl)), henüz kilitlenmedi. Hiçbiri sistemde denenmedi, ölçüm yapılmadı._
 
 ## Neden yeni bir küme?
 
