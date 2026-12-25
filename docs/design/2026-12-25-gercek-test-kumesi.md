@@ -118,7 +118,7 @@ Uygulama sorguyu hazırlarken son üç soruyu ve cevapların ilk 600 harfini gö
 
 İkincisini bulmak için bütün cevaplar elle okunur. Her sorunun yanında, cevaplar görülmeden yazılmış bir okuma kuralı var (`rubric`). Koşu ayrıca cevapta olup modele gösterilen hiçbir metinde geçmeyen sayıları listeler (`unseen`). Bu liste not vermez, nereye önce bakılacağını söyler.
 
-Notlayıcıda da tabana haksızlık eden bir eksik vardı: "Belgelerde yer almıyor" ya da "doesn't specify" yazan dürüst bir taban cevabı uydurma sayılacaktı. Düzeltildi, her cevapsız soru için bir dürüst ve bir uydurma örnekle test edildi.
+Notlayıcıda da tabana haksızlık eden bir eksik vardı: "Belgelerde yer almıyor" ya da "doesn't specify" yazan dürüst bir taban cevabı uydurma sayılacaktı. Düzeltildi, her cevapsız soru için bir dürüst ve bir uydurma örnekle test edildi. Kural genişlediği için "ilgili bilgi" notu alan taban cevapları özellikle okunur. G10'un otomatik notu kesin sayılmaz, elle verilir.
 
 ## Ortak belge turu: iki belge, ek bir soru
 
@@ -134,7 +134,7 @@ Bu turun puanı ayrı yazılır, 40 sorunun puanına katılmaz. Dolgu belgeler k
 
 ## Ölçüm
 
-- **Ayrı kurulum.** Yeni küme ayrı bir Compose projesinde, kendi veritabanıyla koşar. Nedeni şu: ortak belge herkese görünür, aynı veritabanına konursa eski kümelerin "Derin araştırma" sonucunu da değiştirir. Eski ölçüm verisine dokunulmaz. Dosyası [evaluation/real/compose.yaml](../../evaluation/real/compose.yaml), yükleme betiği `evaluation/real_load.py`. İkisi de yalnızca eski belge ve eski sorularla denendi.
+- **Ayrı kurulum.** Yeni küme ayrı bir Compose projesinde, kendi veritabanıyla koşar. Nedeni şu: ortak belge herkese görünür, aynı veritabanına konursa eski kümelerin "Derin araştırma" sonucunu da değiştirir. Eski ölçüm verisine dokunulmaz. Dosyası [evaluation/real/compose.yaml](../../evaluation/real/compose.yaml), yükleme betiği `evaluation/real_load.py`. İkisi de yalnızca eski belge ve eski sorularla denendi; dolgu belgelerin bu kuruluma yüklenmesi henüz denenmedi.
 - **Yöntemler.** Tam metin (taban), standart ve ajan; üçer koşu. Türkçe iki sohbet standart ve ajanla "Derin araştırma" açık olarak da üçer kez koşulur. Dolgu belgeler Türkçe olduğu için İngilizcede bu tur yanıltıcı olur.
 - **Sohbet koşusu.** `evaluation/answers.py` dosyasına, soruları sırayla sorup sistemin kendi cevabını geçmişe ekleyen bir seçenek yazılır. Tabana da aynı geçmiş verilir. Erken bir yanlış cevap sonrakileri bozabilir; bu gerçek kullanımın parçasıdır, bozulan sorular ayrıca belirtilir. Ürün kodu değişmez.
 - **Notlama.** Beklenen bilgi, belge ve sayfa otomatik denetlenir. Bütün cevaplar ayrıca elle okunur.
