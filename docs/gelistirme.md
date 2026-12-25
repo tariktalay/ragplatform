@@ -64,7 +64,7 @@ uv run --project backend --group ingest pytest backend evaluation gateway
 cd web && npx playwright test
 ```
 
-Belge okuma testleri ve Playwright `models/` klasörünü ister.
+Her PR'da [CI](../.github/workflows/testler.yml) ilk ikisini, arayüzün derlenmesini ve compose dosyalarını denetler. Modeller CI'ya inmediği için belge okuma testleri ve Playwright yalnızca yerelde koşar.
 
 ## Yeni bir şey eklemek
 

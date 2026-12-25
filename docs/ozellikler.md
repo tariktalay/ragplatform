@@ -52,7 +52,7 @@ Tam metin bu küçük belge setinde hızlı, ucuz ve doğru. Üründe olmamasın
 | Belgede olmayanı üretmeme | Büyük ölçüde | Uydurma sıfır değil; sayısı ve örneği TESTING bölüm 5 ve 8'de |
 | Arayüz | Var | Uçtan uca arayüz testleri |
 | Kolay çalıştırma | Var | `./baslat.sh`. Kapalı ağda çalıştığı denendi; dosyaları taşıyarak internetsiz kurulum denenmedi |
-| Üzerine geliştirilebilirlik | Var | [Geliştirme rehberi](gelistirme.md), otomatik testler |
+| Üzerine geliştirilebilirlik | Var | [Geliştirme rehberi](gelistirme.md), otomatik testler, her PR'da CI |
 | DEVLOG, TESTING, README | Var | Bu depo |
 | Demo videosu | **Çekilecek** | [Senaryo](demo-senaryosu.md) |
 
