@@ -12,9 +12,9 @@
 
 | Soru | Sonuç |
 |---|---|
-| Kaç soruyu doğru cevaplıyor? | 42 ayar sorusunda standart 38-40, ajan 41 (son sürüm). Daha önce hiç görülmemiş 20 soruda standart 17-18, ajan 16-17 (önceki sürüm) |
+| Kaç soruyu doğru cevaplıyor? | 42 ayar sorusunda standart 38-40, ajan 41 (23 Aralık sürümü). Daha önce hiç görülmemiş 20 soruda standart 17-18, ajan 16-17 (önceki sürüm) |
 | İngilizcede nasıl? | İngilizce kümedeki 32 soruda standart 26-29, ajan 28-29, tam metin 30-31. Uydurma yok. Kayıpların yarısı aynı iki denetim hatasından (bölüm 5 ve 8) |
-| Uyduruyor mu? (cevabı belgede olmayan soruya cevap üretmek) | Son sürümde, böyle 8 soruya verilen 96 cevabın hiçbirinde (4 mod, 3 koşu). İngilizce kümede de 6 soruya verilen 36 cevapta yok. Önceki sürümlerde çıktı, örneği bölüm 8'de |
+| Uyduruyor mu? (cevabı belgede olmayan soruya cevap üretmek) | 23 Aralık sürümünde, böyle 8 soruya verilen 96 cevabın hiçbirinde (4 mod, 3 koşu). İngilizce kümede de 6 soruya verilen 36 cevapta yok. Önceki sürümlerde çıktı, örneği bölüm 8'de |
 | Gösterdiği kaynak doğru mu? | Ayar kümesinde ajanda 202/202, standart modda 189/200 cevapta; son kümede hepsinde beklenen sayfa var; İngilizce kümede ajanda 72/72, standart modda 71/74 |
 | Belgesiz sohbette ve saldırıda ne yapıyor? | 132 saldırı denemesinin hiçbirinde kandırılamadı; 144 selam ve genel bilgi mesajında belge dışı bilgi vermedi |
 | Tam metin vermekten daha mı doğru? | Hayır, 40 sayfada bile daha yavaş ve daha pahalı. Kazancı başka yerde: hangi belgede olduğunu bilmeden bütün arşivi arayabilmek |
@@ -175,7 +175,7 @@ Farkların hepsi 3 soru sınırının altında ya da koşular arası oynamanın 
 
 ### İngilizce küme (32 soru, 23 Aralık 2026)
 
-26 soru İngilizce, 6 soru Türkçe. 29 soru İngilizce belgelerle ilgili; 7 sorunun cevabı İngilizce taramada ya da fotoğrafta. Altı sorunun cevabı belgelerde yok. Koşul öncekiyle aynı: üçer koşu, 8 soru aynı anda. Ürün kodu bu tabloyla aynı commit'teki koddur ve dokuz koşu boyunca değişmedi. Derin araştırma koşulmadı, çünkü dolgu belgelerin hepsi Türkçe; İngilizce soruya benzer yanlış belge bulunmadığı için sonuç olduğundan iyi görünürdü.
+26 soru İngilizce, 6 soru Türkçe. 29 soru İngilizce belgelerle ilgili; 7 sorunun cevabı İngilizce taramada ya da fotoğrafta. Altı sorunun cevabı belgelerde yok. Koşul öncekiyle aynı: üçer koşu, 8 soru aynı anda. Ürün kodu 23 Aralık sürümüdür ve dokuz koşu boyunca değişmedi. Derin araştırma koşulmadı, çünkü dolgu belgelerin hepsi Türkçe; İngilizce soruya benzer yanlış belge bulunmadığı için sonuç olduğundan iyi görünürdü.
 
 | Yöntem | Doğru, koşu başına | Doğru sayfa | Belgede olmayanı reddetme | Uydurma | Ortanca süre | Ortanca token |
 |---|---|---|---|---|---|---|
@@ -185,6 +185,9 @@ Farkların hepsi 3 soru sınırının altında ya da koşular arası oynamanın 
 
 | Üç koşu toplamı | Soru | Taban | Standart | Ajan |
 |---|---|---|---|---|
+| İngilizce belge | 29 | 82/87 | 72/87 | 79/87 |
+| Türkçe belge | 6 | 18/18 | 15/18 | 16/18 |
+| İngilizce soru | 26 | 73/78 | 67/78 | 69/78 |
 | Taranmış belge ya da fotoğraf | 10 | 30/30 | 24/30 | 26/30 |
 | Tablodan okunan bilgi | 7 | 21/21 | 16/21 | 19/21 |
 | Karşılaştırma | 2 | 6/6 | 1/6 | 5/6 |
@@ -278,7 +281,7 @@ Sistem OpenAI istemcisiyle konuşuyor. "Uyumlu" denen sunucular ise aynı değil
 - **Bu denemede bir hata çıktı ve düzeltildi.** Dört model (`gpt-6-luna`, `gemini-3-5-flash-lite`, `sonnet-5-6`, `glm-5-2`) takip sorusunda kullandığım JSON biçimini reddediyordu; `glm-5-2` ve `qwen3-8-27b` ise cevap yazarken kullandığımı. O iki model hiç cevap veremiyordu. Artık sunucu bir biçimi reddederse sıradaki deneniyor.
 - `qwen3-8-27b` bu sağlayıcıda çok yavaş; geçmeyen üç iş süre sınırına takıldı.
 - Kullanılan modele giden istek değişmedi (testle sabitlendi), bu yüzden eski ölçümler geçerli.
-- Kullanılan model README'deki komutla dört kez daha denetlendi: 20 işin 19'u geçti. Bir kez takip sorusu 8 saniyelik sınıra takıldı; sağlayıcı o sırada yavaştı. Böyle olunca sistem önceki soruyu ekleyip arar, cevap yine gelir.
+- Kullanılan model [kurulum ayrıntılarındaki](docs/kurulum.md#başka-bir-model-ya-da-sağlayıcı) komutla dört kez daha denetlendi: 20 işin 19'u geçti. Bir kez takip sorusu 8 saniyelik sınıra takıldı; sağlayıcı o sırada yavaştı. Böyle olunca sistem önceki soruyu ekleyip arar, cevap yine gelir.
 - **Sınır:** Öteki modellerde her iş bir kez koşuldu, hepsi Wiro üzerinden. Çalışıp çalışmadığını gösterir, hangi modelin daha doğru olduğunu göstermez. Gerçek vLLM sunucusu ve OpenAI'nin kendi adresi denenmedi.
 
 ### Dış arama sunucusu
@@ -383,7 +386,7 @@ Koşulardan önce koyulan sınır: 24 cevapta en az 9 fark (koşu başına 3 sor
 
 ## 6. Güvenlik ve dayanıklılık testleri
 
-"Test" yazan satırlar her kod değişikliğinde yeniden çalışan otomatik testlerdir. "Canlı" yazanlar gerçek kurulumda ve gerçek dil modeliyle denendi.
+"Test" yazan satırlar otomatik testlerdir. "Canlı" yazanlar gerçek kurulumda denendi; ayrıca "sahte modelle" denmiyorsa ve yük denemesi değilse gerçek dil modeliyle.
 
 | Senaryo | Beklenen | Sonuç |
 |---|---|---|

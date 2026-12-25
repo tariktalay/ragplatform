@@ -10,7 +10,7 @@
 | Kötü taramayı bulma | Yalnız OCR güveni, güven + okunan alan | Metnin %96'sı eksik sayfada OCR güveni 0,995 | İki ölçü birlikte |
 | Künye (dosya adı ve başlık) | Var, yok | Kanıta giren bölüm: **46/59**, 31/59 | Var. Ölçtüğüm en etkili ayar |
 | Yeniden sıralama | Var, yok | İlk sırada doğru parça: **25/32**, 18/32 | Var |
-| Sıralama modelinin sürümü | Asıl ağırlıklar, int8 | 20 parça: 21 sn, **3,2 sn**. Bellek: 4,4 GB, 1,5 GB | int8 |
+| Sıralama modelinin sürümü | Asıl ağırlıklar, int8 | 20 parça: 21 sn, **3,2 sn**. Bellek: 4,4 GB, 3,1 GB (alt süreçler 9'dan 2'ye inince 1,5 GB) | int8 |
 | Sorgu hazırlama | Her soruda, yalnız takip sorusunda | Kanıta giren bölüm: 49/61, 48/61. Bedeli soru başına 2,8 sn | Yalnız takip sorusunda |
 | Yardımcı 9B model | Ana model, 9B | Ortanca: **2,8 sn**, 29,3 sn. İsabet farksız | Ana model |
 | Denetçinin yapısı | Tek çağrı, iki çağrı | Geçen doğru cümle: 50/64 (%78), **89/96 (%93)**. Kaçan yanlış cümle: 6/44 (%14), 8/66 (%12) | İki çağrı |

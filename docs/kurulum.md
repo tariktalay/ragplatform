@@ -73,7 +73,7 @@ docker compose up -d --wait
 
 Bu yol, dış ağda duran ve anahtar isteyen ayrı bir TEI sunucusuyla denendi ([sonuç](../TESTING.md#dış-arama-sunucusu)). **Gerçek bir vLLM sunucusunda denenmedi**; `/v1/rerank` biçimi yalnızca otomatik testlerde sınandı.
 
-## İnternete kapalı kurulum
+## Kapalı ağda kurulum
 
 İnternete açık ve aynı işlemci türündeki bir bilgisayarda `./baslat.sh` bir kez çalışınca görüntüler ve `models/` hazır olur. Görüntüleri dosyaya al:
 

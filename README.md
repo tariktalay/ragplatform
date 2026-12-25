@@ -48,7 +48,7 @@ docker compose up -d --build --wait
 docker compose exec worker python -m app.ingest.reindex
 ```
 
-Örnek ayarla 1.000 soru yaklaşık 0,3-0,8 dolar tutar. Anahtarsız, sahte modelle denemek için: [geliştirme rehberi](docs/gelistirme.md#yerelde-çalışma).
+Örnek ayarla 1.000 soru yaklaşık 0,3-0,8 dolar tutar; karşılaştırma soruları daha pahalıdır. Anahtarsız, sahte modelle denemek için: [geliştirme rehberi](docs/gelistirme.md#yerelde-çalışma).
 
 Denemek için hazır belgeler [evaluation/documents](evaluation/documents) klasöründedir. Hepsi kurgudur.
 
@@ -81,7 +81,7 @@ Sistem hiçbir sağlayıcıya bağlı değil: Chat Completions arayüzünü suna
 
 - [Başka bir model ya da sağlayıcı](docs/kurulum.md#başka-bir-model-ya-da-sağlayıcı) (OpenAI, vLLM)
 - [Arama modelleri](docs/kurulum.md#arama-modelleri)
-- [İnternete kapalı kurulum](docs/kurulum.md#internete-kapalı-kurulum)
+- [Kapalı ağda kurulum](docs/kurulum.md#kapalı-ağda-kurulum)
 
 ## Ölçüm
 
@@ -90,10 +90,10 @@ docker compose run --rm evaluation python -m evaluation.load
 ```
 
 ```bash
-docker compose run --rm evaluation python -m evaluation.answers --mode agent
+docker compose run --rm evaluation python -m evaluation.answers --mode agent --name deneme-agent
 ```
 
-İlk komut test belgelerini yükler, ikincisi soruları sorar ve cevapları beklenenle karşılaştırır. `--mode` değerleri: `baseline`, `standard`, `agent`. `--split` değerleri: `tuning` (varsayılan), `final`, `english`. Sohbet mesajlarını ve kandırma denemelerini koşmak için aynı komutta `evaluation.messages` yazılır; o koşudan önce `docker compose stop worker` gerekir. Sonuçlar ve bilinen zayıflıklar [TESTING.md](TESTING.md) dosyasında.
+İlk komut test belgelerini yükler, ikincisi soruları sorar ve cevapları beklenenle karşılaştırır. `--name` verilmezse depodaki kayıtlı sonucun üstüne yazar. `--mode` değerleri: `baseline`, `standard`, `agent`. `--split` değerleri: `tuning` (varsayılan), `final`, `english`. Sohbet mesajlarını ve kandırma denemelerini koşmak için aynı komutta `evaluation.messages` yazılır; o koşudan önce `docker compose stop worker` gerekir. Sonuçlar ve bilinen zayıflıklar [TESTING.md](TESTING.md) dosyasında.
 
 ## Testler
 

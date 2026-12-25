@@ -32,7 +32,13 @@ Kodu değiştirecek kişi için: ne nerede, nasıl çalıştırılır, yeni bir 
 
 ## Yerelde çalışma
 
-Anahtar istemeyen en kısa yol: gerçek `api`, işleyici ve veritabanı, sahte model. Docker açık olmalı ve `models/` inmiş olmalı (`./baslat.sh` bir kez çalışınca iner). İki ayrı terminalde:
+Anahtar istemeyen en kısa yol: gerçek `api`, işleyici ve veritabanı, sahte model. Docker açık olmalı ve `models/` inmiş olmalı (`./baslat.sh` ile iner). Anahtarın yoksa betik `.env`'i oluşturup durur; modelleri ayrıca indir:
+
+```bash
+docker compose run --rm --build model-init
+```
+
+Sonra iki ayrı terminalde:
 
 ```bash
 cd backend && uv run --group ingest python -m tests.e2e_server 4181
