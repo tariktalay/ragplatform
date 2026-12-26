@@ -5,8 +5,11 @@ from uuid import NAMESPACE_URL, uuid4, uuid5
 
 import pytest
 
+from app.answer.calculate import calculate
+from app.answer.check import check
+from app.answer.quoting import locate
 from app.answer.schema import Calculation, Citation, Input, Sentence
-from app.answer.verify import calculate, check, locate, verify
+from app.answer.verify import verify
 from app.clients.llm import ModelUnavailable
 from app.retrieval.core import Evidence
 from tests.fakes import FakeLLM
@@ -42,6 +45,18 @@ DELIVERY = ("K1", "sipariş onayından itibaren 30 gün içinde teslim edilir")
 def test_modelless_checks(s, reason):
     v = check(s, EV)
     assert (v.ok, v.reason) == (reason is None, reason)
+
+
+@pytest.mark.parametrize("lang, written, value, shown", [
+    ("tr", "1.250 kg", "1.250", "2.500"), ("tr", "1,250 kg", "1,250", "2,50"),
+    ("en", "1,250 kg", "1,250", "2.500"), ("en", "1.250 kg", "1.250", "2,50"),
+    ("en", "1,250 kg", "1.250", "2.500"),  # model sayıyı sorunun dilinde yazmış; belgedeki yazılış geçerlidir
+    ("tr", "1.250 kg", "1250", "2.500"),
+])
+def test_three_digits_after_a_separator_are_read_in_the_language_of_the_document(lang, written, value, shown):
+    e = replace(evidence(f"Weight: {written}"), lang=lang)
+    item = Input(value=value, citation=Citation(evidence_id="K1", quote=f"Weight: {written}"))
+    assert calculate(Calculation(label="Toplam", op="sum", inputs=[item, item]), {"K1": e}).shown == shown
 
 
 @pytest.mark.parametrize("text, ok", [
@@ -272,7 +287,7 @@ async def test_number_from_the_question_may_be_placed_in_a_quoted_range(question
 @pytest.mark.parametrize("quote, inside", [("5 yıldan 15 yıla kadar", True), ("5-15 yıl", True), ("5 ile 15 yıl arası", True), ("5'ten 15'e kadar", True),
                                            ("5 to 15 years", True), ("15 yıla kadar | 22 iş günü", False), ("5 yıl ve 15 gün", False), ("15 yıldan 20 yıla kadar", False)])
 def test_ranges_are_recognised(quote, inside):
-    from app.answer.verify import _in_range
+    from app.answer.check import _in_range
     assert _in_range({Decimal(12)}, quote) is inside
 
 

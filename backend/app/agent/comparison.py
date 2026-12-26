@@ -8,10 +8,12 @@ from uuid import UUID
 from pydantic import BaseModel
 
 from app.agent.tools import MAX_DOCUMENTS, Toolbox, ToolError
+from app.answer.check import check
 from app.answer.evidence import render
+from app.answer.quoting import locate, quotes
 from app.answer.schema import Citation, Place, Reason, Result, Sentence, ShownSentence
 from app.answer.standard import Emit, nearest_places
-from app.answer.verify import check, judge, locate, quotes
+from app.answer.verify import judge
 from app.clients.llm import LLM
 from app.rag_config import AgentConfig
 from app.retrieval.core import DocumentInfo, Evidence

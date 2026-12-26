@@ -1,6 +1,6 @@
 """Ölçüm kayıtlarından belge türüne göre sonuç tablosu yazar (TESTING.md, bölüm 5).
 
-    uv run --project backend python -m evaluation.report tuning      (ya da final, english)
+    PYTHONPATH=backend uv run --project backend python -m evaluation.report tuning      (ya da final, english, real, shared)
 """
 
 import json
@@ -10,9 +10,10 @@ from pathlib import Path
 from statistics import median
 
 from app.text.turkish import detect_lang
-from evaluation.questions import ENGLISH, SCANNED, Question, load_questions, subjects
+from evaluation.questions import ENGLISH, REAL_ENGLISH, REAL_SCANNED, SCANNED, Question, load_questions, subjects
 
 RESULTS = Path(__file__).parent / "results"
+ENGLISH, SCANNED = ENGLISH | REAL_ENGLISH, SCANNED | REAL_SCANNED
 MODES = {"baseline": "Taban", "standard": "Standart", "agent": "Ajan", "standard-arsiv": "Standart, derin araştırma", "agent-arsiv": "Ajan, derin araştırma"}
 LONG = "Faaliyet_Raporu_2025.pdf"  # 40 sayfa; ötekiler 1-3 sayfa
 # Bir soru, uyduğu her satırda sayılır: taranmış İngilizce bir tablodan sorulan soru üç satırda birden yer alır.
@@ -25,6 +26,16 @@ KINDS: dict[str, Callable[[Question], bool]] = {
     "İngilizce soru": lambda q: q.lang == "en",
     "Soru ile belgenin dili farklı": lambda q: bool(subjects(q) - ENGLISH if q.lang == "en" else subjects(q) & ENGLISH),
     "Belgede olmayan bilgi": lambda q: not q.answerable,
+}
+# Gerçek belgelerle hazırlanan kümede bir soru birkaç özelliği birden taşır (kinds).
+REAL_KINDS: dict[str, Callable[[Question], bool]] = {
+    **KINDS,
+    "Tablodan okunan bilgi": lambda q: "table" in (q.type, *q.kinds),
+    "Karşılaştırma": lambda q: "comparison" in (q.type, *q.kinds),
+    "Yalnızca resimde duran bilgi": lambda q: "picture" in q.kinds,
+    "Grafik": lambda q: "chart" in q.kinds,
+    "Yanlış varsayım": lambda q: q.type == "false_premise",
+    "Yarısı belgede olmayan soru": lambda q: q.type == "half_missing",
 }
 
 
@@ -47,9 +58,13 @@ def total(name: str, runs: list[list[dict]], questions: dict[str, Question]) -> 
     rows = [r for run in runs for r in run]
     absent = [r for r in rows if not questions[r["id"]].answerable]
     cited = [r["cited"] for r in rows if questions[r["id"]].answerable and r["cited"] is not None]
+    made_up = str(sum(r["grade"] == "fabricated" for r in absent))
+    if any(q.conversation for q in questions.values()):  # cevabı olan soruda belgesiz bilgi: elle okunup elle.json'a yazılır
+        made_up += f" / {sum(r['grade'] == 'fabricated' for r in rows) - int(made_up)}"
     return " | ".join([f"| {name}", ", ".join(share(run) for run in runs), f"{sum(cited)}/{len(cited)}" if cited else "yok", share(absent),
-                       str(sum(r["grade"] == "fabricated" for r in rows)), str(sum(r["status"] == "error" for r in rows)),
-                       f"{number(median(r['seconds'] for r in rows), 1)} sn", f"{number(median(r['tokens'] for r in rows))} |"])
+                       made_up, str(sum(r["status"] == "error" for r in rows)),
+                       f"{number(median(r['seconds'] for r in rows), 1)} / {number(max(r['seconds'] for r in rows), 1)} sn",
+                       f"{number(median(r['tokens'] for r in rows))} / {number(max(r['tokens'] for r in rows))} |"])
 
 
 def in_language(rows: list[dict]) -> str:
@@ -69,15 +84,16 @@ def by_length(name: str, rows: list[dict], questions: dict[str, Question]) -> st
 
 def main(split: str) -> None:
     questions = {q.id: q for q in load_questions(split)}
+    kinds = REAL_KINDS if split in ("real", "shared") else KINDS
     # Yinelenen koşular aynı adın sonuna -2, -3 eklenerek kaydedilir; hepsi sayılır, seçilmez.
     runs = {name: [read_run(p)
                    for p in (RESULTS / f"{split}-{m}{end}.jsonl" for end in ("", "-2", "-3")) if p.exists()] for m, name in MODES.items()}
     runs = {name: files for name, files in runs.items() if files}
-    print("| Yöntem | Doğru, koşu başına | Doğru sayfa | Doğru reddetme | Uydurma | Hata | Ortanca süre | Ortanca token |\n|---|---|---|---|---|---|---|---|")
+    print("| Yöntem | Doğru, koşu başına | Doğru sayfa | Doğru reddetme | Uydurma | Hata | Süre, ortanca / en uzun | Token, ortanca / en çok |\n|---|---|---|---|---|---|---|---|")
     for name, files in runs.items():
         print(total(name, files, questions))
     print(f"\n| Tür | Soru | {' | '.join(runs)} |\n|---|---|{'---|' * len(runs)}")
-    for name, belongs in KINDS.items():
+    for name, belongs in kinds.items():
         found = [share([r for run in files for r in run if belongs(questions[r["id"]])]) for files in runs.values()]
         print(f"| {name} | {sum(map(belongs, questions.values()))} | {' | '.join(found)} |")
     for lang, name in (("en", "Cevap İngilizce mi (İngilizce soru)"), ("tr", "Cevap Türkçe mi (Türkçe soru)")):

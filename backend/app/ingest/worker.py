@@ -15,6 +15,7 @@ from pathlib import Path
 from uuid import UUID
 
 import openai
+import psycopg
 from psycopg.types.json import Jsonb
 
 from app.clients.embed import Embedder, check_embedding_model, embedding_signature
@@ -175,8 +176,11 @@ class Worker:
     async def _heartbeat(self, job: Job) -> None:
         while True:
             await asyncio.sleep(HEARTBEAT_SECONDS)
-            async with self.db.tx() as c:
-                await c.execute("UPDATE ingestion_jobs SET heartbeat_at = now() WHERE id = %s", (job.id,))
+            try:
+                async with self.db.tx() as c:
+                    await c.execute("UPDATE ingestion_jobs SET heartbeat_at = now() WHERE id = %s", (job.id,))
+            except psycopg.Error as e:  # bir sonraki atış yazılırsa iş başka işleyiciye geçmez
+                log.warning("document=%s heartbeat failed: %s", job.document_id, type(e).__name__)
 
     async def _fail(self, job: Job, reason: str) -> None:
         final = job.attempts >= MAX_ATTEMPTS

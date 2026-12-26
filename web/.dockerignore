@@ -3,3 +3,5 @@ dist
 tests
 test-results
 playwright.config.ts
+# macOS arşivlerinin eklediği gizli dosyalar; veritabanı adımı ._001_init.sql dosyasını okumaya kalkar
+**/._*

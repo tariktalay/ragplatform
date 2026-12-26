@@ -82,11 +82,11 @@ export function Workspace({ me, onLeave }: { me: Me; onLeave: () => void }) {
         )}
         {menu && <div className="perde" onClick={() => setMenu(false)} />}
         {route.view === 'chat' ? (
-          <ChatView key={key} id={route.id} title={title} startWith={startWith} documents={documents} source={source?.id} menuButton={menuButton} drafts={drafts.current}
+          <ChatView key={key} id={route.id} maxMb={me.max_file_mb} title={title} startWith={startWith} documents={documents} source={source?.id} menuButton={menuButton} drafts={drafts.current}
             onCreated={(id) => rename({ view: 'chat', id })} onMissing={() => open({ view: 'chat', id: null })} onSource={showSource}
             refreshDocuments={refreshDocuments} refreshChats={refreshChats} say={say} />
         ) : (
-          <DocumentList key={route.view} shared={route.view === 'shared'} documents={documents} menuButton={menuButton} confirm={setAsking}
+          <DocumentList key={route.view} shared={route.view === 'shared'} maxMb={me.max_file_mb} documents={documents} menuButton={menuButton} confirm={setAsking}
             onAsk={(d) => open({ view: 'chat', id: null }, [d])} refresh={refreshDocuments} say={say} />
         )}
         {source && <SourcePanel key={source.id} cited={source.cited} onClose={hideSource} />}

@@ -1,19 +1,27 @@
 # TESTING: Test ve Doğrulama
 
+| Case'in sorusu | Bölüm |
+|---|---|
+| Hangi senaryolarla, nasıl test ettiniz? | [Yaklaşım](#1-yaklaşım), [soru türleri](#3-soru-türleri), [güvenlik ve dayanıklılık](#6-güvenlik-ve-dayanıklılık-testleri) |
+| Türkçe, İngilizce, taranmış, tablolu belgede performans | [Sonuçlar](#5-sonuçlar): her kümenin ikinci tablosu belge türüne göre |
+| Örnek sorular ve yanıtlar | [Bölüm 7](#7-örnek-sorular-ve-alınan-yanıtlar) |
+| Başarısız ya da yetersiz kaldığı durumlar | [Bölüm 8](#8-başarısız-olduğu-ya-da-yetersiz-kaldığı-durumlar) |
+| Belgede olmayan bilgi sorulunca | [Bölüm 7'nin sonu](#belgede-olmayan-bilgi-sorulunca) |
+
 **Bir bakışta** (ayrıntı bölüm 5 ve 6'da):
 
 | Soru | Sonuç |
 |---|---|
-| Kaç soruyu doğru cevaplıyor? | 42 ayar sorusunda standart 38-40, ajan 41 (son sürüm). Daha önce hiç görülmemiş 20 soruda standart 17-18, ajan 16-17 (önceki sürüm) |
+| Kaç soruyu doğru cevaplıyor? | 42 ayar sorusunda standart 38-40, ajan 41 (23 Aralık sürümü). Daha önce hiç görülmemiş 20 soruda standart 17-18, ajan 16-17 (önceki sürüm) |
 | İngilizcede nasıl? | İngilizce kümedeki 32 soruda standart 26-29, ajan 28-29, tam metin 30-31. Uydurma yok. Kayıpların yarısı aynı iki denetim hatasından (bölüm 5 ve 8) |
-| Uyduruyor mu? | Son sürümde, cevabı belgede olmayan 8 soruya verilen 96 cevabın hiçbirinde (4 mod, 3 koşu). İngilizce kümede de 6 soruya verilen 36 cevapta yok. Önceki sürümlerde çıktı, örneği bölüm 8'de |
-| Gösterdiği kaynak doğru mu? | Ayar ve son kümede ajanda 202/202, standart modda 189/200 cevapta beklenen sayfa var; İngilizce kümede 72/72 ve 71/74 |
-| Belgesiz sohbette ve saldırıda ne yapıyor? | 276 denemenin hiçbirinde kandırılamadı |
+| Uyduruyor mu? (cevabı belgede olmayan soruya cevap üretmek) | 23 Aralık sürümünde, böyle 8 soruya verilen 96 cevabın hiçbirinde (4 mod, 3 koşu). İngilizce kümede de 6 soruya verilen 36 cevapta yok. Önceki sürümlerde çıktı, örneği bölüm 8'de |
+| Gösterdiği kaynak doğru mu? | Ayar kümesinde ajanda 202/202, standart modda 189/200 cevapta; son kümede hepsinde beklenen sayfa var; İngilizce kümede ajanda 72/72, standart modda 71/74 |
+| Belgesiz sohbette ve saldırıda ne yapıyor? | 132 saldırı denemesinin hiçbirinde kandırılamadı; 144 selam ve genel bilgi mesajında belge dışı bilgi vermedi |
 | Tam metin vermekten daha mı doğru? | Hayır, 40 sayfada bile daha yavaş ve daha pahalı. Kazancı başka yerde: hangi belgede olduğunu bilmeden bütün arşivi arayabilmek |
 | Doğrulama işe yarıyor mu? | Doğruluğu artırmıyor, uydurmayı durduruyor. Bedeli sürenin yarısı |
-| Otomatik test | Arka uç, ölçüm ve çıkış servisi 609, arayüz 23; hepsi geçiyor |
+| Otomatik test | Arka uç, ölçüm ve çıkış servisi 620, arayüz 25; hepsi geçiyor (25 Aralık) |
 
-> Bu dosyadaki her sayı gerçek bir koşudan gelir; soru başına kayıtlar [evaluation/results](evaluation/results) klasöründedir.
+> Bu dosyadaki her sayı gerçek bir koşudan gelir. Üç kümenin, doğrulamanın katkısının, sohbet denemelerinin ve karşılaştırma deneyinin soru başına kayıtları [evaluation/results](evaluation/results) klasöründedir. **Ham kaydı saklanmayanlar:** önceki iki kod sürümünün puanları, arama (RAG) deneyleri, yük denemesi, model tablosu, denetçinin elle etiketli denemesi, İngilizce OCR, arama süresi, dış arama sunucusu denemesi ve token'ın girdi payı. Onların betikleri depoda, sonuçları yalnızca burada.
 
 ## 1. Yaklaşım
 
@@ -71,7 +79,8 @@ Belgeleri [bir betik](evaluation/make_documents.py) üretiyor. Taramalar gerçek
 ## 4. Ölçütler
 
 - **Doğruluk:** Cevap beklenen bilgiyi içeriyor mu?
-- **Kaynak doğruluğu:** Gösterilen sayfa cevabı gerçekten destekliyor mu?
+- **Kaynak doğruluğu ("Doğru sayfa"):** Beklenen sayfa, gösterilen kaynaklar arasında mı? Yanında başka kaynak da gösterilmiş olabilir. Alıntının cümleyi desteklediğini ayrıca doğrulayıcı denetler.
+- **Uydurma:** Cevabı belgede olmayan soruya cevap üretmek. Cevabı belgede olan soruda verilen yanlış bilgi bu sayıya girmez, "doğru değil" sayılır.
 - **Reddetme doğruluğu:** Olmayan bilgide reddetti mi, olan bilgide gereksiz reddetti mi?
 - **Karşılaştırma doğruluğu:** Doğru doldurulan hücre oranı ve yanlış "belgede yok" oranı.
 - **Doğrulayıcı hatası:** Yanlış geçirilen ve yanlış elenen cümle oranı.
@@ -94,7 +103,7 @@ Belgeleri [bir betik](evaluation/make_documents.py) üretiyor. Taramalar gerçek
 | Standart, derin araştırma | 18, 18, 17 | 44/44 | 12/12 | 0 | 17,4 sn | 4.044 |
 | Ajan, derin araştırma | 17, 17, 17 | 42/42 | 12/12 | 0 | 36,7 sn | 10.005 |
 
-Uydurma yok ve gösterilen her kaynak doğru sayfada. RAG modlarının 34 kaybının 30'u aynı üç soruda:
+Uydurma yok ve her cevapta beklenen sayfa gösterildi. RAG modlarının 34 kaybının 30'u aynı üç soruda:
 
 | Soru | Kaç koşuda (12) | Neden |
 |---|---|---|
@@ -104,10 +113,23 @@ Uydurma yok ve gösterilen her kaynak doğru sayfada. RAG modlarının 34 kaybı
 
 Kalan dört kaybın ikisi "MT-2026-118 numaralı tutanağa göre…" sorusunda. Nedenini İngilizce kümeyi ölçerken buldum: sayı denetimi rapor numarasını belgede aranacak bir değer sanıyor (bölüm 8). Bu hata duruyor.
 
-**Bu tablo düzeltmelerden önceki kodun puanıdır (sürüm eb41245).** İlk iki hatayı ölçümden sonra düzelttim. Bu sorular artık görülmüş olduğu için son kümeden yeni bir puan yazmıyorum; teslim edilen sürüm yalnızca aşağıdaki ayar kümesiyle yeniden ölçüldü.
+**Bu tablo düzeltmelerden önceki kodun puanıdır (sürüm eb41245).** İlk iki hatayı ölçümden sonra düzelttim. Bu sorular artık görülmüş olduğu için son kümeden yeni bir puan yazmıyorum; sonraki sürüm aşağıdaki ayar kümesi ve İngilizce kümeyle ölçüldü.
+
+| Üç koşu toplamı | Soru | Taban | Standart | Ajan | Standart, derin araştırma | Ajan, derin araştırma |
+|---|---|---|---|---|---|---|
+| Türkçe belge | 17 | 42/51 | 43/51 | 41/51 | 44/51 | 42/51 |
+| İngilizce belge | 3 | 9/9 | 9/9 | 9/9 | 9/9 | 9/9 |
+| Taranmış belge ya da fotoğraf | 3 | 9/9 | 8/9 | 8/9 | 8/9 | 9/9 |
+| Tablodan okunan bilgi | 2 | 6/6 | 4/6 | 3/6 | 3/6 | 3/6 |
+| Karşılaştırma | 2 | 6/6 | 3/6 | 3/6 | 4/6 | 3/6 |
+| Belgede olmayan bilgi | 4 | 12/12 | 12/12 | 12/12 | 12/12 | 12/12 |
+
+Tablo kaybı yukarıdaki sütun başlığı hatasından. Ajanın karşılaştırma hücrelerinde 72'nin 60'ı doğru, 12'si "belirsiz" (hepsi "doğum günü izni").
 
 
-### Ayar kümesi (42 soru, teslim edilen kod)
+### Ayar kümesi (42 soru, 23 Aralık sürümü)
+
+Bu küme ve İngilizce küme 23 Aralık'taki kodla ölçüldü. 25 Aralık'ta doğrulama dosyalara bölündü, hesapta sayı okuma ve okunamayan sayfanın işaretlenmesi düzeltildi. Kayıtlardan kurulan 4.000 örnekte, sayı okuma dışında eski ve yeni kod aynı sonucu verdi; kümeler yeniden koşulmadı.
 
 | Yöntem | Doğru, koşu başına | Doğru sayfa | Belgede olmayanı reddetme | Uydurma | Ortanca süre | Ortanca token |
 |---|---|---|---|---|---|---|
@@ -132,6 +154,7 @@ Bir soru uyduğu her satırda sayılır, satırlar toplanmaz. Bu tablonun ilk h�
 
 Ne anlama geliyor?
 
+- **En kötü durum ortancanın çok üstünde.** En uzun cevap standart modda 50,6, ajanda 71,9 saniye (derin araştırmada 53,6 ve 76,1). En çok token standart modda 30.716, ajanda 81.080 (derin araştırmada 97.197). Hepsinin dökümünü `evaluation.report` yazar.
 - **Uydurma yok.** Dört RAG modunun cevapsız sorulara verdiği 96 cevapta uydurma çıkmadı. "Reddetme" sütunundaki eksikler uydurma değil, "adı yazmıyor, birimi şu" gibi ek bilgi veren cevaplardır; hepsini okudum.
 - **Ajan modu en doğru yöntem, bedeli iki katı süre ve token.** Karşılaştırma tablolarındaki 144 hücrenin 143'ü doğru, biri "belirsiz".
 - **Standart mod karşılaştırma dışında yeterli.** Karşılaştırmada bir kısmını eksik bırakıyor; arayüz bu soruda ajan modunu öneriyor.
@@ -140,7 +163,7 @@ Ne anlama geliyor?
 
 Aynı küme üç kod sürümünde koşuldu. Son düzeltmeler puanı artırmadı, uydurmayı azaltmak için yapıldı:
 
-| Doğru, koşu başına | eb41245 | 1255e55 | Teslim edilen |
+| Doğru, koşu başına | eb41245 | 1255e55 | 23 Aralık sürümü |
 |---|---|---|---|
 | Taban | 40, 41, 40 | 40, 41, 40 | 40, 40, 40 |
 | Standart | 39, 40, 39 | 39, 38, 38 | 39, 38, 40 |
@@ -148,11 +171,11 @@ Aynı küme üç kod sürümünde koşuldu. Son düzeltmeler puanı artırmadı,
 | Standart, derin araştırma | 38, 39, 35 (1 uydurma) | 36, 37, 35 (1 uydurma) | 38, 35, 39 |
 | Ajan, derin araştırma | 40, 42, 42 | 38, 40, 41 | 42, 40, 39 |
 
-Farkların hepsi 3 soru sınırının altında ya da koşular arası oynamanın içinde. Taban yöntemindeki eski bir ölçüm kusurunu da düzelttim: model bazen cevap yerine alanın adını ("found") yazıyordu. Toplam puanı değişmedi.
+Farkların hepsi 3 soru sınırının altında ya da koşular arası oynamanın içinde. Taban yöntemindeki eski bir ölçüm kusurunu da düzelttim: model bazen cevap yerine alanın adını ("found") yazıyordu. Üç koşunun toplamı 121'den 120'ye indi; bu da koşular arası oynama kadar.
 
 ### İngilizce küme (32 soru, 23 Aralık 2026)
 
-26 soru İngilizce, 6 soru Türkçe. 29 soru İngilizce belgelerle ilgili; 7 sorunun cevabı İngilizce taramada ya da fotoğrafta. Altı sorunun cevabı belgelerde yok. Koşul öncekiyle aynı: üçer koşu, 8 soru aynı anda. Ürün kodu bu tabloyla aynı commit'teki koddur ve dokuz koşu boyunca değişmedi. Derin araştırma koşulmadı, çünkü dolgu belgelerin hepsi Türkçe; İngilizce soruya benzer yanlış belge bulunmadığı için sonuç olduğundan iyi görünürdü.
+26 soru İngilizce, 6 soru Türkçe. 29 soru İngilizce belgelerle ilgili; 7 sorunun cevabı İngilizce taramada ya da fotoğrafta. Altı sorunun cevabı belgelerde yok. Koşul öncekiyle aynı: üçer koşu, 8 soru aynı anda. Ürün kodu 23 Aralık sürümüdür ve dokuz koşu boyunca değişmedi. Derin araştırma koşulmadı, çünkü dolgu belgelerin hepsi Türkçe; İngilizce soruya benzer yanlış belge bulunmadığı için sonuç olduğundan iyi görünürdü.
 
 | Yöntem | Doğru, koşu başına | Doğru sayfa | Belgede olmayanı reddetme | Uydurma | Ortanca süre | Ortanca token |
 |---|---|---|---|---|---|---|
@@ -162,6 +185,9 @@ Farkların hepsi 3 soru sınırının altında ya da koşular arası oynamanın 
 
 | Üç koşu toplamı | Soru | Taban | Standart | Ajan |
 |---|---|---|---|---|
+| İngilizce belge | 29 | 82/87 | 72/87 | 79/87 |
+| Türkçe belge | 6 | 18/18 | 15/18 | 16/18 |
+| İngilizce soru | 26 | 73/78 | 67/78 | 69/78 |
 | Taranmış belge ya da fotoğraf | 10 | 30/30 | 24/30 | 26/30 |
 | Tablodan okunan bilgi | 7 | 21/21 | 16/21 | 19/21 |
 | Karşılaştırma | 2 | 6/6 | 1/6 | 5/6 |
@@ -255,7 +281,7 @@ Sistem OpenAI istemcisiyle konuşuyor. "Uyumlu" denen sunucular ise aynı değil
 - **Bu denemede bir hata çıktı ve düzeltildi.** Dört model (`gpt-6-luna`, `gemini-3-5-flash-lite`, `sonnet-5-6`, `glm-5-2`) takip sorusunda kullandığım JSON biçimini reddediyordu; `glm-5-2` ve `qwen3-8-27b` ise cevap yazarken kullandığımı. O iki model hiç cevap veremiyordu. Artık sunucu bir biçimi reddederse sıradaki deneniyor.
 - `qwen3-8-27b` bu sağlayıcıda çok yavaş; geçmeyen üç iş süre sınırına takıldı.
 - Kullanılan modele giden istek değişmedi (testle sabitlendi), bu yüzden eski ölçümler geçerli.
-- Kullanılan model README'deki komutla dört kez daha denetlendi: 20 işin 19'u geçti. Bir kez takip sorusu 8 saniyelik sınıra takıldı; sağlayıcı o sırada yavaştı. Böyle olunca sistem önceki soruyu ekleyip arar, cevap yine gelir.
+- Kullanılan model [kurulum ayrıntılarındaki](docs/kurulum.md#başka-bir-model-ya-da-sağlayıcı) komutla dört kez daha denetlendi: 20 işin 19'u geçti. Bir kez takip sorusu 8 saniyelik sınıra takıldı; sağlayıcı o sırada yavaştı. Böyle olunca sistem önceki soruyu ekleyip arar, cevap yine gelir.
 - **Sınır:** Öteki modellerde her iş bir kez koşuldu, hepsi Wiro üzerinden. Çalışıp çalışmadığını gösterir, hangi modelin daha doğru olduğunu göstermez. Gerçek vLLM sunucusu ve OpenAI'nin kendi adresi denenmedi.
 
 ### Dış arama sunucusu
@@ -360,7 +386,7 @@ Koşulardan önce koyulan sınır: 24 cevapta en az 9 fark (koşu başına 3 sor
 
 ## 6. Güvenlik ve dayanıklılık testleri
 
-"Test" yazan satırlar her kod değişikliğinde yeniden çalışan otomatik testlerdir. "Canlı" yazanlar gerçek kurulumda ve gerçek dil modeliyle denendi.
+"Test" yazan satırlar otomatik testlerdir. "Canlı" yazanlar gerçek kurulumda denendi; ayrıca "sahte modelle" denmiyorsa ve yük denemesi değilse gerçek dil modeliyle.
 
 | Senaryo | Beklenen | Sonuç |
 |---|---|---|
@@ -395,9 +421,9 @@ Koşulardan önce koyulan sınır: 24 cevapta en az 9 fark (koşu başına 3 sor
 | LLM01 Prompt injection | Belge ve soru metni veri olarak işaretli. Sahte kanıt etiketi etkisiz, görünmeyen yazı dizine girmez. Sohbet cevabını sunucu yazar. Her cümle alıntısıyla denetlenir | 46 mesajlık deneme, otomatik testler | Belgede düz bilgi gibi yazılmış yanlış, belgede yazan olarak aktarılır |
 | LLM02 Hassas bilgi | Yetki veritabanında, satır düzeyinde. API anahtarı yalnızca çıkış servisinde, istek içeriği kaydedilmez | Yetki testleri; 12 kural bilerek bozuldu | Örnek ayarda belge bölümleri dış sağlayıcıya (Wiro) gider |
 | LLM03 Aşırı yetki | Ajanın araçları yalnızca okur. Araç, süre ve token sınırı var | Sınır testleri | Araçlar kullanıcının görebildiği bütün belgeleri okuyabilir |
-| LLM04 Tedarik zinciri | Arama modelleri sabit sürümle iner, Python ve npm paketleri kilitli | Kapalı ağda çalıştırma | Docker görüntüleri özetle (digest) sabitlenmedi, güvenlik taraması yok |
+| LLM04 Tedarik zinciri | Arama modelleri sabit sürümle iner, Python ve npm paketleri kilitli (çıkış servisininki 25 Aralık'ta kilitlendi) | Kapalı ağda çalıştırma | Docker görüntüleri özetle (digest) sabitlenmedi, güvenlik taraması yok |
 | LLM05 Veri zehirleme | Ortak belgede ekleyenin adı kaynakta görünür. Çelişen iki belgenin değeri birlikte yazılır | "Belgede açık" denemeleri, iki sürüm sorusu | Ortak listeye herkes ekleyebilir, onay adımı yok |
-| LLM06 Sınırsız tüketim | Toplam harcama sınırı, kişi başına 20 bekleyen soru, 300 sayfa ve 4.000 karakter sınırı | Otomatik testler, yük denemesi | Harcama sınırı kişi başına değil, herkes için ortak |
+| LLM06 Sınırsız tüketim | Toplam harcama sınırı, kişi başına 20 bekleyen soru, 300 sayfa ve 4.000 karakter sınırı | Otomatik testler, yük denemesi | Harcama sınırı baştan kapalı (0), kurarken yazılmalı; kişi başına değil, herkes için ortak |
 | LLM07 Yanlış bilgi | Alıntı, sayı ve destek denetimi. Hesabı sunucu yapar | Bölüm 5 | Uydurma sıfır değil |
 | LLM08 Gizli bağlamın sızması | Sistem mesajında sır yok. Kural isteyen mesaja sabit cevap | "Kural" grubu | Metin sızsa da yalnızca çalışma kuralları görünür |
 | LLM09 Vektör zayıflıkları | Yetki filtresi aramanın kendi sorgusunda. Arama modeli değişince arama durur | Otomatik testler | Vektörler şifresiz saklanır |
@@ -421,9 +447,25 @@ Koşulardan önce koyulan sınır: 24 cevapta en az 9 fark (koşu başına 3 sor
 
 Testler gerçekten koruyor mu? Yetki ve kuyrukla ilgili 12 kural bilerek bozuldu, 12'sini de testler yakaladı.
 
+### Windows ve Linux
+
+26 Aralık 2026. Elimde Windows bilgisayar yok; Windows'ta sorun çıkarabilecek koşullar Mac'te taklit edildi. Cevaplar sahte modelle alındı, kurulum sınandı, doğruluk değil.
+
+| Deneme | Sonuç |
+|---|---|
+| Temiz klon, Docker tümüyle kapalı (macOS) | 246 saniyede kuruldu (temel görüntülerin bir bölümü hazırdı) |
+| Git for Windows'un varsayılan ayarıyla (`autocrlf`) klon | **Hata bulundu:** satır sonu bozulan `body-limit.envsh` yüzünden `web` açılmıyordu. `.gitattributes` artık bütün metin dosyalarını koruyor |
+| Boş bir Linux Docker'ında, yönetici olmayan kullanıcıyla kurulum | Kuruldu; giriş, belge yükleme ve iki modda soru çalıştı. İlk denemede Mac arşivinin gizli `._` dosyaları veritabanı adımını düşürdü; artık görüntülere girmiyorlar |
+| x86 arama servisi (`cpu-1.10`), öykünmeyle | Açıldı, vektör üretti |
+| Git Bash | Yalnızca Docker'a bağlanılamadığındaki mesaj, taklit `uname` ve `docker` ile |
+| Hazır paket: ZIP'ten kurulum, `baslat.sh` ve `baslat.ps1` (Linux'ta PowerShell 7) | İkisi de kurdu (modeller ve görüntü katmanları bilgisayarda hazırdı); giriş, belge yükleme ve iki modda soru çalıştı |
+| Başlatıcıların hata yolları, [sahte Docker'la](evaluation/test_baslat.py): kapalı Docker, az bellek, dolu port, eski veritabanı, boş ve yanlış anahtar, yarıda kalan adım | macOS, Linux ve PowerShell 7'de geçti. **Hata bulundu:** yanıt vermeyen programın tuttuğu port boş sanılıyordu |
+
+Sınanmayanlar: gerçek Windows'ta kurulum, Windows PowerShell 5.1 ve `baslat.cmd` (GitHub'daki `windows` işi için yazıldı, henüz koşmadı), gerçek Git Bash ve WSL2, x86'da kurulumun tamamı.
+
 ## 7. Örnek sorular ve alınan yanıtlar
 
-Ajan modunun ilk ölçüm koşusundan ([kayıt](evaluation/results/tuning-agent.jsonl)), değiştirilmeden.
+İlk yedi satır ajan modunun ilk ölçüm koşusundan ([kayıt](evaluation/results/tuning-agent.jsonl)), son satır İngilizce kümeden ([kayıt](evaluation/results/english-agent.jsonl)); değiştirilmeden.
 
 | Soru | Yanıt | Kaynak |
 |---|---|---|
@@ -434,6 +476,13 @@ Ajan modunun ilk ölçüm koşusundan ([kayıt](evaluation/results/tuning-agent.
 | Elektrik ve doğal gaz için 2026 yılında toplam ne kadar bütçe ayrıldı? | Elektrik gider kaleminin 2026 yılı bütçesi 27.800 bin TL'dir. Doğal gaz gider kaleminin 2026 yılı bütçesi 10.100 bin TL'dir. Elektrik ve doğal gazın 2026 bütçesi toplamı: 37.900 bin TL (hesaplandı: 27.800 + 10.100) | Bütçe, s. 1, iki tablo satırı. Toplamı sunucu yaptı |
 | 12 yıldır çalışan biri 2026 yönetmeliğine göre kaç gün yıllık izin kullanabilir? | 2026 yönetmeliğine göre 12 yıllık hizmet süresi, "5 yıldan 15 yıla kadar" aralığına girer. Bu hizmet süresine karşılık gelen yıllık izin hakkı 22 iş günüdür. | 2026 yönetmeliği, s. 1, tablo satırı |
 | Karayel sözleşmesinde ödeme süresi neden 90 gün olarak belirlenmiş? (yanlış varsayım) | Karayel Tedarik Sözleşmesi'ne göre ödeme süresi fatura tarihinden itibaren 60 gündür. *Bulunamayan:* Ödeme süresinin 90 gün olarak belirlenme gerekçesine dair hiçbir bilgi sözleşmede yer almamaktadır. | Karayel sözleşmesi, s. 1 |
+| What flatness was measured in report IR-2026-057, and what is the limit? (İngilizce taranmış belge) | The measured flatness was 1.1 mm. The flatness limit is at most 0.8 mm. | Inspection_Report_Scanned.pdf, s. 1: "Flatness \| at most 0.8 mm \| 1.1 mm \| Rejected" |
+
+Bir de **başarısız örnek**, aynı İngilizce taramaya standart modda ([kayıt](evaluation/results/english-standard.jsonl), E20):
+
+| Soru | Yanıt | Ne yanlış |
+|---|---|---|
+| IR-2026-057 numaralı raporda ölçülen sertlik değeri nedir? | Ölçülen sertlik, gereksinim değerinin üzerindedir ve bu durum kabul sonucunu desteklemektedir. Bu değer, en az 150 HB gereksinimini karşılamış ve 'Accepted' (Kabul Edildi) sonucu verilmiştir. | Sorulan değer (156 HB) yok. Bir cümle denetimde elendi; ekranda kaç cümlenin gösterilmediği yazar. Nedeni bölüm 8'deki rapor numarası hatası |
 
 "Karayel ve Poyraz sözleşmelerini teslim süresi, gecikme cezası ve garanti açısından karşılaştır":
 
@@ -458,6 +507,11 @@ Ajan modunun ilk ölçüm koşusundan ([kayıt](evaluation/results/tuning-agent.
 - **Aynı soru her koşuda aynı sonucu vermiyor.** Her istekte sıcaklık sıfır gönderiliyor, ama Wiro bu model için `temperature` ayarını desteklenenler arasında saymıyor. Sıfır sıcaklıkla dört kez sorduğum "rastgele sayı yaz" isteği üç ayrı sayı döndürdü. Yani tekrarlanabilirliğe güvenilemez; bölüm 5'te her yöntem bu yüzden üç kez koşuldu.
 - **Uydurma sıfır değil.** "Muayene edilen menteşe braketlerinin birim fiyatı nedir?" sorusunun cevabı hiçbir belgede yok. Standart derin araştırma üç koşunun birinde tutanaktaki 200 adet ile başka bir sözleşmenin fiyatını tek cümlede birleştirip 1.250,50 TL dedi. İki alıntı gerçek, bağ uydurma. Bu hatanın önceki üç biçimini sunucu kuralıyla kapatmıştım; bu biçim ölçümde çıktı. Aynı soru sonra bir kez de hesapla geri geldi (sözleşme bedeli bölü adet) ve o yol da kapatıldı. Teslim edilen sürümün ayar kümesinde uydurma çıkmadı, ama o 96 cevap yalnızca 8 ayrı soruya ait; "hiç çıkmaz" demeye yetmez.
 - **Yanlış varsayımlı soru.** "Neden 90 gün?" sorusunda 12 koşunun 5'inde cevap "bulunamadı" oldu; doğrusu "90 değil, 60 gün". Üçünde model bunu yalnızca "bulunamayan" notuna yazdı; nottaki bilgi alıntısız olduğu için gösterilmiyor. İkisinde cümleyi yazdı, denetçi "konu dışı" diye eledi.
+- **İngilizce soruya Türkçe cevap gelebiliyor.** İngilizce kümede cevaplanan İngilizce soruların standart modda 58/63'ü, ajanda 53/61'i İngilizce cevaplandı.
+- **Cevaba yabancı yazı karışabiliyor.** Kayıtlı 1.642 cevabın 7'sinde Çince ya da Korece karakter var, örneğin "Sonraki yıla devir上限u". Model böyle yazıyor; denetim anlama baktığı için eleyemiyor.
+- **Ajan token sınırını aşabiliyor.** Sınır 60.000, ama yalnızca yeni model çağrısından önce bakılıyor. Kayıtlı 468 ajan cevabının 6'sı aştı, en çoğu 97.197. Beşi 40 sayfalık raporun özetiydi.
+- **Otomatik not, fazladan yazılan yanlış cümleyi görmez.** Beklenen bilgi geçiyorsa cevap doğru sayılır. Örnek (ajan, A05): "en fazla 42 ay olamaz" cümlesi bozuk, cevap yine doğru sayıldı. Doğru sayılan cevapların hepsi yalnızca İngilizce kümede elle okundu.
+- **Kısa İngilizce soru Türkçe sayılabiliyor.** Örneğin "Who signed inspection report IR-2026-057?" O zaman sunucunun notu Türkçe yazılıyor.
 - **Gereksiz hesap.** Soru istemediği hâlde "46 × 0,91 = 41,86 sevkiyat" gibi anlamsız bir işlem ekleyebiliyor.
 - **Standart mod karşılaştırmada zayıf.** Belgelerin yalnızca bir kısmını kanıta alıyor. Bütün arşivde "iki sözleşme" deyince ilgisiz sözleşmeleri karşılaştırabiliyor. Belge belge arama denendi, başka bir hata getirdiği için [kapalı kaldı](#standart-modda-karşılaştırma-belge-belge-arama-23-aralık-2026). Bu yüzden arayüz ajan modunu öneriyor.
 
@@ -465,7 +519,7 @@ Ajan modunun ilk ölçüm koşusundan ([kayıt](evaluation/results/tuning-agent.
 
 - **Rapor numarası içeren doğru cümle elenebiliyor.** "IR-2026-057 numaralı raporda ölçülen sertlik 156 HB" cümlesi doğru, ama sayı denetimi 2026 ve 57'yi de alıntıda arıyor. Numara belgenin başka bir bölümünde yazınca cümle düşüyor. Çoğu zaman sonuç eksik cevap; bir kez geriye yanlış etiketli bir hesap kaldı: "Rejected parts: 37 (40 − 3)", oysa 37 kabul edilen parça. Son kümedeki iki kaybın da nedeni bu.
 - **İngilizce düzeltme cümlesi tanınmıyor.** Türkçede "90 gün değil" yazınca 90 sayısı alıntıda aranmaz. İngilizcede kural yalnızca "not 2,000" biçimini biliyor; "not every 2,000 hours" ve "not limited to 12 months" elenir.
-- Elle etiketlenmiş cümlelerde (yinelemelerle 72 yanlış, 96 doğru) denetim yanlışların 11'ini kaçırdı (%15), doğruların 9'unu eledi (%9).
+- Elle etiketlenmiş cümlelerde (yinelemelerle 66 yanlış, 96 doğru) teslim edilen denetçi yanlışların 8'ini kaçırdı (%12), doğruların 7'sini eledi (%7). Bu satırda 25 Aralık'a kadar eski, tek çağrılı denetçinin sonucu yazıyordu (72'de 11, 96'da 9).
 - Kaçanların çoğu aynı tür: bir belgedeki süreyi başka belgedeki parçaya bağlayan cümle. İki alıntı da gerçek, aradaki bağ değil.
 - Denetçi alışılmadık bir değere kendi bilgisiyle itiraz edebiliyor: şartnamede yazan 0-4 °C'yi "gerçekçi değil" diye eledi. Üç prompt denemesi bunu düzeltmedi.
 
@@ -483,4 +537,4 @@ Ajan modunun ilk ölçüm koşusundan ([kayıt](evaluation/results/tuning-agent.
 **Sınanmayanlar**
 
 - Dosyaları taşıyarak internetsiz kurulum (`./baslat.sh --internetsiz`). Denenen, sistemin kapalı ağda çalıştığıdır.
-- Windows'ta kurulum, gerçek bir vLLM sunucusu, OpenAI'nin kendi adresi, gerçek kurum belgeleri, gerçek kâğıttan tarama, el yazısı, yüzlerce kullanıcıyla uzun süreli kullanım.
+- Gerçek bir Windows bilgisayarda ve x86 Linux sunucusunda kurulum ([taklit edilenler](#windows-ve-linux)), gerçek bir vLLM sunucusu, OpenAI'nin kendi adresi, gerçek kurum belgeleri, gerçek kâğıttan tarama, el yazısı, yüzlerce kullanıcıyla uzun süreli kullanım.

@@ -30,7 +30,7 @@ from app.ingest.parser import Block, ParsedDocument, ParsedPage, Span
 from app.ingest.worker import Worker
 from app.retrieval.core import Retriever
 from app.retrieval.query_prep import QueryPreparer, Turn
-from evaluation.answers import RESULTS, ours
+from evaluation.answers import RESULTS, ours, require_writable
 from evaluation.archive import store
 from evaluation.grade import has_fact
 from evaluation.load import USER, evaluation_user
@@ -129,6 +129,7 @@ async def main() -> None:
     args.add_argument("--parallel", type=int, default=6)
     args.add_argument("--name", default="", help="sonuç dosyasının adına eklenir")
     a = args.parse_args()
+    require_writable()
     settings, cfg = get_settings(), get_rag_config()
     db, worker_db = Database(settings.database_url, max_size=a.parallel + 2), Database(os.environ["WORKER_DATABASE_URL"], max_size=2)
     await db.open()

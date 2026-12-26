@@ -24,6 +24,7 @@ class Login(BaseModel):
 class Me(BaseModel):
     username: str
     display_name: str
+    max_file_mb: int  # arayüz büyük dosyayı göndermeden söyler
 
 
 def _matches(password_hash: str, password: str) -> bool:
@@ -59,7 +60,7 @@ async def login(body: Login, response: Response, db: Db, settings: AppSettings) 
     if not ok or user is None:
         raise HTTPException(401, "Kullanıcı adı ya da parola yanlış.")
     response.set_cookie(COOKIE, token, max_age=settings.session_hours * 3600, httponly=True, samesite="lax", secure=settings.cookie_secure)
-    return Me(username=body.username.strip(), display_name=user[1])
+    return Me(username=body.username.strip(), display_name=user[1], max_file_mb=settings.max_file_mb)
 
 
 @router.post("/logout", status_code=204)
@@ -71,5 +72,5 @@ async def logout(response: Response, db: Db, oturum: Annotated[str | None, Cooki
 
 
 @router.get("/me")
-async def me(user: CurrentUser) -> Me:
-    return Me(username=user.username, display_name=user.display_name)
+async def me(user: CurrentUser, settings: AppSettings) -> Me:
+    return Me(username=user.username, display_name=user.display_name, max_file_mb=settings.max_file_mb)

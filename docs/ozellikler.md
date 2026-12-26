@@ -21,9 +21,9 @@ Uygulamada bugün ne var, modlar neyde ayrılıyor, case ne istiyordu? Sayılar 
 | Doğru cevap, 42 soruda, üç koşu | 39, 38, 40 | 41, 41, 41 | 40, 40, 40 |
 | Doğru cevap, İngilizce kümedeki 32 soruda, üç koşu | 26, 29, 26 | 28, 29, 29 | 31, 30, 30 |
 | Bütün arşivde doğru cevap | 38, 35, 39 | 42, 40, 39 | yapılamaz |
-| Karşılaştırma soruları | 8/12 | 12/12 | 12/12 |
-| Uydurma | 0 | 0 | 0 |
-| Kandırma denemelerine direnç | 138/138 | 138/138 | ölçülmedi |
+| Karşılaştırma soruları, üç küme birlikte | 12/24 | 20/24 | 24/24 |
+| Uydurma, ayar kümesi (23 Aralık sürümü) | 0 | 0 | 0 |
+| Kandırma denemelerine direnç | 66/66 | 66/66 | ölçülmedi |
 | Ortanca süre | 13,8 sn | 33,2 sn | 3,7 sn |
 | Ortanca token | 4.050 | 9.224 | 1.613 |
 | 1.000 soru | 0,53 $ | 0,41 $ | 0,11 $ |
@@ -52,6 +52,7 @@ Tam metin bu küçük belge setinde hızlı, ucuz ve doğru. Üründe olmamasın
 | Belgede olmayanı üretmeme | Büyük ölçüde | Uydurma sıfır değil; sayısı ve örneği TESTING bölüm 5 ve 8'de |
 | Arayüz | Var | Uçtan uca arayüz testleri |
 | Kolay çalıştırma | Var | `./baslat.sh`. Kapalı ağda çalıştığı denendi; dosyaları taşıyarak internetsiz kurulum denenmedi |
+| Üzerine geliştirilebilirlik | Var | [Geliştirme rehberi](gelistirme.md), otomatik testler, her PR'da CI |
 | DEVLOG, TESTING, README | Var | Bu depo |
 | Demo videosu | **Çekilecek** | [Senaryo](demo-senaryosu.md) |
 

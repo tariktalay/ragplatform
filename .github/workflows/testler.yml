@@ -1,0 +1,69 @@
+name: Testler
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Anahtar ve model istemez. models/ olmadığı için belge okuma testleri nedeni yazılarak atlanır; onlar yerelde koşar.
+  arka-uc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: pgvector/pgvector:pg18
+        env: { POSTGRES_PASSWORD: test }
+        ports: ["55432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 3s --health-retries 20
+    env:
+      TEST_POSTGRES_URL: postgresql://postgres:test@127.0.0.1:55432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with: { enable-cache: true, cache-dependency-glob: backend/uv.lock }
+      - run: uv sync --project backend --frozen
+      - run: uv run --project backend ruff check .
+      - run: uv run --project backend pytest backend evaluation gateway -q -rs
+
+  # Çift tıklanan başlatıcı, Windows PowerShell 5.1 ile. Bu makinede Linux kapsayıcısı açılmaz; Docker'ın yerinde sahte_docker.py durur.
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    env: { CANLI: "1", PYTHONUTF8: "1" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv run --no-project --python 3.12 --with pytest pytest evaluation/test_baslat.py -q -rs
+
+  arayuz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults: { run: { working-directory: web } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: web/package-lock.json }
+      - run: npm ci
+      - run: npm run build
+
+  kurulum:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: sh -n baslat.sh && sh -n paketle.sh && sh -n evaluation/airgap.sh && sh -n evaluation/restart.sh
+      - name: Compose dosyaları geçerli mi
+        run: |
+          sed -E 's/^(LLM_API_KEY|[A-Z]*_?DB_PASSWORD|POSTGRES_PASSWORD)=$/\1=deneme/' .env.example > .env
+          docker compose config --quiet
+          docker compose -f compose.yaml -f compose.airgap.yaml config --quiet
+      # worker görüntüsü (Docling, PyTorch) yaklaşık 5 GB olduğu için burada derlenmez.
+      - run: docker compose build api llm-gateway web

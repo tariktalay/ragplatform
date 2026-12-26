@@ -181,7 +181,7 @@ class Retriever:
             return [_merge([k]) for k in await cur.fetchall()]
 
     async def words_in(self, scope: Scope, documents: set[UUID], stems: list[str]) -> set[tuple[UUID, str]]:
-        """Verilen sözcük başlarından hangileri belgelerin herhangi bir yerinde geçiyor? stems: app.answer.verify.word_stem çıktısı."""
+        """Verilen sözcük başlarından hangileri belgelerin herhangi bir yerinde geçiyor? stems: app.answer.subject.word_stem çıktısı."""
         text = _FOLDED_TEXT.replace("c.text", "c.prefix || ' ' || c.text")
         async with self.db.user_tx(scope.user_id) as c:
             rows = await c.execute(f"""WITH {_SCOPE} SELECT s.id, w FROM scope s CROSS JOIN unnest(%(stems)s::text[]) w

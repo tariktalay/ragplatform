@@ -1,0 +1,61 @@
+# Görüntüleri x86 ve ARM için derleyip GitHub'ın paket deposuna yükler, kullanıcıya gönderilecek ZIP'i üretir.
+# Yalnızca elle başlatılır. Yüklenen paketler ilk seferde özeldir; kullanıcıların indirebilmesi için GitHub'da
+# her paketin ayarından herkese açılması gerekir. Görüntülerde uygulamanın kaynak kodu da bulunur.
+name: Paket
+
+on:
+  workflow_dispatch:
+    inputs:
+      surum:
+        description: Sürüm adı (örnek v1)
+        required: true
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: paket
+
+env:
+  SURUM: ${{ inputs.surum }}
+  ON_EK: ghcr.io/${{ github.repository }}-
+
+jobs:
+  derle:
+    strategy:
+      matrix:
+        include:
+          - { makine: ubuntu-latest, islemci: amd64 }
+          - { makine: ubuntu-24.04-arm, islemci: arm64 }
+    runs-on: ${{ matrix.makine }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sürüm adını denetle
+        run: printf %s "$SURUM" | grep -qxE 'v[0-9][0-9A-Za-z.-]*'
+      - run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Derle ve yükle
+        run: |
+          sed -E 's/^(LLM_API_KEY|[A-Z]*_?DB_PASSWORD|POSTGRES_PASSWORD)=$/\1=deneme/' .env.example > .env
+          docker compose build api worker llm-gateway web
+          for ad in app worker gateway web; do
+            docker tag "belge-analiz-$ad" "$ON_EK$ad:$SURUM-${{ matrix.islemci }}"
+            docker push "$ON_EK$ad:$SURUM-${{ matrix.islemci }}"
+          done
+
+  zip:
+    needs: derle
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: İki işlemciyi tek adda birleştir
+        run: |
+          for ad in app worker gateway web; do
+            docker buildx imagetools create -t "$ON_EK$ad:$SURUM" "$ON_EK$ad:$SURUM-amd64" "$ON_EK$ad:$SURUM-arm64"
+          done
+      - run: ./paketle.sh "$ON_EK" "$SURUM" "belge-analiz-$SURUM.zip"
+      - uses: actions/upload-artifact@v4
+        with: { name: "belge-analiz-${{ inputs.surum }}", path: "belge-analiz-*.zip" }

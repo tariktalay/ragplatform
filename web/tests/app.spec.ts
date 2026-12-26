@@ -348,3 +348,23 @@ test('okunamayan sayfalar listede ve cevapta söylenir', async ({ page }) => {
   await expect(page.getByRole('row').filter({ hasText: K })).toContainText('2 sayfa okunamadı')
   await expect(page.getByRole('row').filter({ hasText: P })).not.toContainText('okunamadı')
 })
+
+test('çizim hatasında boş ekran yerine açıklama ve yenileme düğmesi çıkar', async ({ page }) => {
+  await login(page)
+  await page.route('**/api/documents', (route) => route.fulfill({ json: [null] })) // arayüzün beklemediği yanıt
+  await page.goto('/belgelerim')
+  await expect(page.getByRole('alert')).toContainText('Beklenmedik bir hata oldu')
+  await page.unroute('**/api/documents')
+  await page.getByRole('button', { name: 'Sayfayı yenile' }).click()
+  await expect(page.getByRole('row').filter({ hasText: K })).toBeVisible()
+})
+
+test('dosya boyu sınırı sunucunun ayarından gelir', async ({ page }) => {
+  await page.route('**/api/login', async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({ response, json: { ...(await response.json()), max_file_mb: 1 } })
+  })
+  await login(page)
+  await page.getByLabel('Belge dosyası').setInputFiles({ name: 'Buyuk.pdf', mimeType: 'application/pdf', buffer: Buffer.alloc(1024 * 1024 + 1) })
+  await expect(page.getByText('Buyuk.pdf: dosya 1 MB sınırını aşıyor.').first()).toBeVisible()
+})

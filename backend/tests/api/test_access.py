@@ -32,7 +32,7 @@ async def test_login_cookie_and_logout(client, account):
     r = await c.post("/api/login", json={"username": username, "password": PASSWORD})
     cookie = r.headers["set-cookie"].lower()
     assert "httponly" in cookie and "samesite=lax" in cookie and "path=/" in cookie and PASSWORD not in r.text
-    assert (await c.get("/api/me")).json() == {"username": username, "display_name": "Ayşe Yılmaz"}
+    assert (await c.get("/api/me")).json() == {"username": username, "display_name": "Ayşe Yılmaz", "max_file_mb": 50}
     token = c.cookies["oturum"]
     assert (await c.post("/api/logout")).status_code == 204
     c.cookies.set("oturum", token)

@@ -2,7 +2,7 @@
 
 import re
 
-from app.answer.verify import word_stem
+from app.answer.subject import word_stem
 from app.text.turkish import fold
 
 _CLAUSE = re.compile(r"\s*;\s*|(?<=[.!?])\s+(?=[A-ZÇĞİÖŞÜ\"“'])")

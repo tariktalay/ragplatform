@@ -10,8 +10,9 @@ from pydantic import BaseModel
 from app.agent.comparison import COMPARISON_RULES, ComparisonDraft, deliver_comparison
 from app.agent.tools import TOOLS, Toolbox, ToolError, parse, tool
 from app.answer.evidence import as_data, render
+from app.answer.review import verify_and_fill
 from app.answer.schema import Answer, Result
-from app.answer.standard import RULES, Emit, guarded, is_weak, nearest_places, set_talk, verify_and_fill
+from app.answer.standard import RULES, Emit, guarded, is_weak, nearest_places, set_talk
 from app.clients.llm import LLM, ToolCall
 from app.rag_config import AgentConfig
 from app.retrieval.core import Evidence, Retriever, Scope

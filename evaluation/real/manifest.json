@@ -1,0 +1,22 @@
+{
+  "documents": {
+    "BDDK_Faaliyet_Raporu_2025.pdf": {"lang": "tr", "pages": 98, "scan": false, "url": "https://www.bddk.org.tr/KurumHakkinda/EkGetir/5?ekId=602", "sha256": "a15588f9a7444d8c499f78b17bd5693534b42542fc985d004d7b88833132ed3e"},
+    "BDDK_Karar_11581_Asgari_Odeme.pdf": {"lang": "tr", "pages": 1, "scan": false, "url": "https://www.bddk.org.tr/Mevzuat/DokumanGetir/1349", "sha256": "feaa0e6244c1a7ea8b04d49dd770345faef239447bf3c9de6986f744f7a2f157"},
+    "BDDK_Karar_11605_Asgari_Odeme.pdf": {"lang": "tr", "pages": 1, "scan": false, "url": "https://www.bddk.org.tr/Mevzuat/DokumanGetir/1353", "sha256": "c5411440afd0806671ca51fe43d5d8e49b7e9c9b1d93346fa9aed78fd78dfd34"},
+    "BRSA_Main_Indicators_2026_June.pdf": {"lang": "en", "pages": 47, "scan": false, "url": "https://www.bddk.org.tr/Veri/EkGetir/17?ekId=691", "sha256": "d3725b93be0b5b6f030f008ef6200e9906a1dfa3838a8101669b75f9f9304a2c"},
+    "BRSA_Information_Systems_Regulation.pdf": {"lang": "en", "pages": 66, "scan": false, "url": "https://www.bddk.org.tr/Mevzuat/DokumanGetir/1063", "sha256": "47e2fe1a8642def8b2e05b76f65ef02a01326447c69b76d3763a0be5300db53a"},
+    "Bankalar_Kanunu_3182_1985.pdf": {"lang": "tr", "pages": 29, "scan": true, "sha256": "33f636e23ce82b24004f8e5bf7f9ad8491e5f69df5341de4fb9c1925fd13b9a9"},
+    "NASA_Fastener_Design_Manual.pdf": {"lang": "en", "pages": 100, "scan": true, "sha256": "7942e1937732b71a8a86b10b9c9454ea434220ffef7214cdb22696a5cc494602"},
+    "Dilekce_Foto.jpg": {"lang": "tr", "pages": 1, "scan": true, "sha256": null},
+    "Maintenance_Form_Photo.jpg": {"lang": "en", "pages": 1, "scan": true, "sha256": null}
+  },
+  "shared_round": {
+    "conversations": {"kart": ["Dilekce_Foto.jpg"], "yonetici": ["BDDK_Faaliyet_Raporu_2025.pdf", "BRSA_Main_Indicators_2026_June.pdf"], "ortak": ["Dilekce_Foto.jpg"]},
+    "uploads": [
+      {"user": "gercek_soran", "visibility": "private", "documents": ["Dilekce_Foto.jpg", "Bankalar_Kanunu_3182_1985.pdf", "BDDK_Faaliyet_Raporu_2025.pdf", "BRSA_Main_Indicators_2026_June.pdf"]},
+      {"user": "gercek_paylasan", "visibility": "shared", "documents": ["BDDK_Karar_11605_Asgari_Odeme.pdf"], "added": "2026-11-20"},
+      {"user": "gercek_paylasan", "visibility": "shared", "documents": ["BDDK_Karar_11581_Asgari_Odeme.pdf"], "added": "2026-12-10"},
+      {"user": "gercek_baskasi", "visibility": "private", "documents": ["Maintenance_Form_Photo.jpg"]}
+    ]
+  }
+}

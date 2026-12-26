@@ -1,3 +1,4 @@
-# Windows'ta Git satır sonlarını değiştirirse betikler ve .env çalışmaz.
-*.sh text eol=lf
-.env.example text eol=lf
+# Git for Windows metin dosyalarını varsayılan olarak CRLF'ye çevirir; betikler, .env ve nginx ayarı o hâliyle çalışmaz.
+* text=auto eol=lf
+# cmd.exe LF ile biten dosyalarda etiketleri ve Türkçe harfleri şaşırabilir
+*.cmd text eol=crlf

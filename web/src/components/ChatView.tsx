@@ -9,7 +9,7 @@ export interface Live { waiting?: 'documents' | 'turn'; steps: Step[] }
 export interface Draft { text: string; wide: boolean; agent: boolean }
 
 interface Props {
-  id: string | null; title?: string; startWith: Doc[]; documents?: Doc[]; source?: string; menuButton: MenuButton; drafts: Map<string, Draft>
+  id: string | null; title?: string; maxMb: number; startWith: Doc[]; documents?: Doc[]; source?: string; menuButton: MenuButton; drafts: Map<string, Draft>
   onCreated: (id: string) => void; onMissing: () => void; onSource: (id: string, cited: Cited) => void
   refreshDocuments: () => Promise<void>; refreshChats: () => void; say: (text: string, quiet?: boolean) => void
 }
@@ -20,7 +20,7 @@ const EXAMPLES: (Draft & { label?: string })[] = [
   { text: 'Yıllık izin sonraki yıla devrediyor mu?', wide: true, agent: false },
 ]
 
-export function ChatView({ id, title, startWith, documents, source, menuButton, drafts, onCreated, onMissing, onSource, refreshDocuments, refreshChats, say }: Props) {
+export function ChatView({ id, title, maxMb, startWith, documents, source, menuButton, drafts, onCreated, onMissing, onSource, refreshDocuments, refreshChats, say }: Props) {
   const chat = useRef(id)
   const attached = useRef(id ? [] : startWith.map((d) => d.id))
   const [ids, setIds] = useState(attached.current)
@@ -172,7 +172,7 @@ export function ChatView({ id, title, startWith, documents, source, menuButton, 
   async function upload(files: File[]) {
     setWarning('')
     for (const f of files) {
-      const reason = rejection(f)
+      const reason = rejection(f, maxMb)
       if (reason) { setWarning(reason); setLater(false); continue }
       setUploading((u) => [...u, f.name])
       try {

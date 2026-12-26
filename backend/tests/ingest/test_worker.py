@@ -5,6 +5,7 @@ from pathlib import Path
 
 import httpx
 import openai
+import psycopg
 import pytest
 
 from app.clients.embed import Embedder
@@ -158,6 +159,32 @@ async def test_abandoned_job_is_taken_again(make_worker, worker_db, upload, proc
     async with worker_db.tx() as c:
         await c.execute("UPDATE ingestion_jobs SET heartbeat_at = now() - interval '5 minutes' WHERE id=%s", (job.id,))
     assert (await worker._claim()).document_id == doc
+
+
+async def test_heartbeat_survives_a_database_error(make_worker, worker_db, upload, process, monkeypatch):
+    """Tek bir bağlantı hatası kalp atışını susturursa süren belge ikinci işleyiciye de verilirdi."""
+    await upload("iyi")
+    worker = make_worker(process)
+    job = await worker._claim()
+    monkeypatch.setattr("app.ingest.worker.HEARTBEAT_SECONDS", 0.02)
+    real, failures = worker_db.tx, iter([True])
+
+    def flaky():
+        if next(failures, False):
+            raise psycopg.OperationalError("bağlantı koptu")
+        return real()
+
+    async with worker_db.tx() as c:
+        await c.execute("UPDATE ingestion_jobs SET heartbeat_at = now() - interval '5 minutes' WHERE id=%s", (job.id,))
+    monkeypatch.setattr(worker_db, "tx", flaky)
+    beat = asyncio.create_task(worker._heartbeat(job))
+    await asyncio.sleep(0.5)
+    assert not beat.done()
+    beat.cancel()
+    monkeypatch.undo()
+    assert (await one(worker_db, "SELECT heartbeat_at > now() - interval '1 minute' FROM ingestion_jobs WHERE id=%s", job.id))[0]
+    async with worker_db.tx() as c:
+        await c.execute("UPDATE ingestion_jobs SET status = 'done' WHERE id=%s", (job.id,))
 
 
 async def test_unavailable_service_does_not_use_up_attempts(make_worker, worker_db, upload, process):

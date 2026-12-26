@@ -447,6 +447,8 @@ export interface components {
             username: string;
             /** Display Name */
             display_name: string;
+            /** Max File Mb */
+            max_file_mb: number;
         };
         /** Message */
         Message: {

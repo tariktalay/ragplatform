@@ -9,6 +9,7 @@ from app.rag_config import ParsingConfig
 
 log = logging.getLogger(__name__)
 
+UNREADABLE = "[okunmuyor]"
 PROMPT = """Bu sayfa görüntüsündeki metni aynen yaz. Dil Türkçe ya da İngilizce olabilir.
 - Başlıkların önüne "# " koy. Tabloları Markdown tablosu olarak yaz.
 - Paragrafları boş satırla ayır, satır sonlarında sözcükleri birleştir.
@@ -37,10 +38,10 @@ async def apply_vision(doc: ParsedDocument, read: Callable[[bytes], Awaitable[st
         except Exception as e:  # model yanıt vermezse belge yine de işlenir
             log.warning("vision failed page=%s error=%s", page.number, type(e).__name__)
             text = ""
-        if not text:
+        if not _has_text(text):
             page.low_quality = True
             continue
-        blocks = _blocks(text, page.number)
+        blocks = [b for b in _blocks(text, page.number) if _has_text(b.text)]
         first = next((i for i, b in enumerate(doc.blocks) if b.page >= page.number), len(doc.blocks))
         rest = [b for b in doc.blocks[first:] if b.page != page.number]
         doc.blocks[first:] = blocks + rest
@@ -50,7 +51,11 @@ async def apply_vision(doc: ParsedDocument, read: Callable[[bytes], Awaitable[st
 def _replace_text(page: ParsedPage, text: str) -> None:
     lines = [_cells(line) if line.startswith("|") else re.sub(r"^#+ ", "", line) for line in text.splitlines()]
     page.text = "\n".join(line for line in lines if line)
-    page.method, page.low_quality = "vision", False
+    page.method, page.low_quality = "vision", UNREADABLE in text
+
+
+def _has_text(text: str) -> bool:
+    return any(c.isalnum() for c in text.replace(UNREADABLE, ""))
 
 
 def _cells(line: str) -> str:

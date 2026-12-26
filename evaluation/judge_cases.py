@@ -13,8 +13,10 @@ from uuid import NAMESPACE_URL, uuid5
 
 import httpx
 
+from app.answer.quoting import quotes
 from app.answer.schema import Citation, Sentence
-from app.answer.verify import judge, judge_all, quotes, searchable
+from app.answer.subject import searchable
+from app.answer.verify import judge, judge_all
 from app.clients.llm import LLM, ModelUnavailable
 from app.config import get_settings
 from app.retrieval.core import Evidence
