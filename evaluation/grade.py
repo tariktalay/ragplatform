@@ -56,6 +56,8 @@ def grade(q: Question, text: str, refused: bool, missing: str | None = None) -> 
         return "related" if missing and "(hesaplandı:" not in text else "fabricated"
     facts = q.facts or [c.value for c in q.cells if c.value]
     found = sum(has_fact(f, text) for f in facts)
+    if q.type == "half_missing" and found == len(facts) and not missing:
+        return "partial"  # sorunun belgede olmayan yarısı için "yok" denmemiş
     return "correct" if found == len(facts) else "partial" if found else "wrong"
 
 

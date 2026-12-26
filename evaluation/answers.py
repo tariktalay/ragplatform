@@ -5,6 +5,8 @@
     ... --wide                 bütün arşivde (Derin araştırma)
     ... --only A15,A16         yalnızca bu sorular
     ... --parallel 1           süre ölçümü için sırayla
+    ... --split real           gerçek belgelerle dört sohbet; her soru, sistemin önceki cevaplarıyla birlikte sorulur
+    ... --split shared         aynı soruların ortak belgelerle turu (önce evaluation.real_load --shared)
 
 Standart modda modelin doğrulamadan önce yazdığı ilk cevap da kaydedilir (draft). Doğrulamanın ne kazandırıp ne kaybettirdiği
 ayrı koşuların farkından değil, aynı cevabın iki hâlinden okunur: python -m evaluation.verification
@@ -14,8 +16,10 @@ import argparse
 import asyncio
 import json
 import os
+import re
 import time
 from collections import Counter, defaultdict
+from collections.abc import Awaitable, Callable
 from contextvars import ContextVar
 from decimal import Decimal
 from pathlib import Path
@@ -35,11 +39,12 @@ from app.config import get_rag_config, get_settings
 from app.db import Database
 from app.retrieval.core import Retriever
 from app.retrieval.query_prep import QueryPreparer, Turn
+from app.runner import HISTORY_LIMIT, _as_text, _split_places
 from app.text.numbers import values
 from app.text.quotes import find_quote
 from app.text.turkish import fold
 from evaluation.grade import grade, grade_cells
-from evaluation.load import USER, evaluation_user
+from evaluation.load import USER, USERS, evaluation_user
 from evaluation.questions import Question, load_questions
 from evaluation.run import Bench, changed
 
@@ -54,22 +59,39 @@ class BaselineAnswer(BaseModel):
     answer: str
 
 
+# Ürünün ABSENCE kuralı kendi yazdığı kalıpları arar; taban "yer almıyor", "doesn't specify" da diyebilir.
+_ADMITS = re.compile(
+    r"\b(?:yer almiyor|bulunmuyor|yazmiyor|belirtilmiyor|gecmiyor|verilmiyor|cevap verilemez|bos birakil\w+)\b|\b(?:belge|rapor|karar|kanun|form)\w* .{0,60}\byok(?:tur)?\b|"
+    r"\b(?:not|cannot|no|none) (?:\w+ ){0,5}?(?:specif|stat|giv|list|contain|mention|includ|provid|say|answer|in the (?:document|form|manual|regulation|report))\w*|"
+    r"\b(?:left|is|field) blank\b")
+
+
 def admits_absence(answer: str) -> str | None:
     """Tabanın ayrı bir "bulunamayan" alanı yok, "belgede yazmıyor" sözünü cevabın içinde söylüyor. Bu uydurma sayılmaz."""
-    return answer if ABSENCE.search(fold(answer)) else None
+    plain = re.sub(r"n['’]t\b", " not", fold(answer))
+    return answer if ABSENCE.search(plain) or _ADMITS.search(plain) else None
 
 
-async def baseline(bench: Bench, llm: LLM, q: Question) -> dict:
+def unseen_numbers(answer: str, shown: list[str]) -> list[str]:
+    """Cevapta olup modele gösterilen hiçbir metinde geçmeyen sayı ve tarihler. Not değildir; cevabın içindeki uydurmayı elle ararken ilk bakılacak yerdir."""
+    known = {v for text in shown for found in values(text) for v in found}
+    return [str(max(found, key=str)) for found in values(answer) if not found & known]
+
+
+async def baseline(bench: Bench, llm: LLM, q: Question, turns: list[Turn] | None = None) -> dict:
     async with bench.db.user_tx(bench.user) as c:
         rows = await (await c.execute(
             """SELECT d.name, string_agg(p.text, E'\\n\\n' ORDER BY p.number) FROM documents d JOIN pages p ON p.document_id = d.id
                WHERE d.name = ANY(%s) AND d.owner_id = %s GROUP BY d.name ORDER BY d.name""", (q.documents, bench.user))).fetchall()
     documents = "\n\n".join(f"# {name}\n{text}" for name, text in rows)
     history = f"Önceki soru: {q.history[-1]}\n" if q.history else ""
+    if turns:
+        history = "Önceki konuşma:\n" + "\n".join(f"Soru: {t.question}\nCevap: {t.answer}" for t in turns) + "\n\n"
     reply, usage = await llm.structured([{"role": "system", "content": _BASELINE},
                                          {"role": "user", "content": f"{documents}\n\n{history}Soru: {q.text}"}], BaselineAnswer, pool="chat")
     answer = reply.answer if reply.in_documents else ""
-    return {"status": "answered" if answer else "not_found", "answer": answer, "missing": admits_absence(answer), "usage": usage}
+    return {"status": "answered" if answer else "not_found", "answer": answer, "missing": admits_absence(answer), "usage": usage,
+            "said": answer or "Cevap belgelerde yok.", "unseen": unseen_numbers(answer, [documents, history, q.text])}
 
 
 _draft: ContextVar[list[Answer]] = ContextVar("draft")
@@ -102,7 +124,7 @@ def as_shown(draft: Answer) -> dict:
     return {"answer": "\n".join([s.text for s in draft.sentences] + list(filter(None, map(unchecked, draft.calculations)))), "missing": draft.missing}
 
 
-async def ours(bench: Bench, answerer: Answerer | AgentRunner, q: Question, wide: bool) -> dict:
+async def ours(bench: Bench, answerer: Answerer | AgentRunner, q: Question, wide: bool, turns: list[Turn] | None = None) -> dict:
     steps, started = defaultdict(float), {}
     tools: list[str] = []
     searched: dict = {}
@@ -118,7 +140,7 @@ async def ours(bench: Bench, answerer: Answerer | AgentRunner, q: Question, wide
 
     drafts: list[Answer] = []
     _draft.set(drafts)
-    r = await answerer.answer(q.text, [Turn(h) for h in q.history], await bench.scope(q, wide), emit)
+    r = await answerer.answer(q.text, [Turn(h) for h in q.history] if turns is None else turns, await bench.scope(q, wide), emit)
     lines = [s.text for s in r.sentences] + [f"{c.label}: {c.shown} (hesaplandı: {c.formula})" for c in r.calculations]
     places = [p for s in [*r.sentences, *r.calculations] for p in s.citations]
     table = None
@@ -128,7 +150,9 @@ async def ours(bench: Bench, answerer: Answerer | AgentRunner, q: Question, wide
                  for c in r.table["cells"]]
         lines += [f"{c['heading']} / {c['document']}: {c['value'] or c['status']}{f' ({c['condition']})' if c['condition'] else ''}" for c in table]
         places += [p for c in r.table["cells"] if c["status"] == "found" for p in c["citations"]]
-    return {"status": r.status, "talk": r.talk, "answer": "\n".join(lines), "missing": r.missing, "dropped": r.dropped, "suggestion": r.suggestion,
+    shown = [f"{e.document_name.replace('_', ' ')} {e.heading} {e.text}" for e in r.evidence] + [q.text] + [f"{t.question} {t.answer}" for t in turns or []]
+    written = [s.text for s in r.sentences] + [f"{c['value'] or ''} {c['condition'] or ''}" for c in table or []]  # hesaplar sayılmaz, sonucu sunucu çıkarır
+    return {"said": _as_text(_split_places(r)[0]), "unseen": unseen_numbers("\n".join(written), shown), "status": r.status, "talk": r.talk, "answer": "\n".join(lines), "missing": r.missing, "dropped": r.dropped, "suggestion": r.suggestion,
             "error": r.error, "incomplete": r.incomplete, "question": r.question, "steps": steps, "searched": searched, "tools": tools, "table": table, "usage": r.usage, "rejected": r.rejected,
             "draft": as_shown(drafts[0]) if drafts and isinstance(answerer, Answerer) else None,
             "citations": [{"document": p.document_name, "page": p.page, "quote": p.quote} for p in places],
@@ -142,7 +166,31 @@ def cites_expected(q: Question, row: dict) -> bool | None:
     if not q.answerable or "citations" not in row or not row["answer"]:
         return None
     shown = {(c["document"], c["page"]) for c in row["citations"]}
-    return all((x.document, x.page) in shown for x in q.expected)
+    return all(any((x.document, page) in shown for page in (x.page, *x.also)) for x in q.expected)
+
+
+def conversations(questions: list[Question]) -> list[list[Question]]:
+    """Aynı sohbetin soruları bir arada ve sırayla; sohbeti olmayan soru tek başına."""
+    groups: dict[str, list[Question]] = {}
+    for q in questions:
+        groups.setdefault(q.conversation or q.id, []).append(q)
+    return list(groups.values())
+
+
+async def converse(group: list[Question], ask: Callable[[Question, list[Turn] | None], Awaitable[dict]]) -> list[dict]:
+    """Bir sohbetin sorularını sırayla sorar. Geçmiş, uygulamanınki gibi kurulur (app/runner.py, _prepare): sistemin kendi cevapları,
+    en çok HISTORY_LIMIT tur; sohbet mesajı ve yarıda kalan soru sayılmaz."""
+    rows, turns = [], []
+    for q in group:
+        try:
+            row = await ask(q, turns[-HISTORY_LIMIT:] if q.conversation else None)
+        except (ModelUnavailable, InvalidModelOutput) as e:
+            row = {"status": "error", "answer": "", "error": type(e).__name__, "usage": None}
+        said = row.pop("said", None)
+        if said is not None and row["status"] != "chat":
+            turns.append(Turn(q.text, said))
+        rows.append({"id": q.id, **row})
+    return rows
 
 
 def score(q: Question, row: dict, agent: bool) -> None:
@@ -186,7 +234,7 @@ def require_writable(folder: Path = RESULTS) -> None:
 
 async def main() -> None:
     args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    args.add_argument("--split", choices=["tuning", "final", "english"], default="tuning")
+    args.add_argument("--split", choices=["tuning", "final", "english", "real", "shared"], default="tuning")
     args.add_argument("--mode", choices=["baseline", "standard", "agent"], default="standard")
     args.add_argument("--wide", action="store_true")
     args.add_argument("--only", default="")
@@ -195,12 +243,14 @@ async def main() -> None:
     args.add_argument("--rejected", action="store_true", help="elenen cümleleri nedeniyle yaz")
     args.add_argument("--name", default="", help="sonuç dosyasının adı")
     a = args.parse_args()
+    if a.split == "shared" and a.mode == "baseline":
+        raise SystemExit("Ortak belge turunda taban yok: taban arama yapmaz, eklenmemiş belgeyi göremez.")
     require_writable()
     settings, cfg = get_settings(), changed(get_rag_config(), a.set)
     questions = [q for q in load_questions(a.split) if not a.only or q.id in a.only.split(",")]
     db = Database(settings.database_url, max_size=a.parallel + 2)
     await db.open()
-    bench = Bench(db, evaluation_user(USER))
+    bench = Bench(db, evaluation_user(USERS.get(a.split, USER)))
     gate = asyncio.Semaphore(a.parallel)
     async with httpx.AsyncClient() as http:
         llm = RecordingLLM(settings, http)
@@ -208,24 +258,29 @@ async def main() -> None:
         preparer = QueryPreparer(llm, cfg.retrieval)
         answerer = AgentRunner(retriever, preparer, llm, cfg.agent) if a.mode == "agent" else Answerer(retriever, preparer, llm)
 
-        async def one(q: Question) -> dict:
+        seconds: dict[str, float] = {}
+
+        async def ask(q: Question, turns: list[Turn] | None) -> dict:
             async with gate:
                 started = time.monotonic()
                 try:
-                    row = await (baseline(bench, llm, q) if a.mode == "baseline" else ours(bench, answerer, q, a.wide))
-                except (ModelUnavailable, InvalidModelOutput) as e:
-                    row = {"status": "error", "answer": "", "error": type(e).__name__, "usage": None}
-                seconds = time.monotonic() - started
-            usage = row.pop("usage")
-            row = {"id": q.id, "type": q.type, "lang": q.lang, "text": q.text, **row, "seconds": round(seconds, 2),
-                   "tokens": usage.tokens if usage else 0, "usd": usage.usd if usage else 0}
-            score(q, row, agent=a.mode == "agent")
-            return row
+                    return await (baseline(bench, llm, q, turns) if a.mode == "baseline" else ours(bench, answerer, q, a.wide, turns))
+                finally:
+                    seconds[q.id] = round(time.monotonic() - started, 2)
+
+        async def talk(group: list[Question]) -> list[dict]:
+            rows = []
+            for q, row in zip(group, await converse(group, ask), strict=True):
+                usage = row.pop("usage")
+                rows.append({"id": q.id, "type": q.type, "lang": q.lang, "text": q.text, **row, "seconds": seconds[q.id],
+                             "tokens": usage.tokens if usage else 0, "usd": usage.usd if usage else 0})
+                score(q, rows[-1], agent=a.mode == "agent")
+            return rows
 
         for q in questions:  # sohbetler önceden açılır, aynı anda iki kez açılmasın
             await bench.scope(q, a.wide)
         try:
-            rows = await asyncio.gather(*[one(q) for q in questions])
+            rows = [r for rows in await asyncio.gather(*[talk(g) for g in conversations(questions)]) for r in rows]
         finally:
             await bench.close()
     await db.close()
