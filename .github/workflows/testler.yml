@@ -33,6 +33,16 @@ jobs:
       - run: uv run --project backend ruff check .
       - run: uv run --project backend pytest backend evaluation gateway -q -rs
 
+  # Çift tıklanan başlatıcı, Windows PowerShell 5.1 ile. Bu makinede Linux kapsayıcısı açılmaz; Docker'ın yerinde sahte_docker.py durur.
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    env: { CANLI: "1", PYTHONUTF8: "1" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv run --no-project --python 3.12 --with pytest pytest evaluation/test_baslat.py -q -rs
+
   arayuz:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -49,7 +59,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - run: sh -n baslat.sh && sh -n evaluation/airgap.sh && sh -n evaluation/restart.sh
+      - run: sh -n baslat.sh && sh -n paketle.sh && sh -n evaluation/airgap.sh && sh -n evaluation/restart.sh
       - name: Compose dosyaları geçerli mi
         run: |
           sed -E 's/^(LLM_API_KEY|[A-Z]*_?DB_PASSWORD|POSTGRES_PASSWORD)=$/\1=deneme/' .env.example > .env

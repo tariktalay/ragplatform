@@ -73,6 +73,15 @@ docker compose up -d --wait
 
 Bu yol, dış ağda duran ve anahtar isteyen ayrı bir TEI sunucusuyla denendi ([sonuç](../TESTING.md#dış-arama-sunucusu)). **Gerçek bir vLLM sunucusunda denenmedi**; `/v1/rerank` biçimi yalnızca otomatik testlerde sınandı.
 
+## Kullanıcıya gönderilecek paket
+
+Hazır ZIP'te görüntüler derlenmez, indirilir: kendi görüntülerimiz yaklaşık 0,9 GB, hepsi modellerle birlikte yaklaşık 3 GB. ZIP 3-4 MB'tır; e-postayla da gönderilebilir.
+
+1. İş dosyası `main` dalına girdikten sonra GitHub'da Actions > Paket > Run workflow ile bir sürüm adı (örnek `v1`) ver. İş, x86 ve ARM görüntülerini `ghcr.io` paket deposuna yükler, ZIP'i sayfanın altına koyar.
+2. Paketler ilk seferde özeldir. Kullanıcıların giriş yapmadan indirebilmesi için dört paketi (`app`, `worker`, `gateway`, `web`) GitHub'da ayarlarından herkese aç. **Görüntülerde uygulamanın kaynak kodu da bulunur**; açmak kodu da açmaktır.
+
+Bu iş henüz GitHub'da koşulmadı. ZIP ve hazır görüntüyle kurulum yerel bir paket deposuyla denendi.
+
 ## Kapalı ağda kurulum
 
 İnternete açık ve aynı işlemci türündeki bir bilgisayarda `./baslat.sh` bir kez çalışınca görüntüler ve `models/` hazır olur. Görüntüleri dosyaya al:

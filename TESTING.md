@@ -447,6 +447,22 @@ Koşulardan önce koyulan sınır: 24 cevapta en az 9 fark (koşu başına 3 sor
 
 Testler gerçekten koruyor mu? Yetki ve kuyrukla ilgili 12 kural bilerek bozuldu, 12'sini de testler yakaladı.
 
+### Windows ve Linux
+
+26 Aralık 2026. Elimde Windows bilgisayar yok; Windows'ta sorun çıkarabilecek koşullar Mac'te taklit edildi. Cevaplar sahte modelle alındı, kurulum sınandı, doğruluk değil.
+
+| Deneme | Sonuç |
+|---|---|
+| Temiz klon, Docker tümüyle kapalı (macOS) | 246 saniyede kuruldu (temel görüntülerin bir bölümü hazırdı) |
+| Git for Windows'un varsayılan ayarıyla (`autocrlf`) klon | **Hata bulundu:** satır sonu bozulan `body-limit.envsh` yüzünden `web` açılmıyordu. `.gitattributes` artık bütün metin dosyalarını koruyor |
+| Boş bir Linux Docker'ında, yönetici olmayan kullanıcıyla kurulum | Kuruldu; giriş, belge yükleme ve iki modda soru çalıştı. İlk denemede Mac arşivinin gizli `._` dosyaları veritabanı adımını düşürdü; artık görüntülere girmiyorlar |
+| x86 arama servisi (`cpu-1.10`), öykünmeyle | Açıldı, vektör üretti |
+| Git Bash | Yalnızca Docker'a bağlanılamadığındaki mesaj, taklit `uname` ve `docker` ile |
+| Hazır paket: ZIP'ten kurulum, `baslat.sh` ve `baslat.ps1` (Linux'ta PowerShell 7) | İkisi de kurdu (modeller ve görüntü katmanları bilgisayarda hazırdı); giriş, belge yükleme ve iki modda soru çalıştı |
+| Başlatıcıların hata yolları, [sahte Docker'la](evaluation/test_baslat.py): kapalı Docker, az bellek, dolu port, eski veritabanı, boş ve yanlış anahtar, yarıda kalan adım | macOS, Linux ve PowerShell 7'de geçti. **Hata bulundu:** yanıt vermeyen programın tuttuğu port boş sanılıyordu |
+
+Sınanmayanlar: gerçek Windows'ta kurulum, Windows PowerShell 5.1 ve `baslat.cmd` (GitHub'daki `windows` işi için yazıldı, henüz koşmadı), gerçek Git Bash ve WSL2, x86'da kurulumun tamamı.
+
 ## 7. Örnek sorular ve alınan yanıtlar
 
 İlk yedi satır ajan modunun ilk ölçüm koşusundan ([kayıt](evaluation/results/tuning-agent.jsonl)), son satır İngilizce kümeden ([kayıt](evaluation/results/english-agent.jsonl)); değiştirilmeden.
@@ -521,4 +537,4 @@ Bir de **başarısız örnek**, aynı İngilizce taramaya standart modda ([kayı
 **Sınanmayanlar**
 
 - Dosyaları taşıyarak internetsiz kurulum (`./baslat.sh --internetsiz`). Denenen, sistemin kapalı ağda çalıştığıdır.
-- Linux ve Windows'ta kurulum, gerçek bir vLLM sunucusu, OpenAI'nin kendi adresi, gerçek kurum belgeleri, gerçek kâğıttan tarama, el yazısı, yüzlerce kullanıcıyla uzun süreli kullanım.
+- Gerçek bir Windows bilgisayarda ve x86 Linux sunucusunda kurulum ([taklit edilenler](#windows-ve-linux)), gerçek bir vLLM sunucusu, OpenAI'nin kendi adresi, gerçek kurum belgeleri, gerçek kâğıttan tarama, el yazısı, yüzlerce kullanıcıyla uzun süreli kullanım.

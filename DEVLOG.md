@@ -599,6 +599,24 @@ Hepsinin testi yazıldı.
 
 **Bilerek bıraktıklarım:** Rapor numarası ve İngilizce olumsuz cümle hataları duruyor. Düzeltince bütün kümeler yeniden koşulmalı; [TESTING bölüm 8](TESTING.md#8-başarısız-olduğu-ya-da-yetersiz-kaldığı-durumlar) ikisini de anlatıyor.
 
+## 2026-12-26: "Önce Docker'ı aç" dedi, Docker açıktı
+
+`./baslat.sh` Docker penceresi ekrandayken "Docker çalışmıyor" deyip durdu. Betik doğru görmüş, yanlış yönlendirmiş: Docker'a kapanma komutu gidince motor kapanmış, pencere açık kalmış.
+
+- `docker desktop start` bu durumda "zaten çalışıyor" deyip bir şey yapmıyor. `open -a Docker` motoru saniyeler içinde geri getiriyor; betik artık macOS'ta bunu kendisi yapıyor.
+- Betik Docker'ın kendi hatasını gizliyordu. Artık gösteriyor; Linux'ta yetki eksikse onu da ayrıca söylüyor.
+- Anahtar için dosya düzenleyip betiği yeniden çalıştırmak gerekiyordu. Artık betik soruyor, yazılan ekranda görünmüyor.
+- Eski veritabanı dururken `.env` silinmişse yeni parolalar tutmuyordu. Betik bunu baştan söylüyor.
+
+Sonra Windows'u sordum. Satır sonu koruması yalnızca `.sh` ve `.env.example` içindi; `body-limit.envsh` dışarıda kalmıştı ve Windows ayarıyla indirilen kodda arayüz servisi açılmıyordu. Tek tek dosya saymak yerine bütün metin dosyaları korunuyor. Denenenler [TESTING.md](TESTING.md#windows-ve-linux) içinde.
+
+**Paylaşmaya hazır mı diye baktım; değildi.** Windows'ta Git Bash gerekiyordu, yanlış anahtarla kurulum "Hazır" diyordu, 4 GB'lık Docker'da neden çalışmadığı anlaşılmıyordu, port doluysa bu ancak indirmeden sonra belli oluyordu.
+
+- **Windows'a ayrı başlatıcı** (`baslat.cmd`, `baslat.ps1`). Bedeli, aynı mantığın iki dilde durması. İkisi aynı testlerden geçiyor ki birbirinden uzaklaşmasınlar.
+- **Hazır paket ayrı bir ZIP.** Depodaki `compose.yaml` değişmedi; `paketle.sh` derleme satırlarını çıkarıp görüntü adlarını yazıyor. Böylece geliştirirken kodun değil eski bir görüntünün çalışması mümkün değil.
+- **Denetimler indirmeden önce.** Anahtar ücretsiz `/models` isteğiyle sınanıyor. Yalnızca 401 durduruyor; sağlayıcılar diğer kodları farklı kullanıyor.
+- **Görüntüden indirme önbelleği çıktı:** worker 5,0 GB'tan 3,1 GB'a indi.
+
 ## Baştan başlasam neyi farklı yapardım?
 
 - **Büyük arşivle başlardım.** 13 belgede her ayar aynı sonucu verdi. Ayırt edici ölçüm ancak 150 dolgu belgeden sonra mümkün oldu; ondan önce yaptığım ayar denemeleri boşa gitti.

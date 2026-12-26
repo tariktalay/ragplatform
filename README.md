@@ -20,17 +20,26 @@ Modların karşılaştırması ve bütün özellikler: [docs/ozellikler.md](docs
 
 ## Kurulum
 
-Gerekenler: Docker (Compose v2), en az 8 GB'ı Docker'a ayrılmış bellek, yaklaşık 12 GB boş disk. İlk kurulum internet ister. macOS'ta (Apple Silicon) denendi, **Linux'ta denenmedi**.
+Gerekenler: 16 GB bellekli bir bilgisayar (en az 6, tercihen 8 GB'ı Docker'a ayrılmış), 12 GB boş disk, [Docker Desktop](https://docs.docker.com/get-started/get-docker/) ve bir dil modeli anahtarı. İlk kurulum internet ister.
 
-**Windows'ta** depoyu WSL2 içindeki bir Linux klasörüne indir ve komutları orada çalıştır; Docker Desktop'ta o dağıtım için WSL bağlantısı açık olmalı. Bu yol denenmedi. Betikler `sh` ister, PowerShell'de çalışmaz.
+| | Ne yapılır |
+|---|---|
+| **Windows** | Docker Desktop'ı kur. ZIP'i bir klasöre çıkar, `baslat.cmd` dosyasına çift tıkla |
+| **macOS, Linux** | Docker'ı kur. Terminal'de proje klasöründe `./baslat.sh` çalıştır |
 
-```bash
-./baslat.sh
-```
+1. Betik Docker kapalıysa açar (Windows, macOS), `.env` dosyasını oluşturur ve veritabanı parolalarını üretir.
+2. Dil modeli anahtarını sorar ve indirmeden önce denetler. Örnek ayar Wiro'dur: Wiro hesabındaki projenin anahtarı yazılır. Projenin türü "API Key Only" ise anahtarın kendisi, "Signature" ise `ANAHTAR:GİZLİ_ANAHTAR` biçiminde ikisi yazılır. Başka sağlayıcı için [hazır satırlar](docs/kurulum.md#başka-bir-model-ya-da-sağlayıcı).
+3. Bellek ya da disk yetmiyorsa söyleyip durur. 8080 portu doluysa sıradaki boş portu seçer.
+4. Bitince adresi ve iki örnek kullanıcının parolasını yazar. **Parolalar bir daha gösterilmez.**
 
-1. İlk çalıştırma `.env` dosyasını oluşturur, veritabanı parolalarını üretir ve dil modeli anahtarını ister.
-2. `.env` içindeki `LLM_API_KEY` satırını doldur ve betiği yeniden çalıştır. Örnek ayar Wiro'dur: Wiro hesabındaki projenin anahtarı yazılır. Projenin türü "API Key Only" ise anahtarın kendisi, "Signature" ise `ANAHTAR:GİZLİ_ANAHTAR` biçiminde ikisi yazılır. Başka sağlayıcı için [hazır satırlar](docs/kurulum.md#başka-bir-model-ya-da-sağlayıcı).
-3. Betik bitince adresi ve iki örnek kullanıcının parolasını yazar. Parolalar bir daha gösterilmez.
+**Windows notları**
+
+- İndirilen dosyada "Windows kişisel bilgisayarınızı korudu" uyarısı çıkarsa "Ek bilgi", sonra "Yine de çalıştır" denir; betik imzalı değildir.
+- Windows belleğin yarısını Docker'a verir. Betik belleği yetersiz bulursa `%UserProfile%\.wslconfig` dosyasına `[wsl2]` ve altına `memory=8GB` yaz, PowerShell'de `wsl --shutdown` çalıştır, Docker Desktop'ı yeniden aç.
+- Git Bash ya da WSL2 içinde `./baslat.sh` da kullanılabilir. WSL2'de depoyu `/mnt/c` altına değil Linux klasörüne indir.
+- **Gerçek bir Windows bilgisayarda baştan sona kurulum henüz denenmedi**; neyin nasıl denendiği [TESTING.md](TESTING.md#windows-ve-linux) içinde.
+
+Depodan çalışınca görüntüler bilgisayarında derlenir. Derlemeyen, hazır görüntü indiren ZIP'i hazırlamak için: [Kullanıcıya gönderilecek paket](docs/kurulum.md#kullanıcıya-gönderilecek-paket).
 
 Kullanıcı eklemek ya da parola yenilemek için:
 
