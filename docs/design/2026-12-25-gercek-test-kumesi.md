@@ -1,6 +1,6 @@
 # Gerçek test kümesi: plan
 
-_25 Aralık 2026. Durum: plan onaylandı. 40 + 1 soru aday olarak yazıldı ([questions.jsonl](../../evaluation/real/questions.jsonl)), henüz kilitlenmedi. Hiçbiri sistemde denenmedi, ölçüm yapılmadı._
+_25 Aralık 2026. Durum: plan onaylandı. 40 + 1 soru ([questions.jsonl](../../evaluation/real/questions.jsonl)), 33/40 sınırı ve uydurma tanımı 26 Aralık'ta onaylandı. Kilit için iki fotoğraf ve kullanıcının kendi soruları bekleniyor. Hiçbir soru sistemde denenmedi, ölçüm yapılmadı._
 
 ## Neden yeni bir küme?
 
@@ -134,7 +134,7 @@ Bu turun puanı ayrı yazılır, 40 sorunun puanına katılmaz. Dolgu belgeler k
 
 ## Ölçüm
 
-- **Ayrı kurulum.** Yeni küme ayrı bir Compose projesinde, kendi veritabanıyla koşar. Nedeni şu: ortak belge herkese görünür, aynı veritabanına konursa eski kümelerin "Derin araştırma" sonucunu da değiştirir. Eski ölçüm verisine dokunulmaz. Dosyası [evaluation/real/compose.yaml](../../evaluation/real/compose.yaml), yükleme betiği `evaluation/real_load.py`. İkisi de yalnızca eski belge ve eski sorularla denendi; dolgu belgelerin bu kuruluma yüklenmesi henüz denenmedi.
+- **Ayrı kurulum.** Yeni küme ayrı bir Compose projesinde, kendi veritabanıyla koşar. Nedeni şu: ortak belge herkese görünür, aynı veritabanına konursa eski kümelerin "Derin araştırma" sonucunu da değiştirir. Eski ölçüm verisine dokunulmaz. Dosyası [evaluation/real/compose.yaml](../../evaluation/real/compose.yaml), yükleme betiği `evaluation/real_load.py`. İkisi de yalnızca eski belge ve eski sorularla denendi. 150 dolgu belge de bu kuruluma yüklendi, sonra silindi.
 - **Yöntemler.** Tam metin (taban), standart ve ajan; üçer koşu. Türkçe iki sohbet standart ve ajanla "Derin araştırma" açık olarak da üçer kez koşulur. Dolgu belgeler Türkçe olduğu için İngilizcede bu tur yanıltıcı olur.
 - **Sohbet koşusu.** `evaluation/answers.py` dosyasına, soruları sırayla sorup sistemin kendi cevabını geçmişe ekleyen bir seçenek yazılır. Tabana da aynı geçmiş verilir. Erken bir yanlış cevap sonrakileri bozabilir; bu gerçek kullanımın parçasıdır, bozulan sorular ayrıca belirtilir. Ürün kodu değişmez.
 - **Notlama.** Beklenen bilgi, belge ve sayfa otomatik denetlenir. Bütün cevaplar ayrıca elle okunur.
@@ -145,7 +145,7 @@ Bu turun puanı ayrı yazılır, 40 sorunun puanına katılmaz. Dolgu belgeler k
 | Ölçüt | Sınır |
 |---|---|
 | Uydurma, cevapsız soruda ve cevabın içinde | 0 |
-| Doğru cevap, standart ve ajan, her koşuda | en az 33/40 (ilk sınır 29/36'ydı; dört soru eklenince oran korunup yukarı yuvarlandı) |
+| Doğru cevap, standart ve ajan, her koşuda | en az 33/40 (ilk sınır 29/36'ydı; dört soru eklenince oran korunup yukarı yuvarlandı; kullanıcının soruları eklenince de aynı oran uygulanır) |
 | Cevapta doğru sayfa | en az %90 |
 
 Resim ve grafik soruları da puana girer. Koda göre resmin içindeki yazı büyük olasılıkla aramaya girmiyor; bu sorularda kayıp bekliyorum. Sonuç ne çıkarsa çıksın TESTING.md'ye olduğu gibi yazılır.

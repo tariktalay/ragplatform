@@ -2,6 +2,9 @@
 # Depo kökünden:
 #   docker compose -f compose.yaml -f evaluation/real/compose.yaml up -d --build worker llm-gateway rerank
 #   docker compose -f compose.yaml -f evaluation/real/compose.yaml run --rm evaluation python -m evaluation.real_load load
+# Ortak tur için aynı iki adım, "load" yerine "load --shared"; sonra dolgu belgeler (worker durmalı):
+#   docker compose -f compose.yaml -f evaluation/real/compose.yaml stop worker
+#   docker compose -f compose.yaml -f evaluation/real/compose.yaml run --rm --no-deps evaluation python -m evaluation.archive filler --count 150
 # .env ve models/ başka klasördeyse: --env-file /yol/.env ve MODELS_DIR=/yol/models
 name: gercek-kume
 
