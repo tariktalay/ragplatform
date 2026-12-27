@@ -55,7 +55,7 @@ Tam metin bu küçük belge setinde hızlı, ucuz ve doğru. Üründe olmamasın
 | Cevap | Cümle başına kaynak, kaynağın sayfa görüntüsü ve işaretli yer, karşılaştırma tablosu, bulunamayanın ayrıca yazılması, kaç cümlenin elendiği | Harf harf akan cevap (bilerek) |
 | Sohbet | Selam, teşekkür, "ne yapabilirsin" ve belge dışı mesaja karşılık; her seferinde yalnızca belgelerden cevap verdiğini söyler | Genel bilgiyle cevap (bilerek) |
 | Paylaşım | Kişisel ve ortak belge, ekleyenin adı, belgenin kaldırılması | Grup ve bölüm yetkisi |
-| Hesap | Kullanıcı adı ve parola, beş yanlışta kilit | LDAP, OIDC |
+| Hesap | Kullanıcı adı ve parola, beş yanlışta kilit. Denemede iki alana da ismini yazmak yeter | LDAP, OIDC |
 
 ## Case ne istedi, ne var?
 

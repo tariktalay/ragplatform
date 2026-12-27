@@ -1,6 +1,6 @@
 """Başlatıcıların hata yollarını sınamak için sahte `docker`. Hiçbir kapsayıcı açmaz; yanıtları ortamdan alır.
 
-SAHTE_BELLEK (bayt), SAHTE_KAPALI=1, SAHTE_ISLETIM=windows, SAHTE_ESKI_VERI=1, SAHTE_KULLANICI (sayı), SAHTE_HATA=pull|build|up
+SAHTE_BELLEK (bayt), SAHTE_KAPALI=1, SAHTE_ISLETIM=windows, SAHTE_ESKI_VERI=1, SAHTE_HATA=pull|build|up
 Çağrılar SAHTE_GUNLUK dosyasına yazılır.
 """
 import os
@@ -29,7 +29,3 @@ elif args[:2] == ["compose", "version"]:
 elif args[:1] == ["compose"] and args[1] in ("pull", "build", "up"):
     print("Container ilerleme satırı", file=sys.stderr)  # gerçek docker ilerlemeyi stderr'e yazar
     sys.exit(1 if env("SAHTE_HATA") == args[1] else 0)
-elif "psql" in args:
-    print(env("SAHTE_KULLANICI", "0"))
-elif "app.users" in args:
-    print("ayse  deneme-parola")

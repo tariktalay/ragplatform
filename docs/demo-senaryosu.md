@@ -4,7 +4,7 @@ Case, uygulamanın bir **müşteriye tanıtıldığı** 3-5 dakikalık bir video
 
 ## Çekimden önce
 
-- `./baslat.sh` çalışmış, iki kullanıcının parolası elde, tarayıcı 1280 piksel genişlikte.
+- `./baslat.sh` çalışmış (girişte iki alana da isim yazılır), tarayıcı 1280 piksel genişlikte.
 - Can'ın hesabında `Izin_Yonetmeligi_2025.pdf` ve `Izin_Yonetmeligi_2026.pdf` ortak listede.
 - Ayşe'nin hesabı boş; sözleşmeler ve tutanak ekranda yüklenecek.
 - Bütün sorular çekimden önce bir kez sorulup cevapları görülmüş olsun.

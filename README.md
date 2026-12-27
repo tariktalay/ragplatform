@@ -31,7 +31,7 @@ Gerekenler: 16 GB bellekli bir bilgisayar (en az 6, tercihen 8 GB'ı Docker'a ay
 1. Betik Docker kapalıysa açar (Windows, macOS), `.env` dosyasını oluşturur ve veritabanı parolalarını üretir.
 2. Dil modeli anahtarını sorar ve indirmeden önce denetler. Örnek ayar Wiro'dur: Wiro hesabındaki projenin anahtarı yazılır. Projenin türü "API Key Only" ise anahtarın kendisi, "Signature" ise `ANAHTAR:GİZLİ_ANAHTAR` biçiminde ikisi yazılır. Başka sağlayıcı için [hazır satırlar](docs/kurulum.md#başka-bir-model-ya-da-sağlayıcı).
 3. Bellek ya da disk yetmiyorsa söyleyip durur. 8080 portu doluysa sıradaki boş portu seçer.
-4. Bitince adresi ve iki örnek kullanıcının parolasını yazar. **Parolalar bir daha gösterilmez.**
+4. Bitince adresi yazar. **Girişte kullanıcı adına da parolaya da ismini yaz** (ör. Tarık / Tarık); hesap ilk girişte açılır.
 
 **Windows notları**
 
@@ -42,7 +42,7 @@ Gerekenler: 16 GB bellekli bir bilgisayar (en az 6, tercihen 8 GB'ı Docker'a ay
 
 Depodan çalışınca görüntüler bilgisayarında derlenir. Derlemeyen, hazır görüntü indiren ZIP'i hazırlamak için: [Kullanıcıya gönderilecek paket](docs/kurulum.md#kullanıcıya-gönderilecek-paket).
 
-Kullanıcı eklemek ya da parola yenilemek için:
+İsimle açılan hesabı ismi bilen herkes açabilir. Gerçek parolalı hesap eklemek ya da parola yenilemek için (parola ekrana yazılır):
 
 ```bash
 docker compose run --rm migrate python -m app.users ayse "Ayşe Yılmaz"
@@ -121,7 +121,7 @@ cd web && npm ci && npx playwright test
 
 ## Bilinen sınırlar
 
-- Giriş kullanıcı adı ve parolayla; kurum kimlik sistemi (LDAP, OIDC) bağlı değil.
+- **Giriş deneme içindir:** iki alana da aynı ismi yazan girer, hesabı yoksa açılır. Ağa ya da gerçek kullanıma açmadan önce [auth.py](backend/app/api/auth.py) içindeki `by_name` yolu kaldırılmalı, isimle açılmış hesaplar silinmeli ya da parolaları yenilenmeli. Kurum kimlik sistemi (LDAP, OIDC) bağlı değil.
 - HTTPS yok. Ağa açmadan önce önüne kurumun HTTPS sunucusu konmalı ve `COOKIE_SECURE=true` yapılmalı. O sunucu `Host` başlığını değiştirmeden iletmeli; değiştirirse giriş dahil bütün değişiklik istekleri reddedilir.
 - Uzun taramalar yavaş okunur ve sırayı tutar. Çok taranmış belge yüklenecekse işleyici sayısı artırılmalı: `docker compose up -d --scale worker=2`.
 - `web` kapsayıcısının dışarı çıkışını sunucunun güvenlik duvarı kapatmalı; ayrıntı [compose.yaml](compose.yaml) içinde.

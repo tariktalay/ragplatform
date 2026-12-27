@@ -66,7 +66,7 @@ def free_port() -> int:
 def test_first_install(install):
     code, out = install()
     assert code == 0, out
-    assert "ayse  deneme-parola" in out and "Hazır: http://localhost:" in out
+    assert "Giriş: kullanıcı adına da parolaya da ismini yaz." in out and "Hazır: http://localhost:" in out
     raw = (install.folder / ".env").read_bytes()
     assert b"\r" not in raw and not raw.startswith(b"\xef\xbb\xbf")
     passwords = {install.setting(n) for n in ("POSTGRES_PASSWORD", "APP_DB_PASSWORD", "RUNNER_DB_PASSWORD", "WORKER_DB_PASSWORD")}
@@ -81,8 +81,8 @@ def test_first_install(install):
 def test_second_run_keeps_settings(install):
     install()
     before = (install.folder / ".env").read_bytes()
-    code, out = install(SAHTE_KULLANICI="2", SAHTE_ESKI_VERI="1")
-    assert code == 0 and "Kullanıcılar zaten var" in out
+    code, out = install(SAHTE_ESKI_VERI="1")
+    assert code == 0 and "Hazır:" in out
     assert (install.folder / ".env").read_bytes() == before
 
 
