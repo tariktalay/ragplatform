@@ -348,7 +348,7 @@ Kapı: hücrelerin en az %85'i doğru, yanlış "belgede yok" en fazla %5. Sonu�
 
 _22 Aralık, 11.57_
 
-Onaylanan taslağı React ile yazdım. 17 uçtan uca test gerçek api, soru işleyici (`runner`), belge işleyici (`worker`) ve veritabanıyla çalışıyor; yalnızca modeller sahte. Testler ve ekran görüntüleri şunları yakaladı:
+Onaylanan taslağı Claude Code ile React'e çevirdim. 17 uçtan uca test gerçek api, soru işleyici (`runner`), belge işleyici (`worker`) ve veritabanıyla çalışıyor; yalnızca modeller sahte. Testler ve ekran görüntüleri şunları yakaladı:
 
 - **Kaybolan soru.** Belge yüklenirken Enter'a basınca uyarı çıkıyor, yükleme bitince uyarı da kayboluyordu; soru hiç gönderilmiyordu. Artık yükleme bitince kendiliğinden gidiyor.
 - **Gereksiz bağlantılar.** Ekran her çizildiğinde canlı akış kapanıp yeniden açılıyordu. Sunucu günlüğündeki iptal satırlarından fark ettim.
@@ -688,9 +688,10 @@ Deneyecek kişi betiğin bir kez yazdığı rastgele parolayla uğraşmaz. Artı
 | İş | Saat |
 |---|---|
 | Araştırma, tasarım, arayüz taslağı | 1,5 |
-| Kod incelemesi, son ölçüm, yük denemesi | 2 |
+| Kodun ilk çalışan sürümü | 3,5 |
+| Kod incelemesi, son ölçüm, yük denemesi | 3 |
 | Sohbet, güvenlik, İngilizce ölçüm | 4 |
 | Değerlendirme, düzeltmeler, kurulum, resme soru | 5 |
-| **Toplam** | **12,5** |
+| **Toplam** | **17** |
 
-Bunlar benim başında olduğum saatler, yaklaşık. Kodun ilk çalışan sürümünü, onayladığım plana göre Claude Code ile çıkardım; aracın kendi başına çalıştığı yaklaşık 3,5 saat tabloda yok.
+Saatler Claude Code oturum kayıtlarından, yaklaşık. Kodu, onayladığım plana göre Claude Code yazdı; yönü, kararları ve neyin düzeltileceğini ben belirledim.
