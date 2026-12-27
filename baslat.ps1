@@ -158,18 +158,9 @@ Write-Host 'Kuruluyor. İlk seferde birkaç GB indiği için uzun sürer; sonrak
 if (Select-String -LiteralPath 'compose.yaml' -Pattern '^ *build:' -Quiet) { Invoke-Docker compose build } else { Invoke-Docker compose pull }
 Invoke-Docker compose up -d --wait
 
-$users = Get-Docker compose exec -T postgres psql -U postgres -d belge -tAc 'SELECT count(*) FROM users'
-Write-Host ''
-if ($users -eq '0') {
-  $accounts = Get-Docker compose run --rm -T migrate python -m app.users
-  if (-not $accounts) { Stop-With 'Kullanıcılar oluşturulamadı. Nedeni görmek için: docker compose run --rm migrate python -m app.users' }
-  Write-Host 'Örnek kullanıcılar. Parolalar yalnızca şimdi görünür, bir yere not al:'
-  Write-Host $accounts
-} else {
-  Write-Host 'Kullanıcılar zaten var. Parolayı unuttuysan yenile: docker compose run --rm migrate python -m app.users ayse "Ayşe Yılmaz"'
-}
 $port = if ($env:WEB_PORT) { $env:WEB_PORT } elseif (Get-Setting WEB_PORT) { Get-Setting WEB_PORT } else { 8080 }
 Write-Host ''
 Write-Host "Hazır: http://localhost:$port"
+Write-Host 'Giriş: kullanıcı adına da parolaya da ismini yaz.'
 Write-Host 'Kapatmak için (veriler kalır): docker compose stop'
 if ($interactive -and -not $env:CI) { try { Start-Process "http://localhost:$port" } catch { } }  # tarayıcı açılmazsa adres yukarıda yazıyor

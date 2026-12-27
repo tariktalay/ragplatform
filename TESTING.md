@@ -431,6 +431,7 @@ Koşulardan önce koyulan sınır: 24 cevapta en az 9 fark (koşu başına 3 sor
 | Uzun tarama okutulurken basit soru sorma | Soru, belge okutmayı beklemez | **Geçti** (test). Görüntü okuma ile sohbetin model payı ayrı |
 | Bozuk, şifreli ya da çok büyük dosya | Anlaşılır hata, servis ayakta | **Geçti** (test) |
 | Beş yanlış parola | Hesap bir dakika kilitlenir | **Geçti** (test) |
+| İki alana da ismini yazarak giriş (Tarık / Tarık) | Hesap ilk girişte açılır, büyük küçük harf fark etmez. Gerçek parolalı hesap isimle açılmaz | **Geçti** (test) |
 | İnterneti kesilmiş ortam, sahte dil modeliyle | Dil modeli dışındaki her şey çalışır, dışarı istek çıkmaz. Cevap kalitesini ölçmez | **Geçti** (canlı, 23 Aralık 2026). Dokuz servisin hiçbiri dışarı çıkamadı; belge yükleme, arama ve cevaplama çalıştı |
 | Eşzamanlı istek yükü (50 kişi) | Hata olmaz, yük bitince bellek başlangıca döner | **Kısmen** (canlı). 200 sorunun 200'ü cevaplandı. Bellek büyümeyi sürdürmüyor ama başlangıcın biraz üstünde kalıyor; ayrıntı aşağıda |
 

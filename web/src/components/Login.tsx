@@ -23,6 +23,7 @@ export function Login({ onLogin }: { onLogin: (me: Me) => void }) {
       <form onSubmit={submit}>
         <h1>Dayanak</h1>
         <p>Belgelerine soru sor, cevabı kaynağıyla al.</p>
+        <p>Bu bir deneme sürümüdür. Kullanıcı adı ve parola alanlarına adınızı yazarak giriş yapabilirsiniz.</p>
         <label htmlFor="username">Kullanıcı adı</label>
         <input id="username" name="username" autoComplete="username" autoCapitalize="none" required autoFocus />
         <label htmlFor="password">Parola</label>

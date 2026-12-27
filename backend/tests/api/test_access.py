@@ -1,3 +1,4 @@
+import asyncio
 import uuid
 
 import psycopg
@@ -71,6 +72,40 @@ async def test_unknown_user_and_wrong_password_look_the_same(client, account):
     a = await c.post("/api/login", json={"username": username, "password": "yanlış"})
     b = await c.post("/api/login", json={"username": "olmayan", "password": "yanlış"})
     assert (a.status_code, a.json()) == (b.status_code, b.json()) == (401, a.json())
+
+
+async def name_login(c, username, password=None):
+    return await c.post("/api/login", json={"username": username, "password": username if password is None else password})
+
+
+async def test_writing_your_name_twice_opens_an_account(client, admin_url):
+    name = f"Işık {uuid.uuid4().hex[:8]}"
+    first = await name_login(client(), name)
+    assert first.status_code == 200 and first.json()["display_name"] == name
+    for typed, password in ((name, name), (f" {name.replace('I', 'ı')} ", name), (name.replace("ş", "Ş").replace("k", "K"), name.replace("I", "ı"))):
+        c = client()
+        assert (await name_login(c, typed, password)).json() == first.json() == (await c.get("/api/me")).json()
+    with psycopg.connect(admin_url) as conn:
+        assert conn.execute("SELECT count(*) FROM users WHERE display_name = %s", (name,)).fetchone()[0] == 1
+
+
+async def test_two_first_logins_at_once_share_the_account(client):
+    name = f"Can {uuid.uuid4().hex[:8]}"
+    assert [r.status_code for r in await asyncio.gather(*(name_login(client(), name) for _ in range(4)))] == [200] * 4
+
+
+async def test_a_name_does_not_open_an_account_that_has_a_real_password(client, account):
+    _, username = account()
+    assert (await name_login(client(), username)).status_code == 401
+    assert (await name_login(client(), username, PASSWORD)).status_code == 200
+
+
+async def test_no_account_is_opened_without_a_matching_name(client, admin_url):
+    name = f"yok{uuid.uuid4().hex[:8]}"
+    for username, password in ((name, "başka"), ("", ""), ("  ", "  "), ("\x00", "\x00")):
+        assert (await name_login(client(), username, password)).status_code == 401
+    with psycopg.connect(admin_url) as conn:
+        assert conn.execute("SELECT count(*) FROM users WHERE username IN (%s, '')", (name,)).fetchone()[0] == 0
 
 
 async def test_request_from_another_site_is_refused(login):

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Kurar ve başlatır. Yeniden çalıştırmak güvenlidir: dolu ayarlara ve var olan kullanıcılara dokunmaz.
+# Kurar ve başlatır. Yeniden çalıştırmak güvenlidir: dolu ayarlara ve var olan verilere dokunmaz.
 #   ./baslat.sh                internetli kurulum; hazır pakette görüntüleri indirir, depoda derler
 #   ./baslat.sh --internetsiz  taşınmış görüntü ve modellerle kurar, hiçbir şey indirmez
 set -eu
@@ -156,18 +156,8 @@ else
   docker compose up -d --wait
 fi
 
-users=$(docker compose exec -T postgres psql -U postgres -d belge -tAc "SELECT count(*) FROM users")
-if [ "$users" = "0" ]; then
-  echo
-  echo "Örnek kullanıcılar. Parolalar yalnızca şimdi görünür:"
-  docker compose run --rm -T migrate python -m app.users 2>/dev/null || {
-    echo "Kullanıcılar oluşturulamadı. Nedeni görmek için: docker compose run --rm migrate python -m app.users"; exit 1; }
-else
-  echo
-  echo "Kullanıcılar zaten var. Parolayı unuttuysan yenile: docker compose run --rm migrate python -m app.users ayse \"Ayşe Yılmaz\""
-fi
-
 port=${WEB_PORT:-$(setting WEB_PORT)}
 echo
 echo "Hazır: http://localhost:${port:-8080}"
+echo "Giriş: kullanıcı adına da parolaya da ismini yaz."
 echo "Kapatmak için (veriler kalır): docker compose stop"

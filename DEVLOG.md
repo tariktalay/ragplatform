@@ -659,6 +659,12 @@ Belge ekleyip soru sorunca ek, soru kutusunda kalıyordu; her soruda yeniden yü
 
 **Karar:** Ek artık sorusunun üstünde duruyor. Open WebUI sohbetin belgelerini ayrı bir panelde tutuyor; ben kutunun altındaki "Sohbetteki 2 belgede aranır" yazısına bağladım, çünkü burada cevabın hangi belgelerden geldiği ürünün asıl sözü. Her soruya onunla eklenen belgelerin adı yazılıyor. Eski sorularda bu bilgi yok; o sohbetlerde belge yalnızca listede görünüyor.
 
+### 27 Aralık: isimle giriş
+
+Deneyecek kişi betiğin bir kez yazdığı rastgele parolayla uğraşmaz. Artık kullanıcı adına da parolaya da ismini yazan giriyor; hesabı ilk girişte açılıyor. Giriş ekranında kısa bir not bunu söylüyor, kurulum betiği de örnek kullanıcı açmıyor.
+
+**Bedeli:** İsmi bilen o hesaba girer, aynı ismi yazan iki kişi aynı belgeleri görür. Örnek gösterim için kabul ettim, gerçek kullanım için uygun değil. Elle açılmış gerçek parolalı hesaplar isimle açılmıyor.
+
 ## Baştan başlasam neyi farklı yapardım?
 
 - **Büyük arşivle başlardım.** 13 belgede her ayar aynı sonucu verdi. Ayırt edici ölçüm ancak 150 dolgu belgeden sonra mümkün oldu; ondan önce yaptığım ayar denemeleri boşa gitti.

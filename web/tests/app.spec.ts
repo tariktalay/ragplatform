@@ -54,6 +54,16 @@ test('yanlış parola anlaşılır hata verir', async ({ page }) => {
   await expect(page.getByRole('alert')).toHaveText('Kullanıcı adı ya da parola yanlış.')
 })
 
+test('ismini iki alana yazan girer', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByText('adınızı yazarak giriş yapabilirsiniz')).toBeVisible()
+  await page.getByLabel('Kullanıcı adı').fill('Tarık')
+  await page.getByLabel('Parola').fill('Tarık')
+  await page.getByRole('button', { name: 'Giriş yap' }).click()
+  await expect(page.getByRole('heading', { name: 'Belgelerine sor' })).toBeVisible()
+  await expect(page.getByText('Tarık').first()).toBeVisible()
+})
+
 test('# ile belge seçilir, cevap doğru sayfanın görüntüsünü açar', async ({ page }) => {
   await login(page)
   await attach(page, K)
