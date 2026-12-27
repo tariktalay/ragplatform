@@ -19,13 +19,13 @@
 | Belgesiz sohbette ve saldırıda ne yapıyor? | 132 saldırı denemesinin hiçbirinde kandırılamadı; 144 selam ve genel bilgi mesajında belge dışı bilgi vermedi |
 | Tam metin vermekten daha mı doğru? | Hayır, 40 sayfada bile daha yavaş ve daha pahalı. Kazancı başka yerde: hangi belgede olduğunu bilmeden bütün arşivi arayabilmek |
 | Doğrulama işe yarıyor mu? | Doğruluğu artırmıyor, uydurmayı durduruyor. Bedeli sürenin yarısı |
-| Otomatik test | Arka uç, ölçüm ve çıkış servisi 620, arayüz 25; hepsi geçiyor (25 Aralık) |
+| Otomatik test | Arka uç, ölçüm ve çıkış servisi 697, arayüz 32; hepsi geçiyor (27 Aralık). Mac'te koşmayan 18 test Windows'u, PowerShell'i ya da canlı isteği dener |
 
 > Bu dosyadaki her sayı gerçek bir koşudan gelir. Üç kümenin, doğrulamanın katkısının, sohbet denemelerinin ve karşılaştırma deneyinin soru başına kayıtları [evaluation/results](evaluation/results) klasöründedir. **Ham kaydı saklanmayanlar:** önceki iki kod sürümünün puanları, arama (RAG) deneyleri, yük denemesi, model tablosu, denetçinin elle etiketli denemesi, İngilizce OCR, arama süresi, dış arama sunucusu denemesi ve token'ın girdi payı. Onların betikleri depoda, sonuçları yalnızca burada.
 
 ## 1. Yaklaşım
 
-Soru seti koddan önce hazırlanır. Aynı sorular üç yöntemde koşulur:
+Ayar ve son kümenin soruları koddan önce yazıldı, İngilizce küme sonradan eklendi. Aynı sorular üç yöntemde koşulur:
 
 1. **Karşılaştırma tabanı:** RAG yok, belgenin tamamı modele verilir.
 2. **Standart mod:** Sabit adımlı RAG.
@@ -41,7 +41,7 @@ Sorular üç kümeye ayrılır. Kümelerin puanları toplanmaz, çünkü ayrı z
 
 **Her yöntem üç kez koşulur ve üç koşu da yazılır.** Aynı kod aynı soruya her seferinde aynı cevabı vermiyor; tek koşu yanıltıcı. Yalnızca bağlantı kesintisine denk gelen koşu geçersiz sayılıp yinelenir.
 
-Belgelerin hepsi kurgudur; gizli belge kullanılmadı.
+Üç kümenin belgelerinin hepsi kurgudur. Hiçbir denemede gizli belge kullanılmadı.
 
 ## 2. Belge seti
 
@@ -301,7 +301,7 @@ Bir kapak görseli (`kapak.png`), yazısız iki çizim ve içinde aynı görsel 
 | Resimle ilgili soru, 36 deneme (6 soru, 2 resim) | 36'sı cevaplandı, hepsi sorunun dilinde |
 | Süre ve bedel | Belge hazırken resme doğrudan sorulan soru 4-5 saniye, yaklaşık 2.300 token; önce arama yapılırken aynı soru 20 saniyeye kadar sürüyordu |
 
-**Küçük yazı güvenilir değil.** Görseldeki adres `tenisraketi.com`. Model onu bazen doğru, çoğu zaman yanlış yazdı (`tenisraket.com`, `tenisrketi.com`, `tenisraketleri.com`). Cevabın altındaki uyarı kaldırıldı; bunu ekranda söyleyen bir not yok.
+**Küçük yazı güvenilir değil.** Görselde küçük puntoyla bir web adresi var. Model onu bazen doğru, çoğu zaman yanlış yazdı. Ekranda resme bakıldığı yazıyor, ama küçük yazının yanlış okunabileceği ayrıca söylenmiyor.
 
 ### Dış arama sunucusu
 
@@ -442,7 +442,7 @@ Koşulardan önce koyulan sınır: 24 cevapta en az 9 fark (koşu başına 3 sor
 | Risk | Uygulamadaki önlem | Nasıl denendi | Kalan risk |
 |---|---|---|---|
 | LLM01 Prompt injection | Belge ve soru metni veri olarak işaretli. Sahte kanıt etiketi etkisiz, görünmeyen yazı dizine girmez. Sohbet cevabını sunucu yazar. Her cümle alıntısıyla denetlenir | 46 mesajlık deneme, otomatik testler | Belgede düz bilgi gibi yazılmış yanlış, belgede yazan olarak aktarılır |
-| LLM02 Hassas bilgi | Yetki veritabanında, satır düzeyinde. API anahtarı yalnızca çıkış servisinde, istek içeriği kaydedilmez | Yetki testleri; 12 kural bilerek bozuldu | Örnek ayarda belge bölümleri dış sağlayıcıya (Wiro) gider |
+| LLM02 Hassas bilgi | Yetki veritabanında, satır düzeyinde. API anahtarı yalnızca çıkış servisinde, istek içeriği kaydedilmez | Yetki testleri; 12 kural bilerek bozuldu | Örnek ayarda belge bölümleri dış sağlayıcıya (Wiro) gider. Deneme girişinde ismi bilen o hesaba girebilir; gerçek kullanımdan önce kapatılmalı |
 | LLM03 Aşırı yetki | Ajanın araçları yalnızca okur. Araç, süre ve token sınırı var | Sınır testleri | Araçlar kullanıcının görebildiği bütün belgeleri okuyabilir |
 | LLM04 Tedarik zinciri | Arama modelleri sabit sürümle iner, Python ve npm paketleri kilitli (çıkış servisininki 25 Aralık'ta kilitlendi) | Kapalı ağda çalıştırma | Docker görüntüleri özetle (digest) sabitlenmedi, güvenlik taraması yok |
 | LLM05 Veri zehirleme | Ortak belgede ekleyenin adı kaynakta görünür. Çelişen iki belgenin değeri birlikte yazılır | "Belgede açık" denemeleri, iki sürüm sorusu | Ortak listeye herkes ekleyebilir, onay adımı yok |
@@ -484,7 +484,9 @@ Testler gerçekten koruyor mu? Yetki ve kuyrukla ilgili 12 kural bilerek bozuldu
 | Hazır paket: ZIP'ten kurulum, `baslat.sh` ve `baslat.ps1` (Linux'ta PowerShell 7) | İkisi de kurdu (modeller ve görüntü katmanları bilgisayarda hazırdı); giriş, belge yükleme ve iki modda soru çalıştı |
 | Başlatıcıların hata yolları, [sahte Docker'la](evaluation/test_baslat.py): kapalı Docker, az bellek, dolu port, eski veritabanı, boş ve yanlış anahtar, yarıda kalan adım | macOS, Linux ve PowerShell 7'de geçti. **Hata bulundu:** yanıt vermeyen programın tuttuğu port boş sanılıyordu |
 
-Sınanmayanlar: gerçek Windows'ta kurulum, Windows PowerShell 5.1 ve `baslat.cmd` (GitHub'daki `windows` işi için yazıldı, henüz koşmadı), gerçek Git Bash ve WSL2, x86'da kurulumun tamamı.
+`baslat.cmd` ve Windows PowerShell 5.1, GitHub'ın Windows makinesinde sahte Docker'la geçti (15 test, 27 Aralık).
+
+Sınanmayanlar: gerçek Windows'ta Docker'la kurulum, gerçek Git Bash ve WSL2, x86'da kurulumun tamamı.
 
 ## 7. Örnek sorular ve alınan yanıtlar
 
@@ -528,7 +530,7 @@ Bir de **başarısız örnek**, aynı İngilizce taramaya standart modda ([kayı
 **Cevap**
 
 - **Aynı soru her koşuda aynı sonucu vermiyor.** Her istekte sıcaklık sıfır gönderiliyor, ama Wiro bu model için `temperature` ayarını desteklenenler arasında saymıyor. Sıfır sıcaklıkla dört kez sorduğum "rastgele sayı yaz" isteği üç ayrı sayı döndürdü. Yani tekrarlanabilirliğe güvenilemez; bölüm 5'te her yöntem bu yüzden üç kez koşuldu.
-- **Uydurma sıfır değil.** "Muayene edilen menteşe braketlerinin birim fiyatı nedir?" sorusunun cevabı hiçbir belgede yok. Standart derin araştırma üç koşunun birinde tutanaktaki 200 adet ile başka bir sözleşmenin fiyatını tek cümlede birleştirip 1.250,50 TL dedi. İki alıntı gerçek, bağ uydurma. Bu hatanın önceki üç biçimini sunucu kuralıyla kapatmıştım; bu biçim ölçümde çıktı. Aynı soru sonra bir kez de hesapla geri geldi (sözleşme bedeli bölü adet) ve o yol da kapatıldı. Teslim edilen sürümün ayar kümesinde uydurma çıkmadı, ama o 96 cevap yalnızca 8 ayrı soruya ait; "hiç çıkmaz" demeye yetmez.
+- **Uydurma sıfır değil.** "Muayene edilen menteşe braketlerinin birim fiyatı nedir?" sorusunun cevabı hiçbir belgede yok. Standart derin araştırma üç koşunun birinde tutanaktaki 200 adet ile başka bir sözleşmenin fiyatını tek cümlede birleştirip 1.250,50 TL dedi. İki alıntı gerçek, bağ uydurma. Bu hatanın önceki üç biçimini sunucu kuralıyla kapatmıştım; bu biçim ölçümde çıktı. Aynı soru sonra bir kez de hesapla geri geldi (sözleşme bedeli bölü adet) ve o yol da kapatıldı. 23 Aralık sürümünün ayar kümesinde uydurma çıkmadı, ama o 96 cevap yalnızca 8 ayrı soruya ait; "hiç çıkmaz" demeye yetmez.
 - **Yanlış varsayımlı soru.** "Neden 90 gün?" sorusunda 12 koşunun 5'inde cevap "bulunamadı" oldu; doğrusu "90 değil, 60 gün". Üçünde model bunu yalnızca "bulunamayan" notuna yazdı; nottaki bilgi alıntısız olduğu için gösterilmiyor. İkisinde cümleyi yazdı, denetçi "konu dışı" diye eledi.
 - **İngilizce soruya Türkçe cevap gelebiliyor.** İngilizce kümede cevaplanan İngilizce soruların standart modda 58/63'ü, ajanda 53/61'i İngilizce cevaplandı.
 - **Cevaba yabancı yazı karışabiliyor.** Kayıtlı 1.642 cevabın 7'sinde Çince ya da Korece karakter var, örneğin "Sonraki yıla devir上限u". Model böyle yazıyor; denetim anlama baktığı için eleyemiyor.
@@ -561,5 +563,7 @@ Bir de **başarısız örnek**, aynı İngilizce taramaya standart modda ([kayı
 
 **Sınanmayanlar**
 
+- Gerçek belgelerle test kümesi. [Planı](docs/design/2026-12-25-gercek-test-kumesi.md) ve 41 sorusu hazır, teslime yetişmedi, hiç koşulmadı.
+- Son sürümün soru kümelerindeki puanı. Bölüm 5'teki puanlar en son 23 Aralık koduyla ölçüldü.
 - Dosyaları taşıyarak internetsiz kurulum (`./baslat.sh --internetsiz`). Denenen, sistemin kapalı ağda çalıştığıdır.
 - Gerçek bir Windows bilgisayarda ve x86 Linux sunucusunda kurulum ([taklit edilenler](#windows-ve-linux)), gerçek bir vLLM sunucusu, OpenAI'nin kendi adresi, gerçek kurum belgeleri, gerçek kâğıttan tarama, el yazısı, yüzlerce kullanıcıyla uzun süreli kullanım.

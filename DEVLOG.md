@@ -253,7 +253,7 @@ _22 Aralık, 02.30_
 
 _22 Aralık, 02.46_
 
-Docling başlık yolunu ve tabloları büyük ölçüde doğru çıkardı. Gerçek belgelerle deneyince dört sorun gördüm:
+Docling başlık yolunu ve tabloları büyük ölçüde doğru çıkardı. Test belgelerimi işleyince dört sorun gördüm:
 
 1. **Birleşen sütun başlıkları.** Dar sütunlarda iki başlık tek hücre okunuyordu: `2025 gerçekleşen2026 bütçe`. Böyle kalsa model hangi tutarın hangi yıla ait olduğunu bilemezdi. Harflerin PDF'teki konumuna bakıp başlığı sütunlara ayırıyorum.
 2. **Sayfa atlayan tablo.** İkinci sayfadaki ilk veri satırı başlık sanılıyordu. Artık önceki sayfanın başlığı sürdürülüyor.
@@ -649,7 +649,7 @@ Aynı resme aynı soruyu iki kez sordum. İlki doğru cevaplandı, ikincisi "yal
 
 **Bedeli de vardı.** Her soru önce resme gidince konu dışı sorularda "Ankara" yeniden sızdı. Modelin dayanak alanına "Hayır" yazıp cevabı yine de verdiğini gördüm. Sınırı sorunun yanına yazdım, dayanağı "yok" diyen cevabı da sunucu atıyor. Bir kez de Türkçe soruya İngilizce cevap geldi; dili artık sunucu söylüyor. O hatayı ölçümde yeniden üretemedim, yani düzeltmenin payını bilmiyorum.
 
-**Uyarı kalktı.** Resme bakılarak verilen cevabın altındaki "alıntıyla doğrulanmadı" notunu gereksiz bulup kaldırdım. Resme bakıldığı, cevabın üstündeki adımlarda yazıyor.
+**Not sadeleşti.** Resme bakıldığı, cevabın üstündeki adımlarda zaten yazıyor; aynı şeyi cevabın altında yineleyen "alıntıyla doğrulanmadı" notunu kaldırdım. Sınırı duruyor: resimdeki küçük yazı yanlış okunabiliyor ([TESTING](TESTING.md#resme-soru-sormak-27-aralık-2026)).
 
 **Bekleme görünür oldu.** Belge işlenirken sorulan soru zaten sırada bekliyordu, ama yalnızca düz bir yazı vardı. Artık belge adının ve sorunun yanında dönen işaret var.
 
@@ -659,28 +659,38 @@ Belge ekleyip soru sorunca ek, soru kutusunda kalıyordu; her soruda yeniden yü
 
 **Karar:** Ek artık sorusunun üstünde duruyor. Open WebUI sohbetin belgelerini ayrı bir panelde tutuyor; ben kutunun altındaki "Sohbetteki 2 belgede aranır" yazısına bağladım, çünkü burada cevabın hangi belgelerden geldiği ürünün asıl sözü. Her soruya onunla eklenen belgelerin adı yazılıyor. Eski sorularda bu bilgi yok; o sohbetlerde belge yalnızca listede görünüyor.
 
-### 27 Aralık: isimle giriş
+### Aynı gün: isimle giriş
 
 Deneyecek kişi betiğin bir kez yazdığı rastgele parolayla uğraşmaz. Artık kullanıcı adına da parolaya da ismini yazan giriyor; hesabı ilk girişte açılıyor. Giriş ekranında kısa bir not bunu söylüyor, kurulum betiği de örnek kullanıcı açmıyor.
 
 **Bedeli:** İsmi bilen o hesaba girer, aynı ismi yazan iki kişi aynı belgeleri görür. Örnek gösterim için kabul ettim, gerçek kullanım için uygun değil. Elle açılmış gerçek parolalı hesaplar isimle açılmıyor.
 
+### Yetişmeyen: gerçek belgelerle test kümesi
+
+25-26 Aralık'ta herkese açık gerçek belgelerle 41 soruluk bir küme [planladım](docs/design/2026-12-25-gercek-test-kumesi.md) ve soruları yazdım. Ölçümü teslime yetişmedi; yarım bir sonuç yazmak yerine yapılmadığını yazıyorum.
+
 ## Baştan başlasam neyi farklı yapardım?
 
-- **Büyük arşivle başlardım.** 13 belgede her ayar aynı sonucu verdi. Ayırt edici ölçüm ancak 150 dolgu belgeden sonra mümkün oldu; ondan önce yaptığım ayar denemeleri boşa gitti.
-- **Her ölçümü baştan üç kez koşardım.** Kapılardan tek koşuyla geçtim. Ajanın arşiv sonucu aynı kodla 35 ile 41 arasında değişti; tek koşuya bakıp karar vermek yanıltıcıydı.
-- **Kullanıcıya giden her metni en başta listelerdim.** Cümleleri denetleyip "bulunamayan" notunu unutmuştum.
-- **Soruları belgeleri görmemiş birine yazdırırdım.** Kendi yazdığım sorular belgedeki kelimeleri tekrar ediyor; kelime araması bu yüzden olduğundan iyi görünüyor.
-- **Ölçülen kodu ayrı bir kopyada dondururdum.** Ölçüm sürerken kod değiştirdiğim için bir deney tablosunu atıp yeniden koştum.
+**MVP'de farklı yapardım:**
+
+- **Büyük bir belge arşiviyle başlardım.** 13 belgede bütün ayarlar aynı sonucu verdi; fark ancak 150 belge daha ekleyince göründü.
+- **Sorgu üretmeyi ve daha büyük embedding modellerini o arşivde denerdim.** Open WebUI'da da olan sorgu üretmeyi (RAG query generation) yalnızca takip sorularında kullanıyorum, çünkü 163 belgede belirgin bir fark görmedim. Embedding modelini ise yayımlanmış puana bakarak seçtim, kendi belgelerimde karşılaştırmadım.
+- **Erkenden pilot bir gruba açardım.** Soruları da belgeleri de kendim hazırladım. 10 bin kişiye sunduğum Open WebUI'daki deneyimim bu boşluğu kısmen kapatıyor.
+
+**MVP'den sonra eklerdim:**
+
+- **Kurumun bilgisini grafla göstermek: GraphRAG, ontoloji, DeepWiki yaklaşımı.** [DeepWiki](https://docs.devin.ai/work-with-devin/deepwiki) kod depolarından, kaynağına bağlı wiki sayfaları ve şemalar üretiyor. Benzerini kurum belgeleri için bir bilgi grafı üzerinde kurmak isterdim: hangi parça hangi sözleşmede, hangi tutanakta geçiyor? Bu demo için büyük kalacağından GraphRAG'i [başta elemiştim](#karar-2-hangi-rag). Beni en çok uğraştıran hata da, muayene edilen parçaya başka bir sözleşmenin fiyatını bağlamak, bu tür bir ilişkiyle azalabilirdi.
+- **Departman bazlı yetkilendirme.** Nedeni yalnızca güvenlik değil, doğruluk. Bugün ortak belgeler tek liste ve liste büyüdükçe arama yanlış belgeye kayabiliyor: 163 belgede kanıta giren doğru bölüm 57'den 46'ya indi (59 üzerinden). Arama kişinin departmanına ve yetkisine göre daralınca kontrolün kolaylaşmasını, sonucun da daha doğru olmasını beklerim; bunu ölçmedim. Kurum girişi (LDAP, OIDC) de bunun parçası. Ayrıntısı: [ortak belgeler](docs/ortak-belgeler.md).
+- **Sıralama modelini ekran kartında çalıştırmak.** 50 kişilik yük denemesinde darboğaz oydu.
 
 ## Zaman dökümü
 
-| Aşama | Commit aralığı | Harcanan süre |
-|---|---|---|
-| Araştırma, tasarım, taslak | 22 Aralık 02.02'ye kadar | _(doldurulacak)_ |
-| Belge işleme ve arama | 22 Aralık 02.02 - 11.11 | _(doldurulacak)_ |
-| Standart mod, ajan modu, doğrulama | 22 Aralık 02.46 - 11.11 | _(doldurulacak)_ |
-| Arayüz ve API | 22 Aralık 02.46 - 11.57 | _(doldurulacak)_ |
-| Ölçüm, inceleme, belge yazımı | 22 Aralık 13.16 - 25 Aralık | _(doldurulacak)_ |
+| İş | Saat |
+|---|---|
+| Araştırma, tasarım, arayüz taslağı | 1,5 |
+| Kod incelemesi, son ölçüm, yük denemesi | 2 |
+| Sohbet, güvenlik, İngilizce ölçüm | 4 |
+| Değerlendirme, düzeltmeler, kurulum, resme soru | 5 |
+| **Toplam** | **12,5** |
 
-Orta sütun git geçmişinden alındı: işin depoya girdiği aralığı gösterir, çalışılan saati değil. Aralıklar üst üste biner.
+Bunlar benim başında olduğum saatler, yaklaşık. Kodun ilk çalışan sürümünü, onayladığım plana göre Claude Code ile çıkardım; aracın kendi başına çalıştığı yaklaşık 3,5 saat tabloda yok.
