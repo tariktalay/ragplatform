@@ -15,7 +15,11 @@ Belgelerine Türkçe ya da İngilizce soru sorarsın; cevap yalnızca belgelerde
 
 Arayüzde uygulamanın adı Belge Asistanı. Görüntü gerçek modelle, örnek belgelerle alındı.
 
-**Demo videosu (4 dakika 52 saniye):** [videoyu indir](docs/demo.mp4?raw=true) (25 MB, `docs/demo.mp4`). GitHub bu boyuttaki videoyu sayfada oynatmıyor. Hangi dakikada ne olduğu [burada](docs/demo-senaryosu.md).
+**Demo videosu** (4 dakika 52 saniye, [hangi dakikada ne var](docs/demo-senaryosu.md)):
+
+https://github.com/user-attachments/assets/3e687e46-4996-4b99-a7dc-9b4df750240b
+
+Video görünmezse [buradan indir](docs/demo.mp4?raw=true).
 
 ![Mimari](docs/design/mimari.svg)
 
