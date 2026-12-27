@@ -591,7 +591,7 @@ Teslim etmeden önce depoyu case metniyle birlikte dört ayrı yapay zekâ oturu
 
 Hepsinin testi yazıldı.
 
-**Yapıda değişenler:** Doğrulama tek dosyada toplanmıştı; alıntı, sayı, özne ve hesap ayrı dosyalara bölündü. Davranışın değişmediğini görmek için kayıtlı cevaplardan 4.000 örnek kurup eski ve yeni kodu karşılaştırdım: sayı düzeltmesi kapalıyken sonuç bire bir aynı. Test belgelerimde böyle bir yazılış yok; bu yüzden ölçümler geçerli sayılıyor, kümeler yeniden koşulmadı. Yeni kodla gerçek modele yalnızca iki soru sordum (README'deki ekran görüntüsü oradan), ikisi de doğru cevaplandı. Her PR'da belge okuma ve arayüz testleri dışındakileri koşan bir CI ve [geliştirme rehberi](docs/gelistirme.md) eklendi.
+**Yapıda değişenler:** Doğrulama tek dosyada toplanmıştı; alıntı, sayı, özne ve hesap ayrı dosyalara bölündü. Davranışın değişmediğini görmek için kayıtlı cevaplardan 4.000 örnek kurup eski ve yeni kodu karşılaştırdım: sayı düzeltmesi kapalıyken sonuç bire bir aynı. Test belgelerimde böyle bir yazılış yok; bu yüzden ölçümler geçerli sayılıyor, kümeler yeniden koşulmadı. Yeni kodla gerçek modele yalnızca iki soru sordum, ikisi de doğru cevaplandı. Her PR'da belge okuma ve arayüz testleri dışındakileri koşan bir CI ve [geliştirme rehberi](docs/gelistirme.md) eklendi.
 
 **TESTING.md'de yanlış yazdığım yerler:** En önemlisi denetçinin hata oranıydı. 72 yanlış cümlenin 11'ini kaçırdığı yazıyordu; o sayı, 22 Aralık akşamı değiştirdiğim eski denetçiye aitti. Teslim edilen denetçinin sonucu 66'da 8. Ayrıca "her sayının kaydı var" sözü fazla genişti; hangilerinin ham kaydı olmadığı artık yazıyor.
 

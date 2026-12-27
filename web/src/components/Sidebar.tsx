@@ -13,7 +13,7 @@ export function Sidebar({ me, chats, route, onOpen, onSearch, onHide, onLeave }:
   return (
     <nav className="yan" aria-label="Ana menü">
       <div className="yan-ust">
-        <span className="marka">Dayanak</span>
+        <span className="marka">Belge Asistanı</span>
         <button type="button" className="simge" onClick={onHide} aria-label="Menüyü gizle"><Icon name="menu" size={20} /></button>
       </div>
       <ul>

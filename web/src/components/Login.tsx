@@ -21,7 +21,7 @@ export function Login({ onLogin }: { onLogin: (me: Me) => void }) {
   return (
     <main className="giris">
       <form onSubmit={submit}>
-        <h1>Dayanak</h1>
+        <h1>Belge Asistanı</h1>
         <p>Belgelerine soru sor, cevabı kaynağıyla al.</p>
         <p>Bu bir deneme sürümüdür. Kullanıcı adı ve parola alanlarına adınızı yazarak giriş yapabilirsiniz.</p>
         <label htmlFor="username">Kullanıcı adı</label>

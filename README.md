@@ -13,7 +13,7 @@ Belgelerine Türkçe ya da İngilizce soru sorarsın; cevap yalnızca belgelerde
 
 ![Ajan modunda iki sözleşmenin karşılaştırması; kaynağa basınca sayfadaki yeri işaretli açılıyor](docs/ekran.png)
 
-Arayüzde uygulamanın adı Dayanak. Görüntü gerçek modelle, örnek belgelerle alındı.
+Arayüzde uygulamanın adı Belge Asistanı. Görüntü gerçek modelle, örnek belgelerle alındı.
 
 ![Mimari](docs/design/mimari.svg)
 
