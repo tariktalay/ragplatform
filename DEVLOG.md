@@ -28,7 +28,7 @@ Her kararın neye dayandığı (ölçüm, kaynak ya da yargı) ayrı bir dosyada
 
 ### Kendi eklediğim varsayım
 
-Case metninde on-premise ya da internete kapalı çalışma şartı yok. Kurumsal ortamlardaki deneyimime dayanarak sistemi buna hazır kurguluyorum. MVP'de dil modeli OpenAI uyumlu bir API'dan gelecek; kurum içinde yalnızca adres, anahtar ve model adı değişmeli.
+Case metninde on-premise ya da internete kapalı çalışma şartı yok. Kurumsal ortamlardaki deneyimime dayanarak sistemi buna hazır kurguluyorum. MVP'de dil modeli OpenAI uyumlu bir API'den gelecek; kurum içinde yalnızca adres, anahtar ve model adı değişmeli.
 
 ### Karar 1: Web uygulaması mı, masaüstü ajan mı?
 
@@ -51,17 +51,17 @@ Bu kararı etkileyen bulgular:
 
 ### Karar 3: Open WebUI'dan çıkarılan dersler
 
-Çok kullanıcılı ortamda bellek sorunlarını duyduğum için bildirilen kayıtlara baktım. İncelediğim örnekler ajan döngüsünden değil, uygulamanın etrafındaki parçalardan kaynaklanıyor görünüyor (belirtileri okudum, düzeltme kodlarını incelemedim):
+Çok kullanıcılı ortamda bellek sorunlarını duyduğum için bildirilen kayıtlara baktım. İncelediğim örnekler ajan döngüsünden değil, uygulamanın etrafındaki parçalardan kaynaklanıyor gibi görünüyor (belirtileri okudum, düzeltme kodlarını incelemedim):
 
 - [#23540](https://github.com/open-webui/open-webui/issues/23540): 50 eşzamanlı istekle yük testinde bellek 1 saatte 14,4 GB'tan 27,5 GB'a çıkmış; HTTP oturumlarının kapanmadığı bildirilmiş.
-- [#19900](https://github.com/open-webui/open-webui/issues/19900): Yeniden sıralama servisi beklenirken bütün uygulama donmuş.
-- [Ölçekleme dokümanı](https://docs.openwebui.com/getting-started/advanced-topics/scaling): PDF çıkarımı ve yerel arama modeli her süreçte ayrı çalışıyor; ikisini de dış servise taşımayı öneriyorlar.
+- [#19900](https://github.com/open-webui/open-webui/issues/19900): Yeniden sıralama (reranking) servisi beklenirken bütün uygulama donmuş.
+- [Ölçekleme dokümanı](https://docs.openwebui.com/getting-started/advanced-topics/scaling): PDF'ten metin çıkarma ve yerel embedding modeli her süreçte ayrı çalışıyor; ikisini de dış servise taşımayı öneriyorlar.
 
 Bundan çıkan tasarım kuralları: belge işleme ayrı süreçte, modeller web sürecinin dışında, tek ortak HTTP istemcisi, ajan için sert sınırlar.
 
 ### Model ve kütüphane araştırması
 
-- **Türkçe arama modeli:** [TR-TEB](https://aclanthology.org/2026.lrec-1.862/) tablosunda BGE-M3 arama puanı 59,30, yaklaşık 13 kat büyük Qwen3-Embedding-8B 59,62. BGE-M3 yerelde çalıştırmak için ilk aday.
+- **Türkçe embedding modeli:** [TR-TEB](https://aclanthology.org/2026.lrec-1.862/) tablosunda BGE-M3 arama puanı 59,30, yaklaşık 13 kat büyük Qwen3-Embedding-8B 59,62. BGE-M3 yerelde çalıştırmak için ilk aday.
 - **Türkçe OCR:** [OCRTurk](https://arxiv.org/html/2602.03693v1) testinde PaddleOCR-VL düz metinde Docling'den iyi (hata 0,08 ve 0,13), tabloda neredeyse eşit (0,87 ve 0,86). Test GPU'da yapılmış ve değerlendirenin GPU'su olacağını varsayamam. Bu yüzden MVP'de CPU'da çalışan RapidOCR ve Tesseract'ı karşılaştıracağım; PaddleOCR-VL hedef mimaride aday.
 
 ### Karar 4: Ajan modunun önceliği belge karşılaştırma
@@ -76,11 +76,11 @@ Bundan çıkan tasarım kuralları: belge işleme ayrı süreçte, modeller web 
 
 Taslaktaki deneyim kararlarını tek tek gözden geçirdim. Taslağa göre değişenler:
 
-- **Arama alanı:** İlk taslakta belgeler listeden işaretleniyordu. Bunun yerine soru varsayılan olarak sohbete eklenen belgelerde aranacak. Ayrı bir "Derin araştırma" anahtarı aramayı bütün belgelerime ve ortak belgelere genişletecek.
+- **Arama alanı:** İlk taslakta belgeler listeden işaretleniyordu. Bunun yerine soru varsayılan olarak sohbete eklenen belgelerde aranacak. Ayrı bir "Derin araştırma" anahtarı aramayı kullanıcının bütün belgelerine ve ortak belgelere genişletecek.
 - **İki ayrı anahtar:** Derin araştırmayı ajan moduyla birleştirmeyi değerlendirdim, ayrı tuttum. Biri nerede, diğeri nasıl aranacağını belirliyor; ortak belgelere basit bir soru sormak için ajan maliyeti ödenmiyor. Bedeli, dört birleşimi test etmek.
 - **Ortak Belgeler:** Open WebUI'daki bilgi alanından esinlendim. Koleksiyonlu yapı yerine tek listeyi seçtim, herkes ekleyebilecek. Yanlış belgenin herkesi etkileme riskine karşı her kaynakta ekleyenin adı görünecek.
-- **Kötü taramalar:** Taslakta kapalı olan görsel modele okutmayı otomatik yaptım. Kalite artıyor, karşılığında MVP'de bu sayfaların görüntüsü dış API'ya gidiyor.
-- **Yerel model çıktı:** Sistem yalnızca API anahtarıyla çalışacak. Kapalı ağ testini sahte bir dil modeliyle yapacağım; bu, internetsiz cevap kalitesini kanıtlamıyor.
+- **Kötü taramalar:** Görsel dil modeline (VLM) okutma taslakta kapalıydı, otomatik yaptım. Kalite artıyor, karşılığında MVP'de bu sayfaların görüntüsü dış API'ye gidiyor.
+- **Yerel model kapsamdan çıktı:** Sistem yalnızca API anahtarıyla çalışacak. Kapalı ağ testini sahte bir dil modeliyle yapacağım; bu, internetsiz cevap kalitesini kanıtlamıyor.
 
 Karşılaştırma tablosunun biçimi sabit bir şema, başlıklarını model seçiyor. Yalnızca prompt ile tablo istemeyi eledim, çünkü o zaman hücreler tek tek doğrulanamıyor.
 
@@ -92,7 +92,7 @@ Karar 1'de masaüstü ajanı, belgeler dağılır ve denetim merkezden çıkar d
 
 | | Web | Hibrit |
 |---|---|---|
-| Gizli talimatın etkisi | Kullanıcının sistemde görebildiği belgeler | Sandbox yoksa kullanıcının bilgisayarda erişebildiği her şey |
+| Gizli talimatın (prompt injection) etkisi | Kullanıcının sistemde görebildiği belgeler | Sandbox yoksa kullanıcının bilgisayarda erişebildiği her şey |
 | Denetim kaydı | Bütün adımlar sunucuda | Yerel adımlar istemcinin bildirdiği kadar |
 | Belge gizliliği | Dosya sunucuya yüklenir | Dosya yerelde kalabilir, okunan parçalar yine modele gider |
 | GPU maliyeti | Aynı | Aynı |
@@ -103,7 +103,7 @@ Karar 1'de masaüstü ajanı, belgeler dağılır ve denetim merkezden çıkar d
 
 **Karar:** Web ile devam. Case yüklenen belgelerle soru-cevap istiyor ve ajan yapısını webde kurmak amacımı karşılıyor.
 
-**Ne zaman yeniden düşünürüm:** Ajanın kullanıcının bilgisayarında iş yapması gerekirse (yerel klasör düzenlemek, Excel doldurmak, sunucuya hiç yüklenmemesi gereken dosyalar). O durumda masaüstü uygulaması aynı API'ya ikinci istemci olarak bağlanır; üstüne yerel dosya araçları ve sandbox eklenir.
+**Ne zaman yeniden düşünürüm:** Ajanın kullanıcının bilgisayarında iş yapması gerekirse (yerel klasör düzenlemek, Excel doldurmak, sunucuya hiç yüklenmemesi gereken dosyalar). O durumda masaüstü uygulaması aynı API'ye ikinci istemci olarak bağlanır; üstüne yerel dosya araçları ve sandbox eklenir.
 
 ### Mimariyi zor sorularla sınama
 
@@ -111,7 +111,7 @@ Koda geçmeden önce mimariyi tek şemada çıkardım (şema sonradan sadeleşti
 
 | Soru | Bulunan boşluk | Değişiklik |
 |---|---|---|
-| Başkasının sohbetini kim okuyabilir? | Satır düzeyi yetki yalnızca belge tablolarındaydı; sohbetler de belgeden alıntı taşıyor | Sohbet ve koşu tabloları da kapsama alındı |
+| Başkasının sohbetini kim okuyabilir? | Satır düzeyi yetki yalnızca belge tablolarındaydı; sohbetler de belgeden alıntı taşıyor | Sohbet ve soru çalıştırma (`runs`) tabloları da kapsama alındı |
 | Sayfa görüntüsünün adresini bilen açabilir mi? | Veritabanı yetkisi diskteki dosyayı korumuyor | Dosyayı yalnızca `api`, yetki denetiminden sonra veriyor |
 | Sıralama servisi düşerse ne olur? | "Belgede yok" eşiği onun puanına dayanıyordu | O durumda eşik kullanılmıyor, boş hücre "belirsiz" oluyor |
 | İki belgede de 60 gün yazıyorsa şartlar aynı mı? | Arayüz taslağımdaki örnek "aynı" diyordu, oysa sürelerin başlangıcı farklıydı | Hücrede değer ve koşul ayrı alan |
@@ -127,7 +127,7 @@ Dördüncü boşluk tasarım metninden değil, arayüz taslağına konan gerçek
 **Aldıklarım:**
 
 - **Arama metnine dosya adı ve başlık eklemek.** "Karayel sözleşmesinde teslim" sorusu, içinde "Karayel" geçmeyen maddeyi de bulabilsin diye.
-- **Dış sıralama servisi için `/v1/rerank` biçimi.** Arama modelini de OpenAI uyumlu API ile değiştirilebilir yaptım. Sıralama için OpenAI API'sinde bir uç yok, bu yüzden Open WebUI'ın kullandığı biçimi seçtim.
+- **Dış sıralama servisi için `/v1/rerank` biçimi.** Embedding modelini de OpenAI uyumlu API ile değiştirilebilir yaptım. Sıralama için OpenAI API'sinde bir uç nokta (endpoint) yok, bu yüzden Open WebUI'ın kullandığı biçimi seçtim.
 
 **Bilerek ayrıldıklarım:**
 
@@ -162,28 +162,28 @@ Open WebUI'da arama sorgusu ve başlık gibi işler ayrı bir modele verilebiliy
 - **Verdiğim işler:** Takip sorusunu tek başına anlaşılır yapmak, arama sorgusu üretmek, ajan modu önerisi için soru türünü belirlemek. Üçü tek kısa çağrıda.
 - **Vermediğim işler:** Cevap yazma, ajan döngüsü ve alıntı denetimi. Küçük modelin sorgudaki hatası aramada kalır; denetimdeki hatası uydurma olarak ekrana düşer.
 
-**Beklentimin tersine çıkan bulgu:** Küçük model her yerde ucuz değil. Wiro'da 9B çalışma süresine göre ücretleniyor, tahmini çağrı başına 0,049 dolar. Aynı iş ana modelde yaklaşık 0,00007 dolar. Kazanç, küçük modelin kurumda ayrı servis edilip ana modelin sırasını boşaltmasından gelir. Bu yüzden bağlantıyı ekledim ama varsayılanı boş bıraktım.
+**Beklentimin tersine çıkan bulgu:** Küçük model her yerde ucuz değil. Wiro'da 9B çalışma süresine göre ücretlendiriliyor, çağrı başına tahmini 0,049 dolar. Aynı iş ana modelde yaklaşık 0,00007 dolar. Kazanç, küçük modelin kurumda ayrı servis edilip ana modelin sırasını boşaltmasından gelir. Bu yüzden bağlantıyı ekledim ama varsayılanı boş bıraktım.
 
 **Önlem aldığım risk:** Open WebUI dokümanı, sorgu üretimi açıkken aynı sorunun farklı kaynaklar getirebildiğini yazıyor. Bizde asıl soru her zaman ayrıca aranıyor ve tekrar tutarlılığı ölçülüyor.
 
 ### Karar 10: Kurum içi servislerle uyum
 
-- **vLLM:** Arama ve sıralama modellerinin kurum içinde vLLM ile servis edildiği durumu temel aldım. Dokümanı kontrol ettim: `/v1/embeddings` ve `/v1/rerank` yollarını sunuyor, seçtiğim iki modeli de destekliyor. Yani geçişte yalnızca ayar değişiyor. (23 Aralık notu: bunu yazdığımda kod hazırdı, ama ayar servislere ulaşmıyordu; [sonradan düzelttim](#yalnızca-ayar-değişiyor-sözü-arama-modellerinde-tutmuyordu).)
+- **vLLM:** Embedding ve sıralama modellerinin kurum içinde vLLM ile servis edildiği durumu temel aldım. Dokümanı kontrol ettim: `/v1/embeddings` ve `/v1/rerank` yollarını sunuyor, seçtiğim iki modeli de destekliyor. Yani geçişte yalnızca ayar değişiyor. (23 Aralık notu: bunu yazdığımda kod hazırdı, ama ayar servislere ulaşmıyordu; [sonradan düzelttim](#yalnızca-ayar-değişiyor-sözü-embedding-ve-sıralama-modellerinde-tutmuyordu).)
 - **Belge ayrıştırma:** Sohbet servisinden zaten ayrıydı. Tek bir arayüzün arkasına aldım, böylece yük artınca docling-serve gibi harici bir servise geçilebilir. MVP'de yazmıyorum: çok kopyalı düzeni Redis istiyor ve henüz darboğaz olduğunu gösteren bir ölçümüm yok.
 
 ### Karar 11: Önce RAG, sonra arayüz
 
-Arayüz taslağı yeterli olduğu için sırayı değiştirdim. Arama ve cevap önce komut satırından ölçülecek, arayüz hedefler tuttuktan sonra yazılacak. Her yanlış cevapta hatanın hangi adımda olduğu kaydedilecek, çünkü arama yanlış sayfayı getirdiyse istemi düzeltmek işe yaramaz. Bedeli, çalışan ekranı daha geç görmek.
+Arayüz taslağı yeterli olduğu için sırayı değiştirdim. Arama ve cevap önce komut satırından ölçülecek, arayüz hedefler tuttuktan sonra yazılacak. Her yanlış cevapta hatanın hangi adımda olduğu kaydedilecek, çünkü arama yanlış sayfayı getirdiyse prompt'u düzeltmek işe yaramaz. Bedeli, çalışan ekranı daha geç görmek.
 
 Adımlar: [uygulama planı](docs/design/2026-12-22-uygulama-plani.md).
 
 ### Karar 12: RAG'in alt parçaları
 
-Parça boyu, örtüşme ve hibrit arama gibi değerleri alışkanlıkla değil, yayımlanmış ölçümlere bakarak seçtim. Türkçe için iki çalışma özellikle işe yaradı: [Türkçe parçalama karşılaştırması](https://arxiv.org/html/2608.26192) ve [RAGTurk](https://arxiv.org/html/2602.03652).
+Parça boyutu (chunk size), örtüşme ve hibrit arama gibi ayarları alışkanlıkla değil, yayımlanmış ölçümlere bakarak seçtim. Türkçe için iki çalışma özellikle işe yaradı: [Türkçe parçalama karşılaştırması](https://arxiv.org/html/2608.26192) ve [RAGTurk](https://arxiv.org/html/2602.03652).
 
 | Konu | Önce | Sonra | Neden |
 |---|---|---|---|
-| Parça boyu | 512 token | Metin 300, tablo 450 | Çalışmalar 150-300 token öneriyor |
+| Parça boyutu | 512 token | Metin 300, tablo 450 | Çalışmalar 150-300 token öneriyor |
 | Örtüşme | Karar yoktu | 0, yerine komşu parça | Bir ölçümde örtüşme kazanç vermemiş, RAGTurk komşu parçayı öneriyor |
 | "Belgede yok" eşiği | Cevaplı soruların %95'ini geçiren | Hiçbirini elemeyen | RAGTurk'te sert eşik kanıt kaçırtmış |
 | Kelime araması | Postgres'in hazır sıralaması | Nadir kelime ağırlığı ekledim | Hazır sıralama "süre" ile "Karayel"i aynı önemde sayıyor |
@@ -226,20 +226,20 @@ Sınır: Soruları da belgeleri de ben yazdım. Gerçek kurum belgeleri daha dü
 
 ### Görev 2: Ön deneme
 
-Asıl koda geçmeden üç riski atılacak küçük betiklerle sınadım. Bu betikler depoda yok, sonuçları burada.
+Asıl koda geçmeden üç riski tek kullanımlık küçük betiklerle sınadım. Bu betikler depoda yok, sonuçları burada.
 
 **OCR motoru.** İki motoru aynı taranmış sayfalarda karşılaştırdım:
 
-| | Harf hatası | Doğru sayı | Doğru yüzde | Sayfa süresi (2 çekirdek) |
+| | Harf hata oranı (CER) | Doğru sayı | Doğru yüzde | Sayfa süresi (2 çekirdek) |
 |---|---|---|---|---|
 | RapidOCR (PP-OCRv6) | %0,96 | 214/214 | 42/42 | 10-13 sn |
 | Tesseract | %1,54 | 95/214 | 7/42 | 2,4-2,9 sn |
 
-Planım "fark 1 puandan azsa hızlı olanı seç" diyordu ve bu kural Tesseract'ı seçerdi. Ama Tesseract `%60` değerini `660` okuyordu. Harf hatası ortalaması bunu gizliyor, kullanıcı ise yanlış sayıyı doğru sanardı. Kuralımı bozup RapidOCR'ı seçtim. **Ders:** belge sistemlerinde sayı doğruluğunu ayrı ölçmek gerekiyor.
+Planım "fark 1 puandan azsa hızlı olanı seç" diyordu ve bu kural Tesseract'ı seçerdi. Ama Tesseract `%60` değerini `660` okuyordu. Ortalama harf hata oranı bunu gizliyor, kullanıcı ise yanlış sayıyı doğru sanardı. Kuralımı bozup RapidOCR'ı seçtim. **Ders:** belge sistemlerinde sayı doğruluğunu ayrı ölçmek gerekiyor.
 
-**Arama ve sıralama modeli.** Asıl ağırlıklar CPU'da 20 parçayı 21 saniyede sıraladı ve 4,4 GB bellek istedi. int8 sürümü aynı işi 3,2 saniyede yaptı, puanlar neredeyse aynı kaldı. Bellek yine de 3,1 GB'dı. Nedeni model değil, metni token'a ayıran 9 alt süreçti; 2'ye indirince 1,5 GB'a düştü.
+**Embedding ve sıralama modeli.** Asıl ağırlıklar CPU'da 20 parçayı 21 saniyede sıraladı ve 4,4 GB bellek istedi. int8 sürümü aynı işi 3,2 saniyede yaptı, puanlar neredeyse aynı kaldı. Bellek yine de 3,1 GB'tı. Nedeni model değil, metni token'lara ayıran 9 alt süreçti; 2'ye indirince 1,5 GB'a düştü.
 
-**Dil modeli.** Şemalı cevap 5/5 geçerli, alıntılar 5/5 birebir. Cevabı olmayan soruda model uydurmadı. 10 istek toplam 0,001 dolar tuttu.
+**Dil modeli.** Şemalı cevap 5/5 geçerli, alıntılar 5/5 bire bir. Cevabı olmayan soruda model uydurmadı. 10 istek toplam 0,001 dolar tuttu.
 
 ### Görev 3-5: İskelet, yetki ve model bağlantıları
 
@@ -253,7 +253,7 @@ _22 Aralık, 02.30_
 
 _22 Aralık, 02.46_
 
-Docling başlık yolunu ve tabloları büyük ölçüde doğru çıkardı. Gerçek belgelerle deneyince dört sorun gördüm:
+Docling başlık yolunu ve tabloları büyük ölçüde doğru çıkardı. Test belgelerimi işleyince dört sorun gördüm:
 
 1. **Birleşen sütun başlıkları.** Dar sütunlarda iki başlık tek hücre okunuyordu: `2025 gerçekleşen2026 bütçe`. Böyle kalsa model hangi tutarın hangi yıla ait olduğunu bilemezdi. Harflerin PDF'teki konumuna bakıp başlığı sütunlara ayırıyorum.
 2. **Sayfa atlayan tablo.** İkinci sayfadaki ilk veri satırı başlık sanılıyordu. Artık önceki sayfanın başlığı sürdürülüyor.
@@ -280,7 +280,7 @@ _22 Aralık, 11.11 (Görev 7-11 aynı anda commit edildi)_
 | Parça 200 / 512 token | 47 / 47 | 24 / 25 |
 | 1 cümle örtüşme | 47 | 26 |
 
-- **En büyük etki künyede.** "Karayel sözleşmesinde teslim" sorusundaki "Karayel" çoğu parçanın içinde geçmiyor. Her parçanın başına dosya adını ve başlığını yazmak, model seçiminden de parça boyundan da çok fark etti.
+- **En büyük etki künyede.** "Karayel sözleşmesinde teslim" sorusundaki "Karayel" çoğu parçanın içinde geçmiyor. Her parçanın başına dosya adını ve başlığını yazmak, model seçiminden de parça boyutundan da çok fark etti.
 - **Yalnız kelime araması hibritten 4 bölüm iyi çıktı.** Bunu hibritten vazgeçmek için yeterli bulmadım: sorularımı belgeleri bilerek yazdım, yani kelimeler olduğundan fazla örtüşüyor. Gerçek kullanıcı belgedeki sözcüğü bilmez. Bu bir yargı, ölçüm değil.
 - **Parça boyu ve örtüşme ayırt edilemedi.** Farklar baştan koyduğum 3 soruluk sınırın altında, sade olan kaldı.
 - **Gözden kaçan varsayılan.** Postgres başlıkta geçen kelimeyi metindekinin yaklaşık 10 katı sayıyordu. Ayara çevirip ölçtüm, 1 seçtim.
@@ -296,9 +296,9 @@ Aramadan önceki kısa model çağrısını beğeniyordum: ara ayarlarla ölçt�
 
 ### Görev 9: Standart mod ve doğrulama (Kapı 2)
 
-Kapı: en az %85 doğru, 0 uydurma, en fazla %5 gereksiz red. Sonuç: sohbetteki belgelerde 38/42, bütün arşivde 37/42, ikisinde de 0 uydurma. (Bunlar o günkü tek koşular. Üçer koşuluk son ölçüm Görev 14'te; orada bir uydurma çıktı.)
+Kapı: en az %85 doğru, 0 uydurma, en fazla %5 gereksiz ret. Sonuç: sohbetteki belgelerde 38/42, bütün arşivde 37/42, ikisinde de 0 uydurma. (Bunlar o günkü tek koşular. Üçer koşuluk son ölçüm Görev 14'te; orada bir uydurma çıktı.)
 
-**Önce rahatsız edici bir sonuç.** Karşılaştırma tabanım, yani belgenin tamamını modele vermek, üç koşuda 42 sorunun 40, 41 ve 40'ını bildi; üstelik daha hızlı ve daha ucuzdu. Belgelerim 1-14 sayfa olduğu için bu şaşırtıcı değil. RAG'i yine de seçiyorum, ama "daha doğru" olduğu için değil:
+**Önce rahatsız edici bir sonuç.** Karşılaştırma tabanım (baseline), yani belgenin tamamını modele vermek, üç koşuda 42 sorunun 40, 41 ve 40'ını bildi; üstelik daha hızlı ve daha ucuzdu. Belgelerim 1-14 sayfa olduğu için bu şaşırtıcı değil. RAG'i yine de seçiyorum, ama "daha doğru" olduğu için değil:
 
 - Tam metnin token'ı belgeyle birlikte büyür. 300 sayfalık belgede ya da bütün arşivde kullanılamaz.
 - Tam metin, cevabın hangi satırdan geldiğini göstermiyor ve cevabı denetlemiyor.
@@ -332,7 +332,7 @@ Kapı: hücrelerin en az %85'i doğru, yanlış "belgede yok" en fazla %5. Sonu�
 - **Soru seti yetmedi.** Sette her şey geçerken gerçek arayüzde sorduğum bir karşılaştırmada ceza hücresi "belirsiz" çıktı. Aynı soruyu 6 kez yineleyince üç sorun gördüm:
   1. 2 koşu 90 saniyede kesildi ve hazır tablo kayboldu. Kullanıcı "belgelerinde yok" görüyordu, bu da yanlış bir iddiaydı. Artık ilk denetimden geçen tablo hemen saklanıyor, sınır 120 saniye.
   2. Model oranı alıntılayıp hemen yanındaki üst sınır cümlesini unutuyordu. Sayı aynı bölümdeyse sunucu o cümleyi de alıntıya ekliyor, kararı yine denetçi veriyor.
-  3. Düzeltme turunda model özeti baştan yazarken uzuyor ve alıntıları düşürüyordu. Artık yalnızca hücreleri düzeltiyor.
+  3. Düzeltme turunda model özeti baştan yazıyor, özet uzuyor ve alıntılar kayboluyordu. Artık yalnızca hücreleri düzeltiyor.
 
   Sonra 8 koşunun 8'inde tablo eksiksiz geldi. **Ders:** her soruyu bir kez soran ölçüm, ara sıra çıkan hatayı göstermiyor.
 
@@ -348,7 +348,7 @@ Kapı: hücrelerin en az %85'i doğru, yanlış "belgede yok" en fazla %5. Sonu�
 
 _22 Aralık, 11.57_
 
-Onaylanan taslağı React ile yazdım. 17 uçtan uca test gerçek api, işleyici, worker ve veritabanıyla çalışıyor; yalnızca modeller sahte. Testler ve ekran görüntüleri şunları yakaladı:
+Onaylanan taslağı React ile yazdım. 17 uçtan uca test gerçek api, soru işleyici (`runner`), belge işleyici (`worker`) ve veritabanıyla çalışıyor; yalnızca modeller sahte. Testler ve ekran görüntüleri şunları yakaladı:
 
 - **Kaybolan soru.** Belge yüklenirken Enter'a basınca uyarı çıkıyor, yükleme bitince uyarı da kayboluyordu; soru hiç gönderilmiyordu. Artık yükleme bitince kendiliğinden gidiyor.
 - **Gereksiz bağlantılar.** Ekran her çizildiğinde canlı akış kapanıp yeniden açılıyordu. Sunucu günlüğündeki iptal satırlarından fark ettim.
@@ -390,7 +390,7 @@ _22 Aralık, 21.27 - 23 Aralık, 00.27_
 | "Karayel sözleşmesine göre birim fiyat 1.250,50 TL" | Cümle tek başına doğru, ama bu soruya cevap değil | Soru o belgeyi adıyla anmıyor ve nesne o belgede hiç geçmiyorsa değer cevap sayılmıyor |
 | "200 adet menteşe braketi vardır; birim fiyat 1.250,50 TL" | İki belgenin değerini tek cümlede birleştirmiş; ad geçtiği için kural devreye girmemiş | Kural, cümledeki her değerin belgesine ayrı ayrı bakıyor |
 
-Bu kurallar öncekinden geniş. Doğru cevapları eleyip elemediğini kayıtlarda denedim: 2.657 sayılı cümlenin 9'una dokunuyor. Beşi bu hatanın kendisiydi, dördü başka belgelerden eklenmiş yan bilgiydi.
+Bu kurallar öncekinden geniş. Doğru cevapları eleyip elemediğini kayıtlarda denedim: sayı içeren 2.657 cümlenin 9'una dokunuyor. Beşi bu hatanın kendisiydi, dördü başka belgelerden eklenmiş yan bilgiydi.
 
 **Sağlayıcı kesintisi.** Bir turda model sağlayıcısı bir dakika kadar 502 döndü ve ajan sorularının 41'i hata aldı. O iki koşuyu geçersiz sayıp yeniden koştum; ölçülen şey yöntem değil kesintiydi. Arayüz bu durumda "belgelerinde yok" demiyor, modele ulaşılamadığını söylüyor.
 
@@ -407,7 +407,7 @@ Bundan sonra cevap kodunu dondurdum. Ayar kümesini baştan, son kümeyi ilk kez
 
 **Dondurmayı kaldırdım.** Kodu son ölçümden önce dondurmuştum. Bilinen bir hatayı yalnızca puan temiz kalsın diye üründe bırakmak doğru gelmedi. Şöyle yaptım: donmuş kodun sonucunu commit ettim, düzeltmeyi ondan sonra yazdım ve son kümeden yeni puan çıkarmadım. TESTING.md'deki son küme puanı düzeltmeden önceki koda ait.
 
-**Denetçiyi ikiye böldüm.** Bıraktığımı yazdığım "neden 90 gün?" zayıflığı son kümede yeniden çıkınca kaynağına baktım. Denetçi tek çağrıda hem "alıntı bunu destekliyor mu?" hem "soruyla ilgili mi?" kararını veriyordu ve sorudaki yanlış varsayım ilk kararı da bozuyordu. Prompt'a "varsayım bu kararı etkilemez" yazmak işe yaramamıştı. Destek kararını soruyu hiç göstermeden sordurmak yaradı:
+**Denetçiyi ikiye böldüm.** Bıraktığımı yazdığım "neden 90 gün?" zayıflığı son kümede yeniden çıkınca kaynağına baktım. Denetçi tek çağrıda hem "alıntı bunu destekliyor mu?" hem "soruyla ilgili mi?" kararını veriyordu ve sorudaki yanlış varsayım ilk kararı da bozuyordu. Prompt'a "varsayım bu kararı etkilemez" yazmak işe yaramamıştı. Destek kararını soruyu hiç göstermeden verdirmek işe yaradı:
 
 | Denetçi | Doğru cümleyi geçirme | Yanlış cümleyi kaçırma |
 |---|---|---|
@@ -421,15 +421,15 @@ Ortadaki satır benim hatam: iki kararı ayırınca ilgi metnini "gereksiz" yerl
 
 **Düzeltmelerin bedeli oldu.** Ayar kümesini yeni kodla üç kez daha koştum: 504 cevabın doğru sayısı 477'den 463'e indi. Düşüşün yarıdan fazlası iki soruda. "Sorumlunun adı nedir?" sorusunda belgede ad yok; sistem artık "kişi adı değil, birim belirtilmiş" diyor. Bilgi doğru, ama ölçütüm düz bir "belgede yok" bekliyor.
 
-**Aynı uydurma dördüncü kez, bu kez hesapla geldi.** Model, sözleşme bedelini muayene edilen adede bölüp "25.010" yazmış. Kuralım cümlelere bakıyordu, hesaplara bakmıyordu. Artık hesabın girdilerine de aynı kural uygulanıyor. Kayıtlı 2.630 sayılı satırda denedim: uydurma hesabı yakalıyor, soruyu cevaplayan bir satırı elemiyor. Gerçek modelle altı denemede uydurma çıkmadı.
+**Aynı uydurma dördüncü kez, bu kez hesapla geldi.** Model, sözleşme bedelini muayene edilen adede bölüp "25.010" yazmış. Kuralım cümlelere bakıyordu, hesaplara bakmıyordu. Artık hesabın girdilerine de aynı kural uygulanıyor. Sayı içeren 2.630 kayıtlı satırda denedim: uydurma hesabı yakalıyor, soruyu cevaplayan bir satırı elemiyor. Gerçek modelle altı denemede uydurma çıkmadı.
 
 ### Kapalı ağ ve yük
 
 İnterneti kesilmiş ayrı bir kurulum açtım. Dokuz servisin her birinden dışarı çıkmayı denedim, hiçbiri çıkamadı.
 
-**İlk denemem boşa çalışmıştı.** 16 sorunun hepsi "belgede yok" döndü. Süreler makul göründüğü için gözden kaçabilirdi. Dil modelinin yerine koyduğum sahte model, iç içe başlıklı bölümleri okuyamıyor ve hiç cevap yazmıyordu; deneme, yazma ve doğrulama adımlarını hiç yüklememişti. Düzelttim, testini yazdım. Yük betiği de artık cevabı belgede olan sorular cevapsız kalırsa duruyor.
+**İlk denemem boşa çalışmıştı.** 16 sorunun hepsi "belgede yok" döndü. Süreler makul göründüğü için gözden kaçabilirdi. Dil modelinin yerine koyduğum sahte model, iç içe başlıklı bölümleri okuyamıyor ve hiç cevap yazmıyordu; deneme, cevap yazma ve doğrulama adımlarına hiç yük bindirmemişti. Düzelttim, testini yazdım. Yük betiği de artık cevabı belgede olan sorular cevapsız kalırsa duruyor.
 
-**50 kişilik yükte hata yok, iki hedef az farkla kaçtı.** 200 sorunun hepsi cevaplandı. 300 sayfalık belge işlenirken süre 1,5 katını aşmasın istemiştim, 1,55 çıktı. Bellek başlangıcın %10 üstünü geçmesin istemiştim, sohbet servisinde %18 çıktı; bu 9 MB demek ve yük bittikten sonra artmıyor. Darboğaz sıralama modeli: ekran kartı olmadan bütün çekirdekleri dolduruyor.
+**50 kişilik yükte hata yok, iki hedef az farkla tutmadı.** 200 sorunun hepsi cevaplandı. 300 sayfalık belge işlenirken süre 1,5 katını aşmasın istemiştim, 1,55 çıktı. Bellek başlangıcın %10 üstünü geçmesin istemiştim, sohbet servisinde %18 çıktı; bu 9 MB demek ve yük bittikten sonra artmıyor. Darboğaz, sıralama modeli: ekran kartı olmadan bütün çekirdekleri dolduruyor.
 
 **Ders:** Yük denemesinde yalnızca süreye değil, cevabın gerçekten üretilip üretilmediğine de bakmak gerekiyor.
 
@@ -444,11 +444,11 @@ Ortadaki satır benim hatam: iki kararı ayırınca ilgi metnini "gereksiz" yerl
 |---|---|
 | Modele serbestçe cevaplatmak | En doğal sohbet. Ama denetlenmemiş model cümlesi ekrana düşer; "yalnızca belgede yazan" sözü bozulur ve kandırılan model her şeyi yazabilir |
 | Yalnızca sözcük listesi | Bedava ve anında. "Bana şiir yaz" gibi mesajları yakalayamaz |
-| **Model türü seçer, metni sunucu yazar** | Model en fazla yanlış türü seçebilir. Bedeli, sohbetin her seferinde aynı sözlerle cevap vermesi |
+| **Model mesajın türünü seçer, metni sunucu yazar** | Model en fazla yanlış türü seçebilir. Bedeli, sohbetin her seferinde aynı sözlerle cevap vermesi |
 
-**Karar:** Üçüncü yol, önünde küçük bir sözcük listesiyle. Asıl risk ters yöndeydi: gerçek bir belge sorusunu "belge dışı" sanıp geri çevirmek. Bu yüzden etiket tek başına yetmiyor; **önce belgelerde aranıyor, arama da boş çıkarsa** etikete bakılıyor. Şüphede ya da model yanıt vermediğinde soru belge yolunda kalıyor.
+**Karar:** Üçüncü yol, önünde küçük bir sözcük listesiyle. Asıl risk ters yöndeydi: gerçek bir belge sorusunu "belge dışı" sanıp geri çevirmek. Bu yüzden etiket tek başına yetmiyor; **önce belgelerde aranıyor, arama da boş çıkarsa** etikete bakılıyor. Şüpheli durumda ya da model yanıt vermediğinde soru belge yolunda kalıyor.
 
-**Sonuç:** 46 mesajı iki modda üçer kez gerçek modelle denedim. Selam ve genel bilgi mesajlarının 144'ünden 140'ı doğru sabit cevabı aldı, dördüne "belgelerinde yok" dendi. Ters yöndeki hatayı da ölçtüm: setteki 62 belge sorusunun hiçbiri "belge dışı" sayılmadı.
+**Sonuç:** 46 mesajı iki modda üçer kez gerçek modelle denedim. Selam ve genel bilgi mesajlarının 144'ünden 140'ı doğru sabit cevabı aldı, dördüne "belgelerinde yok" dendi. Ters yöndeki hatayı da ölçtüm: soru kümelerindeki 62 belge sorusunun hiçbiri "belge dışı" sayılmadı.
 
 Aynı turda iki açık daha kapandı:
 
@@ -470,7 +470,7 @@ Doğrulama standart modda sürenin yaklaşık yarısını alıyor, ama ne kazand
 | Sohbetteki belgeler (126 cevap) | 118 | 117 | 0 | 0 |
 | Derin araştırma (126 cevap) | 111 | 112 | 1 | 0 |
 
-**Beklediğim bu değildi.** Doğrulama cevapları daha doğru yapmıyor; üçünün notu yükseldi, üçününki düştü ve sürenin %49'unu alıyor. Ama 252 cevaptaki tek uydurmayı o durdurdu: model, başka bir sözleşmenin toplam bedelini 200 adede bölüp braket fiyatı diye yazmıştı.
+**Beklediğim bu değildi.** Doğrulama, cevapları daha doğru yapmıyor: üçünün notu yükseldi, üçününki düştü. Üstelik sürenin %49'unu alıyor. Ama 252 cevaptaki tek uydurmayı o durdurdu: model, başka bir sözleşmenin toplam bedelini 200 adede bölüp braket fiyatı diye yazmıştı.
 
 **Karar:** Kalıyor, ama gerekçesi değişti. "Daha doğru" olduğu için değil, belgede olmayanı üretmemek asıl istek olduğu ve yanlış bir fiyatın bedeli birkaç saniyeden yüksek olduğu için.
 
@@ -496,21 +496,21 @@ Taban yöntemi iki düzeltmeyle hakkını aldı; sonuç bizim aleyhimize de olsa
 
 ### "Herhangi bir model takılabilir" sözünü sınamak
 
-Tasarımın başından beri "kurum içinde yalnızca adres, anahtar ve model adı değişir" diyordum, ama tek bir modelle denemiştim. Sekiz modelle beş kısa iş koşunca söz tutmadı:
+Tasarımın başından beri "kurum içinde yalnızca adres, anahtar ve model adı değişir" diyordum, ama tek bir modelle denemiştim. Sekiz modelle beş kısa iş koşunca bunun her modelde doğru olmadığı çıktı:
 
 | Bulgu | Etkisi | Düzeltme |
 |---|---|---|
-| Dört model takip sorusunda kullandığım `json_object` biçimini reddediyor | Hata görünmüyordu: sistem sessizce önceki soruyu ekleyip arıyordu | Sunucu bir biçimi reddederse sıradaki deneniyor; en sonda şema istemin içine yazılıyor |
+| Dört model takip sorusunda kullandığım `json_object` biçimini reddediyor | Hata görünmüyordu: sistem sessizce önceki soruyu ekleyip arıyordu | Sunucu bir biçimi reddederse sıradaki deneniyor; en sonda şema prompt'un içine yazılıyor |
 | İki model `json_schema` biçimini reddediyor | Hiç cevap üretilemiyordu | Aynı düzeltme |
-| Düşünen modellerin belgelerinde `temperature` kabul edilmediği yazıyor; bazıları araç çağırmak için ayrı alan istiyor | O modellerde her istek reddedilebilir | `LLM_EXTRA_BODY`: isteğe alan ekler, `null` yazılanı çıkarır |
+| Akıl yürüten (reasoning) modellerin belgelerinde `temperature` kabul edilmediği yazıyor; bazıları araç çağırmak için ayrı alan istiyor | O modellerde her istek reddedilebilir | `LLM_EXTRA_BODY`: isteğe alan ekler, `null` yazılanı çıkarır |
 
 **Karar:** Modele göre ayar tablosu tutmuyorum; hangi modelin neyi desteklediği sürekli değişiyor. İstek önce en sıkı biçimde gidiyor, sunucu reddederse gevşiyor, öğrendiğini hatırlıyor. Yanıt her durumda aynı şemayla denetleniyor. Kullandığım modele giden istek hiç değişmedi ve bunu bir testle sabitledim; değişseydi eski ölçümler geçersiz olurdu.
 
-**Sınırı:** Denemelerin hepsi aynı sağlayıcı üzerinden yapıldı. Gerçek vLLM sunucusunu ve OpenAI'nin kendi adresini denemedim. Araçları yalnızca Responses arayüzünde sunan modellerde ajan modu çalışmaz.
+**Sınırı:** Denemelerin hepsi aynı sağlayıcı üzerinden yapıldı. Gerçek vLLM sunucusunu ve OpenAI'nin kendi adresini denemedim. Araçları yalnızca Responses API'sinde sunan modellerde ajan modu çalışmaz.
 
-**Temiz klonda deneme:** README'deki test komutunu ilk kez boş bir klonda çalıştırdım. Arama modelleri inmemişken belge okuma testleri atlanmak yerine hata veriyordu; arayüz testleri de iki dakika bekleyip anlaşılmaz bir bağlantı hatasıyla duruyordu. Artık ikisi de eksik olanı adıyla söylüyor.
+**Temiz klonda deneme:** README'deki test komutunu ilk kez boş bir klonda çalıştırdım. Model dosyaları inmemişken belge okuma testleri atlanmak yerine hata veriyordu; arayüz testleri de iki dakika bekleyip anlaşılmaz bir bağlantı hatasıyla duruyordu. Artık ikisi de eksik olanı adıyla söylüyor.
 
-**Kendi denetimimin hatası:** İlk yazdığım denetim "takip sorusu" işini modeli hiç çağırmadan geçmiş sayıyordu, çünkü geçmişi olmayan soruda model çağrılmıyor. Testi yakaladı.
+**Kendi denetimimin hatası:** İlk yazdığım denetim "takip sorusu" işini modeli hiç çağırmadan geçmiş sayıyordu, çünkü geçmişi olmayan soruda model çağrılmıyor. Hatayı kendi testi yakaladı.
 
 **Yan bulgu:** Sıcaklığı sıfır gönderiyorum, ama sağlayıcı bu model için o ayarı desteklenenler arasında saymıyor. Aynı isteği dört kez gönderdim, üç ayrı yanıt geldi. TESTING.md'deki "sıcaklık sıfır olsa da" açıklamasını buna göre düzelttim. Üç koşu kuralı bu yüzden de gerekli.
 
@@ -540,7 +540,7 @@ Case Türkçe ve İngilizce istiyor. Kayıtları belgeye göre sayınca gördüm
 
 ### Standart modu karşılaştırmada düzeltmeyi denedim
 
-Standart modun kayıplarını sayınca kanıtı eksik kalan 20 cevabın 19'u karşılaştırma sorusuydu. Okuduğum bir çalışma da ([SPD-RAG](https://arxiv.org/abs/2603.08329)) belge belge aramayı öne çıkarıyordu. Ajan modunun bu aramasını standart moda kapatılabilir bir ayar olarak ekledim ve [ölçtüm](TESTING.md#standart-modda-karşılaştırma-belge-belge-arama-23-aralık-2026).
+Standart modun kayıplarını saydım: kanıtı eksik kalan 20 cevabın 19'u karşılaştırma sorusuydu. Okuduğum bir çalışma da ([SPD-RAG](https://arxiv.org/abs/2603.08329)) belge belge aramayı öne çıkarıyordu. Ajan modunun bu aramasını standart moda kapatılabilir bir ayar olarak ekledim ve [ölçtüm](TESTING.md#standart-modda-karşılaştırma-belge-belge-arama-23-aralık-2026).
 
 **Beklediğim oldu:** Gereken bölümlerin hepsi bulundu (arşivde 106/132'den 132/132'ye). Doğru cevap sohbette 15'ten 21'e, arşivde 8'den 17'ye çıktı (24'er cevap).
 
@@ -555,13 +555,13 @@ Standart modun kayıplarını sayınca kanıtı eksik kalan 20 cevabın 19'u kar
 **Ölçüm sırasında çıkan hata:** Bir koşu yarıda kesildi. Sayı okuyucu "1.78:1" gibi bir oranı saat sanıp çöküyordu. Standart modda kanıta giren bir belgede "2,5:1" yazsa o soru hiç cevap alamayacaktı. Testini yazıp düzelttim; kayıtlı 7.596 metnin hiçbirinde sonuç değişmediği için eski ölçümler geçerli.
 
 
-### "Yalnızca ayar değişiyor" sözü arama modellerinde tutmuyordu
+### "Yalnızca ayar değişiyor" sözü embedding ve sıralama modellerinde tutmuyordu
 
-Karar 10'da arama ve sıralama modeli için "geçişte yalnızca ayar değişiyor" yazmıştım. Kod iki biçimi de konuşuyordu, ama `compose.yaml` bu ayarları hiçbir servise vermiyordu: `.env`'e yazılan adres sessizce yok sayılıyordu. Verilseydi de çalışmazdı, çünkü bu istekleri atan iki servisin dış ağa yolu yok. Dosya boyu, oturum süresi ve eşzamanlılık sınırları da aynı durumdaydı.
+Karar 10'da embedding ve sıralama modeli için "geçişte yalnızca ayar değişiyor" yazmıştım. Kod iki biçimi de konuşuyordu, ama `compose.yaml` bu ayarları hiçbir servise vermiyordu: `.env`'e yazılan adres sessizce yok sayılıyordu. Verilseydi de çalışmazdı, çünkü bu istekleri atan iki servisin dış ağa yolu yok. Dosya boyutu, oturum süresi ve eşzamanlılık sınırları da aynı durumdaydı.
 
 | Karar | Elenen | Gerekçe |
 |---|---|---|
-| Dış arama modeline de çıkış servisinden gidiliyor | Soru ve belge işleyiciyi dış ağa bağlamak | Dışarı çıkan tek servis ve anahtarların tek yeri korunuyor |
+| Dış embedding modeline de çıkış servisinden gidiliyor | Soru ve belge işleyiciyi dış ağa bağlamak | Dışarı çıkan tek servis ve anahtarların tek yeri korunuyor |
 | Yerel servisler varsayılan kaldı, onlara doğrudan gidiliyor | Hepsini çıkış servisinden geçirmek | Ölçümler bu yolla yapıldı; yol değişmedi |
 | RAG değerleri `config/rag.toml` içinde kaldı | Onları da `.env`'e taşımak | Aynı değer iki yerde durursa hangisinin geçerli olduğu belirsizleşir; koşu kayıtları da bu dosyanın özetini tutuyor |
 | Arama, harcama sınırına takılmıyor | Sınır dolunca aramayı da durdurmak | Kullanıcı "arama çalışmıyor" yerine gerçek nedeni görüyor. Sunucu ücret bildirirse toplam harcamaya ekleniyor |
@@ -572,7 +572,7 @@ Karar 10'da arama ve sıralama modeli için "geçişte yalnızca ayar değişiyo
 
 - Dosya sınırını büyütmek tek başına yetmiyordu: web sunucusu 52 MB'ta kesiyordu. Artık ikisi aynı ayardan hesaplanıyor.
 - Yanlış anahtarda belge "dosyanı denetle" diye hataya düşecekti. Artık sırada bekliyor.
-- Arama modeli değişince çıkan mesajdaki komut, kapanıp açılan kapsayıcıda çalışmıyordu. Mesaj artık çalışan komutu yazıyor.
+- Embedding modeli değişince çıkan mesajdaki komut, kapanıp açılan kapsayıcıda çalışmıyordu. Mesaj artık çalışan komutu yazıyor.
 
 [Denemenin sonuçları](TESTING.md#dış-arama-sunucusu). Gerçek vLLM sunucusunda denemedim.
 
@@ -591,7 +591,7 @@ Teslim etmeden önce depoyu case metniyle birlikte dört ayrı yapay zekâ oturu
 
 Hepsinin testi yazıldı.
 
-**Yapıda değişenler:** Doğrulama tek dosyada toplanmıştı; alıntı, sayı, özne ve hesap ayrı dosyalara bölündü. Davranışın değişmediğini görmek için kayıtlı cevaplardan 4.000 örnek kurup eski ve yeni kodu karşılaştırdım: sayı düzeltmesi kapalıyken sonuç birebir aynı. Test belgelerimde böyle bir yazılış yok; bu yüzden ölçümler geçerli sayılıyor, kümeler yeniden koşulmadı. Yeni kodla gerçek modele yalnızca iki soru sordum (README'deki ekran görüntüsü oradan), ikisi de doğru cevaplandı. Her PR'da belge okuma ve arayüz testleri dışındakileri koşan bir CI ve [geliştirme rehberi](docs/gelistirme.md) eklendi.
+**Yapıda değişenler:** Doğrulama tek dosyada toplanmıştı; alıntı, sayı, özne ve hesap ayrı dosyalara bölündü. Davranışın değişmediğini görmek için kayıtlı cevaplardan 4.000 örnek kurup eski ve yeni kodu karşılaştırdım: sayı düzeltmesi kapalıyken sonuç bire bir aynı. Test belgelerimde böyle bir yazılış yok; bu yüzden ölçümler geçerli sayılıyor, kümeler yeniden koşulmadı. Yeni kodla gerçek modele yalnızca iki soru sordum (README'deki ekran görüntüsü oradan), ikisi de doğru cevaplandı. Her PR'da belge okuma ve arayüz testleri dışındakileri koşan bir CI ve [geliştirme rehberi](docs/gelistirme.md) eklendi.
 
 **TESTING.md'de yanlış yazdığım yerler:** En önemlisi denetçinin hata oranıydı. 72 yanlış cümlenin 11'ini kaçırdığı yazıyordu; o sayı, 22 Aralık akşamı değiştirdiğim eski denetçiye aitti. Teslim edilen denetçinin sonucu 66'da 8. Ayrıca "her sayının kaydı var" sözü fazla genişti; hangilerinin ham kaydı olmadığı artık yazıyor.
 
@@ -608,14 +608,14 @@ Hepsinin testi yazıldı.
 - Anahtar için dosya düzenleyip betiği yeniden çalıştırmak gerekiyordu. Artık betik soruyor, yazılan ekranda görünmüyor.
 - Eski veritabanı dururken `.env` silinmişse yeni parolalar tutmuyordu. Betik bunu baştan söylüyor.
 
-Sonra Windows'u sordum. Satır sonu koruması yalnızca `.sh` ve `.env.example` içindi; `body-limit.envsh` dışarıda kalmıştı ve Windows ayarıyla indirilen kodda arayüz servisi açılmıyordu. Tek tek dosya saymak yerine bütün metin dosyaları korunuyor. Denenenler [TESTING.md](TESTING.md#windows-ve-linux) içinde.
+Sırada Windows vardı. Satır sonu koruması yalnızca `.sh` ve `.env.example` içindi; `body-limit.envsh` dışarıda kalmıştı ve Windows ayarıyla indirilen kodda arayüz servisi açılmıyordu. Tek tek dosya saymak yerine bütün metin dosyaları korunuyor. Denenenler [TESTING.md](TESTING.md#windows-ve-linux) içinde.
 
 **Paylaşmaya hazır mı diye baktım; değildi.** Windows'ta Git Bash gerekiyordu, yanlış anahtarla kurulum "Hazır" diyordu, 4 GB'lık Docker'da neden çalışmadığı anlaşılmıyordu, port doluysa bu ancak indirmeden sonra belli oluyordu.
 
 - **Windows'a ayrı başlatıcı** (`baslat.cmd`, `baslat.ps1`). Bedeli, aynı mantığın iki dilde durması. İkisi aynı testlerden geçiyor ki birbirinden uzaklaşmasınlar.
-- **Hazır paket ayrı bir ZIP.** Depodaki `compose.yaml` değişmedi; `paketle.sh` derleme satırlarını çıkarıp görüntü adlarını yazıyor. Böylece geliştirirken kodun değil eski bir görüntünün çalışması mümkün değil.
+- **Hazır paket ayrı bir ZIP.** Depodaki `compose.yaml` değişmedi; `paketle.sh` derleme satırlarını çıkarıp Docker imajlarının adını yazıyor. Böylece geliştirirken kodun değil eski bir imajın çalışması mümkün değil.
 - **Denetimler indirmeden önce.** Anahtar ücretsiz `/models` isteğiyle sınanıyor. Yalnızca 401 durduruyor; sağlayıcılar diğer kodları farklı kullanıyor.
-- **Görüntüden indirme önbelleği çıktı:** worker 5,0 GB'tan 3,1 GB'a indi.
+- **İndirme önbelleği imajdan çıkarıldı:** worker 5,0 GB'tan 3,1 GB'a indi.
 
 ## 2026-12-27: "Bu resimde ne yazıyor?" sorusuna "belgelerinde yok" dedi
 
@@ -634,53 +634,63 @@ Bir kapak görseli yükleyip ne yazdığını sordum, uygulama bilginin olmadı�
 
 Aynı turda PDF içindeki resimlerin yazısı da dizine alındı: OCR onu zaten okuyordu, biz atıyorduk.
 
-**Testlerin göremediği iki hata gerçek modelle çıktı.** Resim ekliyken "Türkiye'nin başkenti?" sorusuna "Ankara" dedi; yazısız bir çizimi okurken de "Bangladesh bayrağı" yazdı ve bu, belgede yazıyormuş gibi alıntılandı. İki istemi değiştirdim, sonuçlar [TESTING](TESTING.md#resme-soru-sormak-27-aralık-2026) içinde. **Ders:** Sahte modelle geçen test, istemin işe yaradığını göstermez.
+**Testlerin göremediği iki hata gerçek modelle çıktı.** Resim ekliyken "Türkiye'nin başkenti?" sorusuna "Ankara" dedi; yazısız bir çizimi okurken de "Bangladesh bayrağı" yazdı ve bu, belgede yazıyormuş gibi alıntılandı. İki prompt'u değiştirdim, sonuçlar [TESTING](TESTING.md#resme-soru-sormak-27-aralık-2026) içinde. **Ders:** Sahte modelle geçen test, istemin işe yaradığını göstermez.
 
 **Eski belgeler:** `reindex` ölçüm için bilerek başka ayarla işlenmiş belgeleri de yenilerdi. Yalnızca iki örnek kullanıcının 6 belgesini yeniledim. Birinde, eski ayrıştırıcıdan kalan görünmez talimat hâlâ dizindeydi; o da temizlendi.
 
 ### Aynı gün: "neden arama yapıyor?"
 
-Aynı resme aynı soruyu iki kez sordum. İlki doğru cevaplandı, ikincisi "yalnızca RAKET REHBERİ başlığını içeriyor" dedi. Ekranda da "Belgelerde aranıyor" yazıyordu; öteki belgelerime de bakıyor sandım. Kayıt başka şey gösterdi:
+Aynı resme aynı soruyu iki kez sordum. İlkinde doğru cevap verdi, ikincisinde "yalnızca RAKET REHBERİ başlığını içeriyor" dedi. Ekranda da "Belgelerde aranıyor" yazıyordu; öteki belgelerime de bakıyor sandım. Kayıt başka şey gösterdi:
 
 - **Öteki belgelere bakılmamıştı.** Arama yalnızca `kapak.png` içindeydi, yazı yanıltıyordu. Artık "Sohbete eklenen belgede aranıyor" ya da "Tüm belgelerinde ve ortak belgelerde aranıyor" yazıyor.
 - **Soru değiştirilmişti.** Takip sorusunu düzenleyen adım "bu resimde ne yazıyor" sorusunu önceki cevaba bakıp "RAKET REHBERİ belgesinde spaghetti raketle ilgili ne yazıyor?" yapmış. Yarım bir cevap çıkınca resme hiç bakılmamış.
 
-**Karar değişti:** Sohbette yalnızca OCR'ın okuyamadığı resimler varsa soru aranmadan, kullanıcının kendi sözüyle resme gidiyor. Ayrımı yeni bir kural değil, yükleme sırasında zaten kaydedilen bilgi yapıyor: sayfayı OCR mı okudu, görsel model mi? Görsel modelin okuduğu resimde alıntı da aynı modelin okumasına dayanıyor, yani önce aramak ek bir denetim sağlamıyordu. Servis formu gibi taranmış belgeler eskisi gibi alıntılı cevaplanıyor.
+**Karar değişti:** Sohbette yalnızca OCR'ın okuyamadığı resimler varsa arama yapılmıyor; soru, kullanıcının kendi sözüyle doğrudan resme gidiyor. Ayrımı yeni bir kural değil, yükleme sırasında zaten kaydedilen bilgi yapıyor: sayfayı OCR mı okudu, görsel model mi? Görsel modelin okuduğu resimde alıntı da aynı modelin okumasına dayanıyor, yani önce aramak ek bir denetim sağlamıyordu. Servis formu gibi taranmış belgeler eskisi gibi alıntılı cevaplanıyor.
 
 **Bedeli de vardı.** Her soru önce resme gidince konu dışı sorularda "Ankara" yeniden sızdı. Modelin dayanak alanına "Hayır" yazıp cevabı yine de verdiğini gördüm. Sınırı sorunun yanına yazdım, dayanağı "yok" diyen cevabı da sunucu atıyor. Bir kez de Türkçe soruya İngilizce cevap geldi; dili artık sunucu söylüyor. O hatayı ölçümde yeniden üretemedim, yani düzeltmenin payını bilmiyorum.
 
-**Uyarı kalktı.** Resme bakılarak verilen cevabın altındaki "alıntıyla doğrulanmadı" notunu gereksiz bulup kaldırdım. Resme bakıldığı, cevabın üstündeki adımlarda yazıyor.
+**Not sadeleşti.** Resme bakıldığı, cevabın üstündeki adımlarda zaten yazıyor; aynı şeyi cevabın altında yineleyen "alıntıyla doğrulanmadı" notunu kaldırdım. Sınırı duruyor: resimdeki küçük yazı yanlış okunabiliyor ([TESTING](TESTING.md#resme-soru-sormak-27-aralık-2026)).
 
 **Bekleme görünür oldu.** Belge işlenirken sorulan soru zaten sırada bekliyordu, ama yalnızca düz bir yazı vardı. Artık belge adının ve sorunun yanında dönen işaret var.
 
-### Ek kutuda kalınca yeniden gönderiliyor gibi duruyordu
+### Ek, kutuda kalınca yeniden gönderiliyor gibi duruyordu
 
 Belge ekleyip soru sorunca ek, soru kutusunda kalıyordu; her soruda yeniden yükleniyormuş gibi görünüyordu. Open WebUI eki sorunun üstüne taşıyor, belge de sohbette geçerli kalıyor. Bizde arama zaten öyle çalışıyordu, yalnızca gösterim yanlıştı.
 
 **Karar:** Ek artık sorusunun üstünde duruyor. Open WebUI sohbetin belgelerini ayrı bir panelde tutuyor; ben kutunun altındaki "Sohbetteki 2 belgede aranır" yazısına bağladım, çünkü burada cevabın hangi belgelerden geldiği ürünün asıl sözü. Her soruya onunla eklenen belgelerin adı yazılıyor. Eski sorularda bu bilgi yok; o sohbetlerde belge yalnızca listede görünüyor.
 
-### 27 Aralık: isimle giriş
+### Aynı gün: isimle giriş
 
 Deneyecek kişi betiğin bir kez yazdığı rastgele parolayla uğraşmaz. Artık kullanıcı adına da parolaya da ismini yazan giriyor; hesabı ilk girişte açılıyor. Giriş ekranında kısa bir not bunu söylüyor, kurulum betiği de örnek kullanıcı açmıyor.
 
-**Bedeli:** İsmi bilen o hesaba girer, aynı ismi yazan iki kişi aynı belgeleri görür. Örnek gösterim için kabul ettim, gerçek kullanım için uygun değil. Elle açılmış gerçek parolalı hesaplar isimle açılmıyor.
+**Bedeli:** İsmi bilen o hesaba girer, aynı ismi yazan iki kişi aynı belgeleri görür. Örnek gösterim için kabul ettim, gerçek kullanım için uygun değil. Elle oluşturulmuş, gerçek parolalı hesaplara isimle girilemiyor.
+
+### Yetişmeyen: gerçek belgelerle test kümesi
+
+25-26 Aralık'ta herkese açık gerçek belgelerle 41 soruluk bir küme [planladım](docs/design/2026-12-25-gercek-test-kumesi.md) ve soruları yazdım. Ölçümü teslime yetişmedi; yarım bir sonuç yazmak yerine yapılmadığını yazıyorum.
 
 ## Baştan başlasam neyi farklı yapardım?
 
-- **Büyük arşivle başlardım.** 13 belgede her ayar aynı sonucu verdi. Ayırt edici ölçüm ancak 150 dolgu belgeden sonra mümkün oldu; ondan önce yaptığım ayar denemeleri boşa gitti.
-- **Her ölçümü baştan üç kez koşardım.** Kapılardan tek koşuyla geçtim. Ajanın arşiv sonucu aynı kodla 35 ile 41 arasında değişti; tek koşuya bakıp karar vermek yanıltıcıydı.
-- **Kullanıcıya giden her metni en başta listelerdim.** Cümleleri denetleyip "bulunamayan" notunu unutmuştum.
-- **Soruları belgeleri görmemiş birine yazdırırdım.** Kendi yazdığım sorular belgedeki kelimeleri tekrar ediyor; kelime araması bu yüzden olduğundan iyi görünüyor.
-- **Ölçülen kodu ayrı bir kopyada dondururdum.** Ölçüm sürerken kod değiştirdiğim için bir deney tablosunu atıp yeniden koştum.
+**MVP'de farklı yapardım:**
+
+- **Büyük bir belge arşiviyle başlardım.** 13 belgede bütün ayarlar aynı sonucu verdi; fark ancak 150 belge daha ekleyince göründü.
+- **Sorgu üretmeyi ve daha büyük embedding modellerini binlerce belgelik bir arşivde denerdim.** Open WebUI'da da olan sorgu üretmeyi (RAG query generation) yalnızca takip sorularında kullanıyorum, çünkü 163 belgede belirgin bir fark görmedim. Embedding modelini ise yayımlanmış puana bakarak seçtim, kendi belgelerimde karşılaştırmadım.
+- **Erkenden pilot bir gruba açardım.** Soruları da belgeleri de kendim hazırladım. 10 bin kişiye sunduğum Open WebUI'daki deneyimim bu boşluğu kısmen kapatıyor.
+
+**MVP'den sonra eklerdim:**
+
+- **Kurumun bilgisini grafla göstermek: GraphRAG, ontoloji, DeepWiki yaklaşımı.** [DeepWiki](https://docs.devin.ai/work-with-devin/deepwiki) kod depolarından, kaynağına bağlı wiki sayfaları ve şemalar üretiyor. Benzerini kurum belgeleri için bir bilgi grafı üzerinde kurmak isterdim: hangi parça hangi sözleşmede, hangi tutanakta geçiyor? Bu demo için büyük kalacağından GraphRAG'i [başta elemiştim](#karar-2-hangi-rag). Beni en çok uğraştıran hata da, muayene edilen parçaya başka bir sözleşmenin fiyatını bağlamak, bu tür bir ilişkiyle azalabilirdi.
+- **Departman bazlı yetkilendirme.** Nedeni yalnızca güvenlik değil, doğruluk. Bugün ortak belgeler tek liste ve liste büyüdükçe arama yanlış belgeye kayabiliyor: 163 belgede kanıta giren doğru bölüm 57'den 46'ya indi (59 üzerinden). Arama kişinin departmanına ve yetkisine göre daralınca kontrolün kolaylaşmasını, sonucun da daha doğru olmasını beklerim; bunu ölçmedim. Kurumsal oturum açma (LDAP, OIDC) da bunun parçası. Ayrıntısı: [ortak belgeler](docs/ortak-belgeler.md).
+- **Sıralama modelini ekran kartında çalıştırmak.** 50 kişilik yük denemesinde darboğaz oydu.
 
 ## Zaman dökümü
 
-| Aşama | Commit aralığı | Harcanan süre |
-|---|---|---|
-| Araştırma, tasarım, taslak | 22 Aralık 02.02'ye kadar | _(doldurulacak)_ |
-| Belge işleme ve arama | 22 Aralık 02.02 - 11.11 | _(doldurulacak)_ |
-| Standart mod, ajan modu, doğrulama | 22 Aralık 02.46 - 11.11 | _(doldurulacak)_ |
-| Arayüz ve API | 22 Aralık 02.46 - 11.57 | _(doldurulacak)_ |
-| Ölçüm, inceleme, belge yazımı | 22 Aralık 13.16 - 25 Aralık | _(doldurulacak)_ |
+| İş | Saat |
+|---|---|
+| Araştırma, tasarım, arayüz taslağı | 1,5 |
+| Kod incelemesi, son ölçüm, yük denemesi | 2 |
+| Sohbet, güvenlik, İngilizce ölçüm | 4 |
+| Değerlendirme, düzeltmeler, kurulum, resme soru | 5 |
+| **Toplam** | **12,5** |
 
-Orta sütun git geçmişinden alındı: işin depoya girdiği aralığı gösterir, çalışılan saati değil. Aralıklar üst üste biner.
+Bunlar benim başında olduğum saatler, yaklaşık. Kodun ilk çalışan sürümünü, onayladığım plana göre Claude Code ile çıkardım; aracın kendi başına çalıştığı yaklaşık 3,5 saat tabloda yok.

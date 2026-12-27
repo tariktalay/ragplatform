@@ -57,7 +57,7 @@ RERANK_COPIES=0
 - İstekler `llm-gateway` üzerinden gider. Dışarı çıkan tek servis yine odur, anahtarlar da yalnızca onda durur.
 - `COPIES=0` yerel servisi açmaz, bellek boşalır. `models/` klasörü yine gerekir: parça boyu oradaki sözlükle sayılır.
 - Sıralama sunucusu TEI ise `RERANK_FORMAT=tei` yazılır. Boş bırakılırsa dış adreste `/v1/rerank` biçimi kullanılır (vLLM, Jina, Cohere).
-- Arama modeli 1.024 boyutlu vektör üretmelidir; veritabanındaki sütun bu boydadır.
+- Embedding modeli 1.024 boyutlu vektör üretmelidir; veritabanındaki sütun bu boydadır.
 - Başka bir sıralama modelinin puan aralığı farklı olabilir. "Belgede yok" kararı bu puana bakar; `config/rag.toml` içindeki `answer_threshold` yeniden ayarlanmalıdır. `model_check` boyu ve eşiği denetler.
 - Sıralama adresi, anahtarı ya da biçimi yanlışsa sistem durmaz: sonuçları sıralamadan kullanır ve bunu yalnızca günlüğe yazar. Bu yüzden her değişiklikten sonra `model_check` çalıştır.
 

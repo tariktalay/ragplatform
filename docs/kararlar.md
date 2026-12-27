@@ -6,7 +6,7 @@
 
 | Karar | Denediğim seçenekler | Ölçüm | Sonuç |
 |---|---|---|---|
-| OCR motoru | RapidOCR, Tesseract | Doğru okunan sayı: **214/214**, 95/214. Harf hatası: %0,96, %1,54. Sayfa süresi: 10-13 sn, 2,4-2,9 sn | RapidOCR. Tesseract hızlı ama `%60` değerini `660` okuyor |
+| OCR motoru | RapidOCR, Tesseract | Doğru okunan sayı: **214/214**, 95/214. Harf hata oranı (CER): %0,96, %1,54. Sayfa süresi: 10-13 sn, 2,4-2,9 sn | RapidOCR. Tesseract hızlı ama `%60` değerini `660` okuyor |
 | Kötü taramayı bulma | Yalnız OCR güveni, güven + okunan alan | Metnin %96'sı eksik sayfada OCR güveni 0,995 | İki ölçü birlikte |
 | Künye (dosya adı ve başlık) | Var, yok | Kanıta giren bölüm: **46/59**, 31/59 | Var. Ölçtüğüm en etkili ayar |
 | Yeniden sıralama | Var, yok | İlk sırada doğru parça: **25/32**, 18/32 | Var |
@@ -45,7 +45,7 @@ Bunları kendim ölçmedim.
 
 | Karar | Seçenekler | Dayanak | Eksik kalan |
 |---|---|---|---|
-| Arama modeli BGE-M3 | Qwen3-Embedding-8B | TR-TEB arama puanı 59,30 ve 59,62; öteki yaklaşık 13 kat büyük | Kendi setimde ikinci model denemedim. Sonradan okuduğum ölçüm bu dayanağı zayıflatıyor: aşağıda "Kaynak artarsa" |
+| Embedding modeli BGE-M3 | Qwen3-Embedding-8B | TR-TEB arama puanı 59,30 ve 59,62; öteki yaklaşık 13 kat büyük | Kendi setimde ikinci model denemedim. Sonradan okuduğum ölçüm bu dayanağı zayıflatıyor: aşağıda "Kaynak artarsa" |
 | Belge ayrıştırma Docling | Sabit uzunlukta bölme | Türkçe karşılaştırmada tablo sorularında 17 puan fark | Başka ayrıştırıcıyı kendi belgelerimle denemedim |
 | Başlangıç parça boyu ve örtüşme | 512 token, örtüşmeli | İki Türkçe çalışma 150-300 token öneriyor | Kendi ölçümüm ayırt edemedi (yukarıda) |
 | Kurum içinde vLLM | TEI | Dokümanda `/v1/embeddings` ve `/v1/rerank` var | Gerçek vLLM sunucusunda denenmedi |
@@ -80,13 +80,13 @@ Ekran kartı, bütçe ya da insan emeği gelirse sıram bu. Kazanç sütunundaki
 
 | Sıra | Ne | Neden | Bedeli |
 |---|---|---|---|
-| 1 | Başkasının yazdığı sorular, gerçek taramalar | Karşılaştırma dışında gereken bölüm zaten 411'de 410 bulunuyor. Bu set daha iyi bir arama modelini ayırt edemez | İnsan emeği; öteki satırların ön koşulu |
+| 1 | Başkasının yazdığı sorular, gerçek taramalar | Karşılaştırma dışında gereken bölüm zaten 411'de 410 bulunuyor. Bu set daha iyi bir embedding modelini ayırt edemez | İnsan emeği; öteki satırların ön koşulu |
 | 2 | Sıralama modelini ekran kartına almak ya da çoğaltmak | 50 kullanıcılı yük denemesinde darboğaz bu servisti | Donanım. Hız kazandırır, doğruluk değil |
 | 3 | Daha güçlü cevap modeli | [TREC 2026 katılımcısı RMIT'in denemelerinde](https://arxiv.org/html/2611.16425) en büyük farkı cevabı yazan model yarattı | Soru başına ücret ve süre; üç küme yeniden ölçülür |
-| 4 | Daha güçlü arama modeli, ilk aday Qwen3-Embedding-4B | [Türkçe finans mevzuatında](https://arxiv.org/html/2612.25729v1) 86,9; BGE-M3 81,3, yalnız kelime araması 82,7 | Aşağıda |
+| 4 | Daha güçlü embedding modeli, ilk aday Qwen3-Embedding-4B | [Türkçe finans mevzuatında](https://arxiv.org/html/2612.25729v1) 86,9; BGE-M3 81,3, yalnız kelime araması 82,7 | Aşağıda |
 | 5 | Ekran kartında çalışan OCR, ör. PaddleOCR-VL | OCRTurk'te düz metinde Docling'den iyi, tabloda neredeyse eşit | Donanım. Kendi ölçümümde OCR'dan kaynaklanan kayıp çıkmadı |
 
-**Arama modelini değiştirmek bir ayar satırından fazlası:**
+**Embedding modelini değiştirmek bir ayar satırından fazlası:**
 
 - Bütün belgeler baştan işlenir (`python -m app.ingest.reindex --all`). Eski ve yeni vektör birlikte aranamaz, servis bunu açılışta denetler.
 - Model tam boyda 2.560 sayılık vektör üretir: parça başına yaklaşık 10 KB, bugün 4 KB. pgvector'ün HNSW dizini `vector` türünde 2.000 boyuta kadar çalışır; 1.024'e kısaltmak ikisini de çözer, ama kısaltmanın Türkçedeki kaybını ölçmedim.
