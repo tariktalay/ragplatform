@@ -7,7 +7,7 @@
 
 Kullanıcı PDF ve resim yükler, doğal dille soru sorar ve cevabı **kaynağıyla birlikte** alır. Belgede olmayan bilgi üretilmez, "belgede yok" denir.
 
-Case bir MVP istiyor ve asıl olarak karar verme biçimini değerlendiriyor. Bu yüzden tasarım iki katmanlı:
+İstenen bir MVP; asıl önemli olan, kararların nasıl verildiği. Bu yüzden tasarım iki katmanlı:
 
 - **MVP:** Çalışan, ölçülen, savunulabilir sistem.
 - **Hedef mimari:** Aynı parçaların büyük ve kapalı ağlı bir kurumda nasıl büyüyeceği. Belgelenir, bu aşamada kurulmaz (Bölüm 15).
@@ -31,11 +31,11 @@ GraphRAG, ontoloji, model eğitimi, yerel dil modeli, otomatik mod seçimi, yön
 - Kaynağı olmayan ya da kaynağı cevabı desteklemeyen bir yanıtın kullanıcıya gösterilmesi.
 - Kullanıcının yetkisi olmayan bir belgeden bilgi sızması.
 - Sistemin yalnızca geliştiricinin bilgisayarında çalışması.
-- Mülakatta açıklanamayan bir parçanın bulunması.
+- Nasıl çalıştığı açıklanamayan bir parçanın bulunması.
 
 ## 2. Kısıtlar ve varsayımlar
 
-- **Kapalı ağ bir varsayımdır.** Case metninde yok; kurumsal deneyime dayanarak eklendi.
+- **Kapalı ağ bir varsayımdır.** Proje isterlerinde yok; kurumsal deneyime dayanarak eklendi.
 - Dil modeli OpenAI uyumlu API'dan gelir. Denemelerde Wiro, kurumda kendi sunucusu. Arama ve sıralama modelleri de aynı şekilde dışarıdan bağlanabilir (Bölüm 5).
 - **Büyük kurum varsayımı:** 5.000 kullanıcı. Buna bağlı çalışma varsayımları: 100 eşzamanlı soru, 100 bin belge, yaklaşık 2 milyon parça. Bunlar ölçüm değil, boyutlandırma başlangıcıdır.
 - **Token tasarrufu bir tasarım kısıtıdır:** Kurum içinde token, GPU süresi demektir (Bölüm 12).

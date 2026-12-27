@@ -1,6 +1,6 @@
 # Özellikler
 
-Uygulamada bugün ne var, modlar neyde ayrılıyor, case ne istiyordu? Sayılar [TESTING.md](../TESTING.md) dosyasındaki ölçümlerden gelir.
+Uygulamada bugün ne var, modlar neyde ayrılıyor, proje ne istiyordu? Sayılar [TESTING.md](../TESTING.md) dosyasındaki ölçümlerden gelir.
 
 ## Hangi mod nereye bakar?
 
@@ -57,7 +57,7 @@ Tam metin bu küçük belge setinde hızlı, ucuz ve doğru. Üründe olmamasın
 | Paylaşım | Kişisel ve ortak belge, ekleyenin adı, belgenin kaldırılması | Grup ve bölüm yetkisi |
 | Hesap | Kullanıcı adı ve parola, beş yanlışta kilit. Denemede iki alana da ismini yazmak yeter | LDAP, OIDC |
 
-## Case ne istedi, ne var?
+## Ne istendi, ne var?
 
 | İstenen | Durum | Kanıt |
 |---|---|---|
@@ -72,7 +72,7 @@ Tam metin bu küçük belge setinde hızlı, ucuz ve doğru. Üründe olmamasın
 | DEVLOG, TESTING, README | Var | Bu depo |
 | Demo videosu | Var | [Video](demo.mp4), [akışı](demo-senaryosu.md) |
 
-Case'in istemediği ama eklediklerim: ajan modu, ortak belgeler, satır düzeyinde yetki, kapalı ağda kurulum, harcama sınırı. Gerekçeleri [DEVLOG](../DEVLOG.md) içinde.
+İsterlerde olmayan ama eklediklerim: ajan modu, ortak belgeler, satır düzeyinde yetki, kapalı ağda kurulum, harcama sınırı. Gerekçeleri [DEVLOG](../DEVLOG.md) içinde.
 
 ## Hazır bir ürünle karşılaştırma: Open WebUI
 

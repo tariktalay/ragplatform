@@ -4,7 +4,7 @@ Bu dosya kronolojik bir günlüktür. Kararlar alındıkları gün, o gün bilin
 
 Her kararın neye dayandığı (ölçüm, kaynak ya da yargı) ayrı bir dosyada tablo hâlinde: [Kararlar ve dayanakları](docs/kararlar.md).
 
-| Case'in sorusu | Nerede |
+| Soru | Nerede |
 |---|---|
 | Problemi nasıl parçaladınız? | [Problemi nasıl parçaladım](#problemi-nasıl-parçaladım) |
 | Hangi yaklaşımları denediniz, hangisi işe yaramadı? | [Arama deneyleri](#görev-7-arama-kapı-1), [sorgu hazırlama](#görev-8-sorgu-hazırlama), [standart modda karşılaştırma](#standart-modu-karşılaştırmada-düzeltmeyi-denedim) |
@@ -28,7 +28,7 @@ Her kararın neye dayandığı (ölçüm, kaynak ya da yargı) ayrı bir dosyada
 
 ### Kendi eklediğim varsayım
 
-Case metninde on-premise ya da internete kapalı çalışma şartı yok. Kurumsal ortamlardaki deneyimime dayanarak sistemi buna hazır kurguluyorum. MVP'de dil modeli OpenAI uyumlu bir API'den gelecek; kurum içinde yalnızca adres, anahtar ve model adı değişmeli.
+Proje isterlerinde on-premise ya da internete kapalı çalışma şartı yok. Kurumsal ortamlardaki deneyimime dayanarak sistemi buna hazır kurguluyorum. MVP'de dil modeli OpenAI uyumlu bir API'den gelecek; kurum içinde yalnızca adres, anahtar ve model adı değişmeli.
 
 ### Karar 1: Web uygulaması mı, masaüstü ajan mı?
 
@@ -101,7 +101,7 @@ Karar 1'de masaüstü ajanı, belgeler dağılır ve denetim merkezden çıkar d
 - Yerel ajan, [onu başlatan kullanıcının yetkilerini devralıyor](https://docs.delinea.com/online-help/privilege-manager/admin/best-practice/ai_agents.htm).
 - Comet tarayıcısının ajanı [bir takvim davetiyle yerel dosyaları sızdırmaya açıktı](https://www.theregister.com/2026/03/03/perplexity_comet_browser_hole_cal_invite/) ve ilk düzeltme aşılmış.
 
-**Karar:** Web ile devam. Case yüklenen belgelerle soru-cevap istiyor ve ajan yapısını webde kurmak amacımı karşılıyor.
+**Karar:** Web ile devam. Proje yüklenen belgelerle soru-cevap istiyor ve ajan yapısını webde kurmak amacımı karşılıyor.
 
 **Ne zaman yeniden düşünürüm:** Ajanın kullanıcının bilgisayarında iş yapması gerekirse (yerel klasör düzenlemek, Excel doldurmak, sunucuya hiç yüklenmemesi gereken dosyalar). O durumda masaüstü uygulaması aynı API'ye ikinci istemci olarak bağlanır; üstüne yerel dosya araçları ve sandbox eklenir.
 
@@ -122,7 +122,7 @@ Dördüncü boşluk tasarım metninden değil, arayüz taslağına konan gerçek
 
 ### Karar 7: Hazır ürün kurmak yerine kendi sistemimi yazmak
 
-10 bin kişilik bir Open WebUI uygulaması sunuyorum. Bu yüzden ilk sorulacak soru belli: neden onu kurmadım? Case'in asıl istediği, cevabın belgeye dayandığını gösterebilmek. Bunu her tablo hücresinde denetlemek, ürünün cevap akışını değiştirmeyi gerektiriyor. Kendi akışımı yazdım, ama tekerleği yeniden icat etmemek için RAG kısmını kaynak kodundan (v0.14.3) ve dokümanından inceledim.
+10 bin kişilik bir Open WebUI uygulaması sunuyorum. Bu yüzden ilk sorulacak soru belli: neden onu kurmadım? Projenin asıl istediği, cevabın belgeye dayandığını gösterebilmek. Bunu her tablo hücresinde denetlemek, ürünün cevap akışını değiştirmeyi gerektiriyor. Kendi akışımı yazdım, ama tekerleği yeniden icat etmemek için RAG kısmını kaynak kodundan (v0.14.3) ve dokümanından inceledim.
 
 **Aldıklarım:**
 
@@ -516,7 +516,7 @@ Tasarımın başından beri "kurum içinde yalnızca adres, anahtar ve model ad�
 
 ### İngilizceyi gerçekten ölçmemişim
 
-Case Türkçe ve İngilizce istiyor. Kayıtları belgeye göre sayınca gördüm ki 62 sorunun yalnızca üçü İngilizceydi ve hepsi tek bir dijital kılavuzdandı. İngilizce tarama hakkında tek bir soru bile yoktu. "İngilizce: 3/3" satırı doğruydu, ama hiçbir şey söylemiyordu.
+Proje Türkçe ve İngilizce istiyor. Kayıtları belgeye göre sayınca gördüm ki 62 sorunun yalnızca üçü İngilizceydi ve hepsi tek bir dijital kılavuzdandı. İngilizce tarama hakkında tek bir soru bile yoktu. "İngilizce: 3/3" satırı doğruydu, ama hiçbir şey söylemiyordu.
 
 **Yaptığım:** Beş İngilizce belge (kardeş ürün kılavuzu, sözleşme, 44 satırlık fiyat listesi, eğik tarama, fotoğraf) ve 32 soru. Bilerek zorlaştırdım: iki kılavuz aynı cümleleri başka değerlerle yazıyor, bir soru yalnızca öteki kılavuzda yazan bilgiyi soruyor, bazı sorular belgenin dilinde değil. Soruları ilk koşudan önce dondurdum ve ürün kodunu bu sonuçlara göre değiştirmedim. Ayar ve son kümeyle toplamıyorum; ayrı zamanda, zayıf yeri bulmak için yazıldılar.
 
@@ -576,9 +576,9 @@ Karar 10'da embedding ve sıralama modeli için "geçişte yalnızca ayar deği�
 
 [Denemenin sonuçları](TESTING.md#dış-arama-sunucusu). Gerçek vLLM sunucusunda denemedim.
 
-## 2026-12-25: Teslimden önce kendi projemi değerlendirtmek
+## 2026-12-25: Bitirmeden önce kendi projemi değerlendirtmek
 
-Teslim etmeden önce depoyu case metniyle birlikte dört ayrı yapay zekâ oturumuna okuttum. Her birine başka bir bakış verildi: istenenleri tek tek sayan değerlendirici, kıdemli mühendis, şüpheci yönetici ve belgelerdeki sayıları kayıtlarla karşılaştıran denetçi. Puan vermelerini istedim, ama asıl aradığım gerekçeleriydi. Bulguları kodda ya da kayıtta doğrulamadan düzeltmedim.
+Bitirmeden önce depoyu proje isterleriyle birlikte dört ayrı yapay zekâ oturumuna okuttum. Her birine başka bir bakış verildi: istenenleri tek tek sayan değerlendirici, kıdemli mühendis, şüpheci yönetici ve belgelerdeki sayıları kayıtlarla karşılaştıran denetçi. Puan vermelerini istedim, ama asıl aradığım gerekçeleriydi. Bulguları kodda ya da kayıtta doğrulamadan düzeltmedim.
 
 **Kodda bulunan hatalar:**
 

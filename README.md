@@ -140,6 +140,6 @@ cd web && npm ci && npx playwright test
 | [Kararlar ve dayanakları](docs/kararlar.md) | Her kararın ölçümü, kaynağı ya da gerekçesi |
 | [Geliştirme rehberi](docs/gelistirme.md) | Kodun haritası, yerel çalışma, yeni uç ya da araç ekleme |
 | [Kurulum ayrıntıları](docs/kurulum.md) | Başka model, arama sunucusu, internetsiz kurulum |
-| [Özellikler](docs/ozellikler.md) | Modların, case isteklerinin ve hazır bir ürünün karşılaştırması |
+| [Özellikler](docs/ozellikler.md) | Modların, proje isterlerinin ve hazır bir ürünün karşılaştırması |
 | [Tasarım](docs/design/2026-12-22-belge-analiz-tasarim.md) | Mimari ve kararlar |
 | [RAG tasarımı](docs/design/2026-12-22-rag-tasarimi.md) | Belge işleme, arama, ayarlar |

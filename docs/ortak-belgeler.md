@@ -2,7 +2,7 @@
 
 Kısa cevap: **Evet, önlem alınmazsa düşer.** Birbirine benzeyen belge arttıkça arama yanlış belgeyi getirmeye başlar. Kendi ölçümümde de gördüm. Bugünkü sistem bu etkiyi "Derin araştırma" ile sınırlıyor. Kurum ölçeğinde ise ortak listenin kendisini yönetmek gerekir.
 
-Ortak belgeler case'in istediği bir şey değildi, ben ekledim. Bu yazı neyi ölçtüğümü, neyi okuduğumu ve neyi yalnızca önerdiğimi ayırıyor.
+Ortak belgeler proje isterlerinde yoktu, ben ekledim. Bu yazı neyi ölçtüğümü, neyi okuduğumu ve neyi yalnızca önerdiğimi ayırıyor.
 
 ## Kullanıcı sayısı değil, aranan belge sayısı önemli
 
