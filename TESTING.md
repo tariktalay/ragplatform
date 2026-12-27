@@ -1,6 +1,6 @@
 # TESTING: Test ve Doğrulama
 
-| Case'in sorusu | Bölüm |
+| Soru | Bölüm |
 |---|---|
 | Hangi senaryolarla, nasıl test ettiniz? | [Yaklaşım](#1-yaklaşım), [soru türleri](#3-soru-türleri), [güvenlik ve dayanıklılık](#6-güvenlik-ve-dayanıklılık-testleri) |
 | Türkçe, İngilizce, taranmış, tablolu belgede performans | [Sonuçlar](#5-sonuçlar): her kümenin ikinci tablosu belge türüne göre |

@@ -1,8 +1,8 @@
 # Gizli bilgiler
 .env
 
-# Firmanın gönderdiği belge depoya girmez
-Case_Study_*.docx
+# Word belgeleri depoya girmez
+*.docx
 
 # Çalışma verisi ve modeller
 data/
