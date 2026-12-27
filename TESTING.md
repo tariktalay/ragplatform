@@ -282,7 +282,8 @@ Sistem, modele OpenAI istemcisiyle bağlanıyor. "Uyumlu" denen sunucular ise ay
 - `qwen3-8-27b` bu sağlayıcıda çok yavaş; geçmeyen üç iş süre sınırına takıldı.
 - Kullanılan modele giden istek değişmedi (testle sabitlendi), bu yüzden eski ölçümler geçerli.
 - Kullanılan model [kurulum ayrıntılarındaki](docs/kurulum.md#başka-bir-model-ya-da-sağlayıcı) komutla dört kez daha denetlendi: 20 işin 19'u geçti. Bir kez takip sorusu 8 saniyelik sınıra takıldı; sağlayıcı o sırada yavaştı. Böyle olunca sistem önceki soruyu ekleyip arar, cevap yine gelir.
-- **Sınır:** Öteki modellerde her iş bir kez koşuldu, hepsi Wiro üzerinden. Çalışıp çalışmadığını gösterir, hangi modelin daha doğru olduğunu göstermez. Gerçek vLLM sunucusu ve OpenAI'nin kendi adresi denenmedi.
+- **Kendi adresini bağlamak (27 Aralık, macOS).** Boş klasörde `baslat.sh`, bu bilgisayarda çalışan sahte bir sunucunun `localhost` adresiyle kuruldu. Sunucu anahtar istiyor, düşünme açıkken `temperature` ve araç gönderilen isteği reddediyor. Yanlış anahtar indirmeden önce yakalandı; belge yükleme, standart mod ve ajan modu çalıştı. Reddedilen istekten sonra kabul edilen biçim hatırlandı. İmajlar ve modeller bilgisayarda hazırdı. Cevapları kural yazdığı için bu deneme doğruluğu ölçmez.
+- **Sınır:** Öteki modellerde her iş bir kez koşuldu, hepsi Wiro üzerinden. Çalışıp çalışmadığını gösterir, hangi modelin daha doğru olduğunu göstermez. Gerçek vLLM ve Ollama sunucusu ile OpenAI'nin kendi adresi denenmedi.
 
 ### Resme soru sormak (27 Aralık 2026)
 
@@ -482,11 +483,12 @@ Testler gerçekten koruyor mu? Yetki ve kuyrukla ilgili 12 kural bilerek bozuldu
 | x86 arama servisi (`cpu-1.10`), öykünmeyle | Açıldı, vektör üretti |
 | Git Bash | Yalnızca Docker'a bağlanılamadığındaki mesaj, sahte `uname` ve `docker` ile |
 | Hazır paket: ZIP'ten kurulum, `baslat.sh` ve `baslat.ps1` (Linux'ta PowerShell 7) | İkisi de kurdu (modeller ve imaj katmanları bilgisayarda hazırdı); giriş, belge yükleme ve iki modda soru çalıştı |
+| Küçültülen worker imajı ve modeller (27 Aralık): taranmış PDF, tablolu PDF, PNG ve fotoğraf, internet kapalı | Okunan metin, parçalar ve konumlar eski imajla bire bir aynı |
 | Başlatıcıların hata yolları, [sahte Docker'la](evaluation/test_baslat.py): kapalı Docker, az bellek, dolu port, eski veritabanı, boş ve yanlış anahtar, yarıda kalan adım | macOS, Linux ve PowerShell 7'de geçti. **Hata bulundu:** yanıt vermeyen programın tuttuğu port boş sanılıyordu |
 
 `baslat.cmd` ve Windows PowerShell 5.1, GitHub'ın Windows makinesinde sahte Docker'la geçti (15 test, 27 Aralık).
 
-Sınanmayanlar: gerçek Windows'ta Docker'la kurulum, gerçek Git Bash ve WSL2, x86'da kurulumun tamamı.
+Henüz denenmeyenler: gerçek Windows'ta Docker'la kurulum, gerçek Git Bash ve WSL2, x86'da kurulumun tamamı.
 
 ## 7. Örnek sorular ve alınan yanıtlar
 
@@ -544,7 +546,7 @@ Bir de **başarısız örnek**: aynı İngilizce taranmış belge, standart mod 
 
 - **Rapor numarası içeren doğru cümle elenebiliyor.** "IR-2026-057 numaralı raporda ölçülen sertlik 156 HB" cümlesi doğru, ama sayı denetimi 2026 ve 57'yi de alıntıda arıyor. Numara belgenin başka bir bölümünde yazınca cümle düşüyor. Çoğu zaman sonuç eksik cevap; bir kez geriye yanlış etiketli bir hesap kaldı: "Rejected parts: 37 (40 − 3)", oysa 37 kabul edilen parça. Son kümedeki iki kaybın da nedeni bu.
 - **İngilizce düzeltme cümlesi tanınmıyor.** Türkçede "90 gün değil" yazınca 90 sayısı alıntıda aranmaz. İngilizcede kural yalnızca "not 2,000" biçimini biliyor; "not every 2,000 hours" ve "not limited to 12 months" elenir.
-- Elle etiketlenmiş cümlelerde (yinelemelerle 66 yanlış, 96 doğru) teslim edilen denetçi yanlışların 8'ini kaçırdı (%12), doğruların 7'sini eledi (%7). Bu satırda 25 Aralık'a kadar eski, tek çağrılı denetçinin sonucu yazıyordu (72'de 11, 96'da 9).
+- Elle etiketlenmiş cümlelerde (yinelemelerle 66 yanlış, 96 doğru) kullanılan denetçi yanlışların 8'ini kaçırdı (%12), doğruların 7'sini eledi (%7). Bu satırda 25 Aralık'a kadar eski, tek çağrılı denetçinin sonucu yazıyordu (72'de 11, 96'da 9).
 - Kaçanların çoğu aynı tür: bir belgedeki süreyi başka belgedeki parçaya bağlayan cümle. İki alıntı da gerçek, aradaki bağ değil.
 - Denetçi alışılmadık bir değere kendi bilgisiyle itiraz edebiliyor: şartnamede yazan 0-4 °C'yi "gerçekçi değil" diye eledi. Üç prompt denemesi bunu düzeltmedi.
 
@@ -561,9 +563,9 @@ Bir de **başarısız örnek**: aynı İngilizce taranmış belge, standart mod 
 - Sohbet cevapları sabit metindir, hep aynı sözlerle gelir. Uygulama genel bilgiyle konuşmaz; bu bir eksik değil, seçim.
 - Model yoğunken türü 8 saniyede seçemezse mesaj belge sorusu sayılır. O durumda "teşekkürler" yazana bile "belgelerinde yok" denebilir. Bilgisayar çok yüklüyken yaptığım ilk denemede 36 sohbet mesajının 8'inde böyle oldu, normal yükte standart modda hiç olmadı.
 
-**Sınanmayanlar**
+**Henüz denenmeyenler**
 
-- Gerçek belgelerle test kümesi. [Planı](docs/design/2026-12-25-gercek-test-kumesi.md) ve 41 sorusu hazır, teslime yetişmedi, hiç koşulmadı.
+- Herkese açık gerçek belgelerle hazırlanan 41 soruluk küme ([planı](docs/design/2026-12-25-gercek-test-kumesi.md)) henüz koşulmadı.
 - Son sürümün soru kümelerindeki puanı. Bölüm 5'teki puanlar en son 23 Aralık koduyla ölçüldü.
 - Dosyaları taşıyarak internetsiz kurulum (`./baslat.sh --internetsiz`). Denenen, sistemin kapalı ağda çalıştığıdır.
 - Gerçek bir Windows bilgisayarda ve x86 Linux sunucusunda kurulum ([taklit edilenler](#windows-ve-linux)), gerçek bir vLLM sunucusu, OpenAI'nin kendi adresi, gerçek kurum belgeleri, gerçek kâğıttan tarama, el yazısı, yüzlerce kullanıcıyla uzun süreli kullanım.

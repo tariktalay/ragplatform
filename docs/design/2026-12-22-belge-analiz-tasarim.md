@@ -39,7 +39,7 @@ GraphRAG, ontoloji, model eğitimi, yerel dil modeli, otomatik mod seçimi, yön
 - Dil modeli OpenAI uyumlu API'dan gelir. Denemelerde Wiro, kurumda kendi sunucusu. Arama ve sıralama modelleri de aynı şekilde dışarıdan bağlanabilir (Bölüm 5).
 - **Büyük kurum varsayımı:** 5.000 kullanıcı. Buna bağlı çalışma varsayımları: 100 eşzamanlı soru, 100 bin belge, yaklaşık 2 milyon parça. Bunlar ölçüm değil, boyutlandırma başlangıcıdır.
 - **Token tasarrufu bir tasarım kısıtıdır:** Kurum içinde token, GPU süresi demektir (Bölüm 12).
-- Değerlendiren kişi OpenAI uyumlu bir adres ve kendi anahtarını girer. Anahtarı olmayan sistemi deneyemez; bu bilinçli bir tercih.
+- Kuran kişi OpenAI uyumlu bir adres ve kendi anahtarını girer. Anahtarı olmayan sistemi deneyemez; bu bilinçli bir tercih.
 - Denemelerde yalnızca yapay ya da herkese açık belge kullanılır; belge parçaları ve kötü okunan sayfa görüntüleri dil modeline gider.
 - Proje boyunca Wiro harcaması en fazla 10 dolar. Sınıra yaklaşınca durulup sorulur.
 - Python (FastAPI) ve sade bir React arayüzü.
@@ -185,7 +185,7 @@ OpenAI API'sinde sıralama ucu yok. Bu yüzden Open WebUI'ın dış sıralama se
 | Arama modeli | BGE-M3 | [TR-TEB](https://aclanthology.org/2026.lrec-1.862/) arama puanı 59,30; 13 kat büyük Qwen3-Embedding-8B 59,62. |
 | Sıralama modeli | `bge-reranker-v2-m3` | Türkçe için bağımsız ölçüm bulunamadı; katkısı kendi testimizde ölçüldü ([TESTING.md](../../TESTING.md)). |
 | Belge işleme | Docling | Sayfa ve konum bilgisi veriyor, indirilmiş modellerle çevrimdışı çalışıyor. |
-| OCR | RapidOCR | Tesseract ile aynı belgelerde ölçüldü (sonuç [TESTING.md](../../TESTING.md) içinde); ayarla değiştirilebilir. [OCRTurk](https://arxiv.org/html/2602.03693v1) testinin en güçlüsü PaddleOCR-VL, GPU'da ölçülmüş; değerlendirenin GPU'su olacağını varsaymadığımız için hedef mimaride aday. |
+| OCR | RapidOCR | Tesseract ile aynı belgelerde ölçüldü (sonuç [TESTING.md](../../TESTING.md) içinde); ayarla değiştirilebilir. [OCRTurk](https://arxiv.org/html/2602.03693v1) testinin en güçlüsü PaddleOCR-VL, GPU'da ölçülmüş; kullanıcının GPU'su olacağını varsaymadığımız için hedef mimaride aday. |
 | Vektör deposu | pgvector | Qdrant daha hızlı büyür ama ikinci bir veri servisi ve ikinci bir yetki noktası demek. |
 | İş kuyruğu | Postgres tablosu (`FOR UPDATE SKIP LOCKED`) | Redis eklenmez. |
 | Ajan döngüsü | Kendi kodumuz, `openai` istemcisiyle | LangGraph gibi bir çatı MVP'de gerekmiyor; sınırlar ve kayıt tam kontrolümüzde. |

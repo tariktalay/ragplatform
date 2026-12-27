@@ -63,10 +63,30 @@ uv run --project backend --group ingest pytest backend evaluation gateway
 ```
 
 ```bash
-cd web && npx playwright test
+cd web && npm ci && npx playwright test
 ```
 
-Her PR'da [CI](../.github/workflows/testler.yml) ilk ikisini, arayüzün derlenmesini ve compose dosyalarını denetler. Modeller CI'ya inmediği için belge okuma testleri ve Playwright yalnızca yerelde koşar.
+Her PR'da [CI](../.github/workflows/testler.yml) ilk ikisini, arayüzün derlenmesini, türlerinin API ile aynı olduğunu ve compose dosyalarını denetler. Modeller CI'ya inmediği için belge okuma testleri ve Playwright yalnızca yerelde koşar.
+
+Gerekenler: çalışan Docker (geçici bir Postgres açılır), [uv](https://docs.astral.sh/uv/), Node 24 ve arayüz testleri için kurulu Chrome. Anahtar gerekmez, dil modeline istek atılmaz.
+
+`--group ingest` belge okuma kütüphanelerini (Docling, PyTorch) indirir. Belge okuma testleri ayrıca `models/` klasörünü ister. Klasör yokken 32 test nedeni yazılarak atlanır, geri kalanı koşar. **Arayüz testleri gerçek belge işlediği için `models/` olmadan başlamaz.** Onlardan önce pytest komutunu bir kez çalıştır; kütüphaneler inmemişse test sunucusu süresinde açılamayabilir.
+
+Testlerin veritabanı (`belge-analiz-test-db`) sonraki koşu hızlı olsun diye açık kalır; `docker stop belge-analiz-test-db` kapatır.
+
+## Ölçüm
+
+Dil modeline gerçek istek atar, ücretlidir.
+
+```bash
+docker compose run --rm evaluation python -m evaluation.load
+```
+
+```bash
+docker compose run --rm evaluation python -m evaluation.answers --mode agent --name deneme-agent
+```
+
+İlk komut test belgelerini yükler, ikincisi soruları sorar ve cevapları beklenenle karşılaştırır. `--name` verilmezse depodaki kayıtlı sonucun üstüne yazar. `--mode` değerleri: `baseline`, `standard`, `agent`. `--split` değerleri: `tuning` (varsayılan), `final`, `english`. Sohbet mesajlarını ve kandırma denemelerini koşmak için aynı komutta `evaluation.messages` yazılır; o koşudan önce `docker compose stop worker` gerekir. Sonuçlar ve bilinen zayıflıklar [TESTING.md](../TESTING.md) dosyasında.
 
 ## Yeni bir şey eklemek
 
@@ -76,7 +96,7 @@ Her PR'da [CI](../.github/workflows/testler.yml) ilk ikisini, arayüzün derlenm
 cd web && npm run types
 ```
 
-**Ajan aracı.** [tools.py](../backend/app/agent/tools.py) içinde parametre sınıfı ve `TOOLS` satırı yazılır, `Toolbox` içinde karşılığı eklenir. Araç yalnızca okumalı ve kullanıcının görebildiği belgelerle sınırlı kalmalı. Testler `backend/tests/agent/` içinde.
+**Ajan aracı.** [tools.py](../backend/app/agent/tools.py) içinde parametre sınıfı ve `TOOLS` satırı yazılır, `Toolbox` içinde karşılığı eklenir. Adım listesinde görünecek adı [text.ts](../web/src/text.ts) içindeki `stepText`'e yazılır; parametresi `queries`, `phrase` ya da `name` değilse [loop.py](../backend/app/agent/loop.py) içindeki `_shown_input`'a da eklenir, yoksa adımda yalnızca aracın adı görünür. Araç yalnızca okumalı ve kullanıcının görebildiği belgelerle sınırlı kalmalı. Testler `backend/tests/agent/` içinde.
 
 **Tablo ya da sütun.** `backend/migrations/` içine sıradaki numarayla yeni bir `.sql` dosyası konur; eskiler değişmez. Kurulumda kendiliğinden, bir kez uygulanır. Kullanıcı verisi tutan tabloya yetki kuralı yazılır ve `backend/tests/test_rls.py` içine testi eklenir.
 
