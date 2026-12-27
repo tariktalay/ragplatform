@@ -70,7 +70,7 @@ Tam metin bu küçük belge setinde hızlı, ucuz ve doğru. Üründe olmamasın
 | Kolay çalıştırma | Var | `./baslat.sh`. Kapalı ağda çalıştığı denendi; dosyaları taşıyarak internetsiz kurulum denenmedi |
 | Üzerine geliştirilebilirlik | Var | [Geliştirme rehberi](gelistirme.md), otomatik testler, her PR'da CI |
 | DEVLOG, TESTING, README | Var | Bu depo |
-| Demo videosu | **Çekilecek** | [Senaryo](demo-senaryosu.md) |
+| Demo videosu | Var | [Video](demo.mp4), [akışı](demo-senaryosu.md) |
 
 Case'in istemediği ama eklediklerim: ajan modu, ortak belgeler, satır düzeyinde yetki, kapalı ağda kurulum, harcama sınırı. Gerekçeleri [DEVLOG](../DEVLOG.md) içinde.
 
