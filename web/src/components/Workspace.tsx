@@ -70,7 +70,7 @@ export function Workspace({ me, onLeave }: { me: Me; onLeave: () => void }) {
   }, [source, hideSource])
 
   const title = route.view === 'mine' ? 'Belgelerim' : route.view === 'shared' ? 'Ortak Belgeler' : chats.find((c) => c.id === route.id)?.title
-  useEffect(() => { document.title = title ? `${title} | Dayanak` : 'Dayanak' }, [title])
+  useEffect(() => { document.title = title ? `${title} | Belge Asistanı` : 'Belge Asistanı' }, [title])
 
   const menuButton = menu ? null : { open: () => setMenu(true) }
   return (
