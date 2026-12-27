@@ -13,7 +13,7 @@ Nereye bakılacağını yalnızca **Derin araştırma** belirler. **Ajan modu** 
 | Açık | Kapalı | Sohbettekiler, kendi belgelerinin tamamı ve ortak belgeler | Sabit adımlar, hızlı cevap |
 | Açık | Açık | Sohbettekiler, kendi belgelerinin tamamı ve ortak belgeler | Model aramaları kendisi seçer |
 
-- Sohbete eklenen belge sonraki sorularda da geçerlidir, her soruda yeniden eklenmez. Sohbetten çıkarılınca artık bakılmaz.
+- Sohbete eklenen belge sonraki sorularda da geçerlidir, her soruda yeniden eklenmez. Soru gönderilince ek o sorunun üstüne geçer; sohbetteki belgelerin tamamı, soru kutusunun altındaki "Sohbetteki 2 belgede aranır" yazısına basınca açılan listededir. Oradan çıkarılan belgeye artık bakılmaz.
 - Sohbette belge yoksa ve Derin araştırma kapalıysa cevap verilmez; belge eklemesi ya da Derin araştırmayı açması söylenir.
 - Hiçbir mod internete ya da başka bir kullanıcının kişisel belgesine bakmaz. İkincisini veritabanındaki yetki kuralı engeller.
 - Bir resmin kendisine ancak o sohbete ekliyse bakılır. Derin araştırma öteki resimlerin yalnızca okunmuş yazısında arar.

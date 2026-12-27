@@ -7,7 +7,7 @@ import { DocumentPicker } from './DocumentPicker'
 
 interface Props {
   input: RefObject<HTMLTextAreaElement | null>; draft: Draft; change: (d: Partial<Draft>) => void
-  documents: Doc[]; attached: Doc[]; uploading: string[]; running: boolean; sending: boolean; later: boolean; warning: string; editing: boolean; suggestAgent: boolean; examples: Draft[]
+  documents: Doc[]; attached: Doc[]; fresh: Doc[]; uploading: string[]; running: boolean; sending: boolean; later: boolean; warning: string; editing: boolean; suggestAgent: boolean; examples: Draft[]
   onAttach: (id: string) => void; onDetach: (id: string) => void; onUpload: (files: File[]) => void
   onSend: () => void; onStop: () => void; onEditLast: () => void; onCancelEdit: () => void; toEnd?: () => void
 }
@@ -57,8 +57,11 @@ export function Composer(p: Props) {
   }
 
   const n = p.attached.length
-  const where = draft.wide ? 'Tüm belgelerinde ve ortak belgelerde aranır' : n ? `Sohbetteki ${n === 1 ? 'belgede' : `${n} belgede`} aranır` : ''
-  const what = where ? `${where}, ${draft.agent ? 'adım adım (daha uzun sürer)' : 'hızlı cevap'}` : 'Belge ekle ya da tüm belgelerde aramak için Derin araştırmayı aç'
+  const failed = p.attached.filter((d) => d.status === 'error').length
+  const list = (text: string) => <button type="button" className="bag" popoverTarget="sohbet-belgeleri" title="Sohbetteki belgeleri göster">{text}</button>
+  const how = `${failed ? ` (${failed} belge okunamadı)` : ''}, ${draft.agent ? 'adım adım (daha uzun sürer)' : 'hızlı cevap'}`
+  const what = draft.wide ? <>{n > 0 && <>{list(`Sohbette ${n} belge`)}. </>}Tüm belgelerinde ve ortak belgelerde aranır{how}</>
+    : n ? <>{list(`Sohbetteki ${n === 1 ? 'belgede' : `${n} belgede`}`)} aranır{how}</> : 'Belge ekle ya da tüm belgelerde aramak için Derin araştırmayı aç'
   return (
     <div className="yaz">
       <div className="sutun">
@@ -73,15 +76,9 @@ export function Composer(p: Props) {
         )}
         {picker && <DocumentPicker choices={choices} index={index} onChoose={choose} />}
         <form className="kutu" onSubmit={(e) => { e.preventDefault(); send() }}>
-          {(n > 0 || p.uploading.length > 0) && (
-            <ul className="ekler" aria-label="Sohbetteki belgeler">
-              {p.attached.map((d) => (
-                <li className={`ek${d.status === 'error' ? ' hata' : ''}`} key={d.id} title={d.error ?? undefined}>
-                  {isWaiting(d) ? <i className="donen" /> : <Icon name="document" size={16} />}<span>{d.name}</span>
-                  {isWaiting(d) && <small>İşleniyor</small>}{d.status === 'error' && <small>Okunamadı</small>}
-                  <button type="button" className="simge" onClick={() => p.onDetach(d.id)} aria-label={`${d.name} belgesini sohbetten çıkar`}><Icon name="close" size={14} /></button>
-                </li>
-              ))}
+          {(p.fresh.length > 0 || p.uploading.length > 0) && (
+            <ul className="ekler" aria-label="Eklenecek belgeler">
+              {p.fresh.map((d) => <Attached key={d.id} document={d} onDetach={p.onDetach} />)}
               {p.uploading.map((name, i) => <li className="ek" key={`${name}${i}`}><i className="donen" /><span>{name}</span><small>Yükleniyor</small></li>)}
             </ul>
           )}
@@ -106,6 +103,11 @@ export function Composer(p: Props) {
           </div>
         </form>
         <p className={`ne-olacak${p.warning ? ' uyari' : ''}`} id="ne-olacak" role={p.warning ? 'alert' : undefined}>{p.warning || (p.later ? <><i className="donen" /> Belge yüklenince sorun kendiliğinden gönderilir</> : what)}</p>
+        {n > 0 && (
+          <div id="sohbet-belgeleri" className="acilir" popover="auto">
+            <ul aria-label="Sohbetteki belgeler">{p.attached.map((d) => <Attached key={d.id} document={d} onDetach={p.onDetach} />)}</ul>
+          </div>
+        )}
         {p.examples.length > 0 && (
           <div className="ornek">
             {p.examples.map((x) => <button type="button" className="dugme" key={x.text} onClick={() => { change(x); input.current!.focus() }}>{x.text}</button>)}
@@ -113,5 +115,15 @@ export function Composer(p: Props) {
         )}
       </div>
     </div>
+  )
+}
+
+function Attached({ document: d, onDetach }: { document: Doc; onDetach: (id: string) => void }) {
+  return (
+    <li className={`ek${d.status === 'error' ? ' hata' : ''}`} title={d.error ?? undefined}>
+      {isWaiting(d) ? <i className="donen" /> : <Icon name="document" size={16} />}<span>{d.name}</span>
+      {isWaiting(d) && <small>İşleniyor</small>}{d.status === 'error' && <small>Okunamadı</small>}
+      <button type="button" className="simge" onClick={() => onDetach(d.id)} aria-label={`${d.name} belgesini sohbetten çıkar`}><Icon name="close" size={14} /></button>
+    </li>
   )
 }

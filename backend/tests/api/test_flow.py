@@ -362,3 +362,17 @@ async def test_stopping_closes_the_open_model_request(settings):
         await asyncio.wait_for(opened.wait(), 5)
         task.cancel()
         await asyncio.wait_for(closed.wait(), 2)
+
+
+async def test_question_remembers_the_documents_added_with_it(login, contracts_for):
+    """Ek, gönderilince sorunun üstünde görünür; sonraki soruda yeniden görünmez ama sohbette kalır."""
+    c, other = await login(), await login()
+    mine, second = await contracts_for(c.user), await contracts_for(c.user, "Poyraz.pdf")
+    outside, hidden = await contracts_for(c.user, "Sohbette_yok.pdf"), await contracts_for(other.user, "Gizli.pdf")
+    chat = await new_chat(c, mine, second)
+    await ask(c, chat, documents=[str(d) for d in (second, hidden, outside, mine)])
+    await ask(c, chat, "Garanti?")
+    detail = (await c.get(f"/api/chats/{chat}")).json()
+    assert [m["content"]["documents"] for m in detail["messages"]] == [
+        [{"id": str(second), "name": "Poyraz.pdf"}, {"id": str(mine), "name": "Karayel_Sozlesmesi.pdf"}], []]
+    assert len(detail["documents"]) == 2

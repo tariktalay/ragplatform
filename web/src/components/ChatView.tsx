@@ -24,6 +24,7 @@ export function ChatView({ id, title, maxMb, startWith, documents, source, menuB
   const chat = useRef(id)
   const attached = useRef(id ? [] : startWith.map((d) => d.id))
   const [ids, setIds] = useState(attached.current)
+  const [fresh, setFresh] = useState(attached.current)  // sohbete eklenmiş ama henüz bir soruyla gönderilmemiş belgeler
   const [known, setKnown] = useState(startWith)  // belge listesi sınırlıdır; sohbetin belgeleri orada olmayabilir
   const saved = useRef(Promise.resolve(true))  // sohbetin belge değişikliği sunucuya ulaştı mı
   const [messages, setMessages] = useState<Message[]>([])
@@ -49,6 +50,9 @@ export function ChatView({ id, title, maxMb, startWith, documents, source, menuB
       const c = await api.chat(chat.current)
       attached.current = c.documents.map((d) => d.id)
       setIds(attached.current)
+      const asked = c.messages.filter((m) => m.role === 'user').map((m) => (m.content as unknown as QuestionContent).documents)
+      const complete = asked.every(Boolean)  // eski sorularda hangi belgeyle sorulduğu yazmaz
+      setFresh((old) => attached.current.filter((d) => old.includes(d) || (complete && !asked.some((x) => x!.some((y) => y.id === d)))))
       setKnown(c.documents)
       setMessages(c.messages)
       setRuns(c.active_runs.map((r) => r.id))
@@ -99,8 +103,14 @@ export function ChatView({ id, title, maxMb, startWith, documents, source, menuB
     return () => stops.forEach((stop) => stop())
   }, [watched])
 
-  async function ask(q: QuestionContent, replaces?: string) {
+  const sentWith = (run?: string) => (messages.find((m) => m.role === 'user' && m.run_id === run)?.content as QuestionContent | undefined)?.documents?.map((d) => d.id) ?? []
+  /* Sorusu geri alınan belge kutuya döner; bu arada sohbetten çıkarıldıysa dönmez. */
+  const takeBack = (documents: string[]) => setFresh((old) => attached.current.filter((d) => old.includes(d) || documents.includes(d)))
+
+  async function ask({ text, wide, agent }: QuestionContent, replaces?: string) {
     if (runs.length || sending) return
+    const again = sentWith(replaces)
+    const added = shown.filter((d) => fresh.includes(d.id) || again.includes(d.id)).map(({ id, name }) => ({ id, name }))
     setSending(true)
     try {
       // Soru, yeni eklenen belgeden önce sunucuya varırsa o belgeye bakılmadan cevaplanır.
@@ -108,12 +118,13 @@ export function ChatView({ id, title, maxMb, startWith, documents, source, menuB
       const first = !chat.current
       chat.current ??= (await api.newChat(shown.map((d) => d.id))).id
       if (first) { drafts.delete(''); onCreated(chat.current) }
-      const { run_id } = await api.ask(chat.current, { ...q, replaces })
-      const own: Message = { id: run_id, run_id, role: 'user', content: { ...q }, citations: {}, feedback: null, error: null, seconds: null, tokens: null }
+      const { run_id } = await api.ask(chat.current, { text, wide, agent, documents: added.map((d) => d.id), replaces })
+      const own: Message = { id: run_id, run_id, role: 'user', content: { text, wide, agent, documents: added }, citations: {}, feedback: null, error: null, seconds: null, tokens: null }
       setMessages((m) => [...m.filter((x) => !replaces || x.run_id !== replaces), own])
       setRuns((r) => [...r, run_id])
       setEditing(undefined)
-      change({ text: '', wide: q.wide, agent: q.agent })
+      setFresh((old) => old.filter((d) => !added.some((x) => x.id === d)))
+      change({ text: '', wide, agent })
       stick.current = true
       refreshChats()
     } catch (e) {
@@ -132,6 +143,7 @@ export function ChatView({ id, title, maxMb, startWith, documents, source, menuB
     if (!run) return
     try {
       const { question } = await api.stop(run)
+      takeBack(sentWith(run))
       setMessages((m) => m.filter((x) => x.run_id !== run))
       setRuns((r) => r.filter((x) => x !== run))
       setDraft((d) => ({ ...d, text: d.text.trim() ? d.text : question }))
@@ -141,7 +153,7 @@ export function ChatView({ id, title, maxMb, startWith, documents, source, menuB
     } catch (e) {
       if ((e as ApiError).status !== 409) setWarning((e as Error).message)  // 409: cevap tam o anda bitti
     }
-  }, [runs, say, refreshChats])
+  }, [runs, messages, say, refreshChats])
 
   useEffect(() => {
     if (!runs.length) return
@@ -167,7 +179,11 @@ export function ChatView({ id, title, maxMb, startWith, documents, source, menuB
     setWarning('')
     save()
   }
-  const attach = (d: string) => (attached.current.includes(d) ? say('Bu belge zaten sohbette.') : setAttached([...attached.current, d]))
+  function attach(d: string) {
+    if (attached.current.includes(d)) return say('Bu belge zaten sohbette.')
+    setAttached([...attached.current, d])
+    setFresh((old) => [...old, d])
+  }
 
   async function upload(files: File[]) {
     setWarning('')
@@ -218,6 +234,7 @@ export function ChatView({ id, title, maxMb, startWith, documents, source, menuB
   function edit() {
     if (!last || runs.length) return
     setEditing(last.q.run_id!)
+    takeBack(sentWith(last.q.run_id!))
     change({ text: (last.q.content as unknown as QuestionContent).text })
     input.current?.focus()
   }
@@ -237,10 +254,10 @@ export function ChatView({ id, title, maxMb, startWith, documents, source, menuB
           ))}
         </div>
       </div>
-      <Composer input={input} draft={draft} change={change} documents={documents ?? []} attached={shown} uploading={uploading} running={runs.length > 0} sending={sending || later} later={later}
+      <Composer input={input} draft={draft} change={change} documents={documents ?? []} attached={shown} fresh={shown.filter((d) => fresh.includes(d.id))} uploading={uploading} running={runs.length > 0} sending={sending || later} later={later}
         warning={warning} editing={!!editing} suggestAgent={shown.length > 1 && !draft.agent && !compared && !runs.length} examples={empty ? EXAMPLES : []}
         onAttach={attach} onDetach={(d) => setAttached(attached.current.filter((x) => x !== d))} onUpload={upload} onStop={stop} onEditLast={edit}
-        onCancelEdit={() => { setEditing(undefined); change({ text: '' }); input.current?.focus() }}
+        onCancelEdit={() => { const back = sentWith(editing); setFresh((old) => old.filter((d) => !back.includes(d))); setEditing(undefined); change({ text: '' }); input.current?.focus() }}
         onSend={send}
         toEnd={away ? () => { flow.current!.scrollTop = flow.current!.scrollHeight; flow.current!.focus() } : undefined} />
       <div className="birak">Belgeleri buraya bırak</div>

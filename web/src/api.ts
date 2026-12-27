@@ -36,7 +36,11 @@ export interface Table {
   cells: { heading: string; document_id: string; status: 'found' | 'missing' | 'uncertain'; value: string | null; condition: string | null; citations: string[] }[]
 }
 
-export interface QuestionContent { text: string; wide: boolean; agent: boolean }
+export interface QuestionContent {
+  text: string; wide: boolean; agent: boolean
+  /** Bu soruyla eklenen belgeler. 27 Aralık 2026'dan önceki sorularda yoktur. */
+  documents?: { id: string; name: string }[]
+}
 
 export class ApiError extends Error {
   constructor(message: string, readonly status: number) { super(message) }
@@ -79,7 +83,7 @@ export const api = {
   chat: (id: string) => call<ChatDetail>('GET', `/chats/${id}`),
   newChat: (document_ids: string[]) => call<{ id: string }>('POST', '/chats', { document_ids }),
   setChatDocuments: (id: string, document_ids: string[]) => call<void>('PUT', `/chats/${id}/documents`, { document_ids }),
-  ask: (chat: string, q: QuestionContent & { replaces?: string }) => call<{ run_id: string }>('POST', `/chats/${chat}/questions`, q),
+  ask: (chat: string, q: { text: string; wide: boolean; agent: boolean; documents: string[]; replaces?: string }) => call<{ run_id: string }>('POST', `/chats/${chat}/questions`, q),
   stop: (run: string) => call<{ question: string }>('DELETE', `/runs/${run}`),
   feedback: (message: string, value: -1 | 0 | 1) => call<void>('POST', `/messages/${message}/feedback`, { value }),
   search: (q: string) => call<Found>('GET', `/search?q=${encodeURIComponent(q)}`),
