@@ -5,6 +5,7 @@ models/ klasörü olduğu gibi taşınır. Sürümler sabittir.
 """
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -20,11 +21,14 @@ SEARCH_MODELS = [
 
 
 def search_model(target: Path, repo: str, revision: str, files: list[str]) -> None:
-    if (target / "onnx/model.onnx").exists():
+    # COPIES=0: model kurumun sunucusunda; yalnızca parça boyunu sayan sözlük gerekir, ağırlık inmez.
+    weights = os.environ.get(f"{target.name.upper()}_COPIES") != "0"
+    if (target / ("onnx/model.onnx" if weights else "tokenizer.json")).exists():
         return
     tmp = target.with_suffix(".tmp")
-    snapshot_download(repo, revision=revision, allow_patterns=files, local_dir=tmp)
-    (tmp / "onnx/model_int8.onnx").rename(tmp / "onnx/model.onnx")
+    snapshot_download(repo, revision=revision, allow_patterns=files if weights else ["*.json"], local_dir=tmp)
+    if weights:
+        (tmp / "onnx/model_int8.onnx").rename(tmp / "onnx/model.onnx")
     # Parçalarımız 512 token'ı aşmaz. Sınır konmazsa servis 8.192 token için bellek ayırır.
     (tmp / "sentence_bert_config.json").write_text(json.dumps({"max_seq_length": 512, "do_lower_case": False}))
     if target.name == "embed":
@@ -36,14 +40,26 @@ def search_model(target: Path, repo: str, revision: str, files: list[str]) -> No
     tmp.rename(target)
 
 
+def docling_models(target: Path) -> None:
+    """Docling'in kendi komutu düzen ve tablo modellerini ikişer sürümle indirir (fazladan 316 MB); yalnızca kullanılanlar alınır.
+
+    Docling yükseltilince sürüm ve klasör adları değişebilir: klasörü silip yeniden indir, tests/ingest/test_parser.py'yi koş.
+    """
+    from docling.datamodel.pipeline_options import LayoutObjectDetectionOptions
+
+    layout = LayoutObjectDetectionOptions().model_spec
+    for repo, revision, unused in ((layout.repo_id, layout.revision, None), ("docling-project/docling-models", "v2.3.0", ["*/fast/*"])):
+        snapshot_download(repo, revision=revision, ignore_patterns=unused, local_dir=target / repo.replace("/", "--"))
+    subprocess.run(["docling-tools", "models", "download", "rapidocr", "--rapidocr-backend-lang", "onnxruntime:tr", "-q", "-o", str(target)], check=True)
+
+
 def main(root: Path) -> None:
     for name, repo, revision, files in SEARCH_MODELS:
         search_model(root / name, repo, revision, files)
         print(f"{name}: hazır", flush=True)
     docling = root / "docling"
     if not (docling / ".tamam").exists():
-        subprocess.run(["docling-tools", "models", "download", "layout", "tableformer", "rapidocr",
-                        "--rapidocr-backend-lang", "onnxruntime:tr", "-q", "-o", str(docling)], check=True)
+        docling_models(docling)
         (docling / ".tamam").touch()
     print("docling: hazır", flush=True)
 

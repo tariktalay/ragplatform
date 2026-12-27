@@ -30,7 +30,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Login */
+        /**
+         * Login
+         * @description Deneme girişi: iki alana da ismini yazan girer, hesabı yoksa açılır. Büyük küçük harf fark etmez.
+         */
         post: operations["login_api_login_post"];
         delete?: never;
         options?: never;

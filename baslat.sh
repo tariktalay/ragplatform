@@ -46,65 +46,76 @@ if [ ! -f .env ]; then
     echo "Bu bilgisayarda önceki kurulumun veritabanı duruyor ($volume), ama bu klasörde onun parolalarını tutan .env yok."
     echo "Eski veriler gerekiyorsa önceki klasördeki .env dosyasını buraya kopyala."
     echo "Gerekmiyorsa ayrı bir adla kur: COMPOSE_PROJECT_NAME=belge-yeni ./baslat.sh"
-    echo "(Sonraki docker compose komutlarının başına da aynı COMPOSE_PROJECT_NAME yazılır.)"
     exit 1
   fi
   cp .env.example .env
   chmod 600 .env
-  case "$(docker info --format '{{.Architecture}}')" in
-    arm64|aarch64) save TEI_TAG cpu-arm64-1.10 ;;
-  esac
+  # Ad .env'de durmazsa bu klasördeki sonraki docker compose komutları öteki kurulumun servislerine gider.
+  [ -z "${COMPOSE_PROJECT_NAME:-}" ] || save COMPOSE_PROJECT_NAME "$COMPOSE_PROJECT_NAME"
   echo ".env oluşturuldu."
+fi
+# .env'i elle hazırlayan da işlemcisine uyan arama görüntüsünü alır.
+if [ "$(setting TEI_TAG)" = cpu-1.10 ]; then
+  case "$(docker info --format '{{.Architecture}}')" in arm64|aarch64) save TEI_TAG cpu-arm64-1.10 ;; esac
 fi
 
 # Boş veritabanı parolaları rastgele dolar.
 for name in POSTGRES_PASSWORD APP_DB_PASSWORD RUNNER_DB_PASSWORD WORKER_DB_PASSWORD; do
   if grep -q "^$name=\$" .env; then
-    save "$name" "$(LC_ALL=C tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 32)"
+    save "$name" "$(head -c 1024 /dev/urandom | LC_ALL=C tr -dc 'A-Za-z0-9' | head -c 32)"
   fi
 done
 
-# Anahtar indirmeden önce, ücretsiz bir istekle (/models) denetlenir. Yalnızca 401 "anahtar yanlış" sayılır;
+# Bağlantı indirmeden önce, ücretsiz bir istekle (/models) denetlenir. Yalnızca 401 "anahtar yanlış" sayılır;
 # başka yanıtlar sağlayıcıya göre değişir ve kurulumu durdurmaz.
-key_status() {
+model_status() {
   command -v curl >/dev/null || { echo 000; return; }
   printf 'Authorization: Bearer %s' "$(setting LLM_API_KEY)" |
     curl -s -m 20 -o /dev/null -w '%{http_code}' -H @- "$(setting LLM_BASE_URL)/models" || true
 }
-ask_key() {
-  echo "Dil modeli: $(setting LLM_BASE_URL)"
-  printf "API anahtarını yapıştır (ekranda görünmez; .env'e kendin yazacaksan boş bırak): "
+ask() { printf %s "$1"; read -r answer || { stty echo; exit 1; }; answer=$(printf %s "$answer" | LC_ALL=C tr -cd '!-~'); }  # kopyalarken karışan boşluk ve görünmez karakterler atılır
+ask_model() {
+  old=$(setting LLM_BASE_URL) name=$(setting LLM_MODEL)
+  echo "Dil modelini bağla: OpenAI uyumlu (Chat Completions) her adres olur, ör. https://api.openai.com/v1 ya da http://localhost:11434/v1"
+  echo "Köşeli parantezdekini kullanmak için Enter'a bas."
+  ask "Adres [$old]: "
+  url=${answer:-$old}; url=${url%/}; url=${url%/chat/completions}
+  [ "$url" = "$old" ] || name=""
+  ask "Model adı${name:+ [$name]}: "
+  while [ -z "${answer:-$name}" ]; do ask "Model adı boş olamaz: "; done
+  save LLM_BASE_URL "$url"; save LLM_MODEL "${answer:-$name}"
   trap 'stty echo; exit 1' INT TERM
-  stty -echo; read -r key || key=""; stty echo
+  stty -echo; ask "API anahtarı (ekranda görünmez; istemeyen yerel modelde boş bırak): "; stty echo
   trap - INT TERM
   echo
-  key=$(printf %s "$key" | LC_ALL=C tr -cd '!-~')  # kopyalarken karışan boşluk ve görünmez karakterler atılır
-  [ -z "$key" ] || save LLM_API_KEY "$key"
+  save LLM_API_KEY "$answer"
 }
 
-case "$(setting LLM_BASE_URL)" in https://*)
-  if [ -z "$(setting LLM_API_KEY)" ] && [ -t 0 ]; then ask_key; fi
-  if [ -z "$(setting LLM_API_KEY)" ]; then
-    echo "Dil modeli anahtarı boş. .env dosyasında LLM_API_KEY satırını doldurup bu betiği yeniden çalıştır."
-    echo "Kurum içi model anahtar istemiyorsa LLM_API_KEY=yok yaz."
-    exit 1
-  fi
-  if [ "${1:-}" != "--internetsiz" ] && [ "$(setting LLM_API_KEY)" != yok ]; then
-    status=$(key_status)
-    while [ "$status" = 401 ]; do
-      echo "Bu API anahtarı kabul edilmedi (401). Eksik ya da yanlış kopyalanmış olabilir."
-      [ -t 0 ] || { echo ".env dosyasında LLM_API_KEY satırını düzeltip yeniden çalıştır."; exit 1; }
-      ask_key
-      [ -n "$key" ] || exit 1
-      status=$(key_status)
-    done
-    case "$status" in
-      2??) echo "API anahtarı çalışıyor." ;;
-      000) echo "Uyarı: dil modelinin adresine ulaşılamadı, anahtar denetlenemedi." ;;
-      *) echo "Uyarı: anahtar denetlenemedi (yanıt $status)." ;;
-    esac
-  fi ;;
+if [ -z "$(setting LLM_API_KEY)" ]; then
+  case "$(setting LLM_BASE_URL)" in https://*)
+    if [ -t 0 ]; then ask_model; fi ;;
+  esac
+fi
+case "$(setting LLM_API_KEY) $(setting LLM_BASE_URL)" in " https://"*)
+  echo "Dil modeli anahtarı boş. .env dosyasında LLM_BASE_URL, LLM_MODEL ve LLM_API_KEY satırlarını doldurup bu betiği yeniden çalıştır."
+  echo "Kurum içi model anahtar istemiyorsa LLM_API_KEY=yok yaz."
+  exit 1 ;;
 esac
+if [ "${1:-}" != "--internetsiz" ] && [ "$(setting LLM_API_KEY)" != yok ]; then
+  status=$(model_status)
+  while [ "$status" = 401 ]; do
+    echo "Bu API anahtarı bu adreste kabul edilmedi (401): $(setting LLM_BASE_URL)"
+    [ -t 0 ] || { echo ".env dosyasında LLM_BASE_URL ve LLM_API_KEY satırlarını düzeltip yeniden çalıştır."; exit 1; }
+    ask_model
+    status=$(model_status)
+  done
+  case "$status" in
+    2??) echo "Dil modeline bağlanıldı." ;;
+    000) echo "Uyarı: dil modelinin adresine ulaşılamadı, bağlantı denetlenemedi." ;;
+    404) echo "Uyarı: adres yanıt verdi ama model listesi bulunamadı (404). Adres çoğu sağlayıcıda /v1 ile biter." ;;
+    *) echo "Uyarı: bağlantı denetlenemedi (yanıt $status)." ;;
+  esac
+fi
 
 # Uygulama zaten açıksa bellek ve port ona aittir; denetim yalnızca kapalıyken yapılır.
 if [ -z "$(docker compose ps -q --status running web)" ]; then

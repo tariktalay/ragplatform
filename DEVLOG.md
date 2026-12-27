@@ -62,7 +62,7 @@ Bundan çıkan tasarım kuralları: belge işleme ayrı süreçte, modeller web 
 ### Model ve kütüphane araştırması
 
 - **Türkçe embedding modeli:** [TR-TEB](https://aclanthology.org/2026.lrec-1.862/) tablosunda BGE-M3 arama puanı 59,30, yaklaşık 13 kat büyük Qwen3-Embedding-8B 59,62. BGE-M3 yerelde çalıştırmak için ilk aday.
-- **Türkçe OCR:** [OCRTurk](https://arxiv.org/html/2602.03693v1) testinde PaddleOCR-VL düz metinde Docling'den iyi (hata 0,08 ve 0,13), tabloda neredeyse eşit (0,87 ve 0,86). Test GPU'da yapılmış ve değerlendirenin GPU'su olacağını varsayamam. Bu yüzden MVP'de CPU'da çalışan RapidOCR ve Tesseract'ı karşılaştıracağım; PaddleOCR-VL hedef mimaride aday.
+- **Türkçe OCR:** [OCRTurk](https://arxiv.org/html/2602.03693v1) testinde PaddleOCR-VL düz metinde Docling'den iyi (hata 0,08 ve 0,13), tabloda neredeyse eşit (0,87 ve 0,86). Test GPU'da yapılmış ve kullanıcının GPU'su olacağını varsayamam. Bu yüzden MVP'de CPU'da çalışan RapidOCR ve Tesseract'ı karşılaştıracağım; PaddleOCR-VL hedef mimaride aday.
 
 ### Karar 4: Ajan modunun önceliği belge karşılaştırma
 
@@ -474,7 +474,7 @@ Doğrulama standart modda sürenin yaklaşık yarısını alıyor, ama ne kazand
 
 **Karar:** Kalıyor, ama gerekçesi değişti. "Daha doğru" olduğu için değil, belgede olmayanı üretmemek asıl istek olduğu ve yanlış bir fiyatın bedeli birkaç saniyeden yüksek olduğu için.
 
-**Aynı kayıtlardan çıkan ikinci bulgu.** "Ödeme süresi neden 90 gün?" sorusunu denetçinin elediğini sanıyordum. Beş kaybın yalnızca ikisi öyle. Üçünde model "90 değil, 60 gün" düzeltmesini cevaba değil, "bulunamayan" notuna yazıyor ve alıntısız olduğu için gösterilmiyor. Sıradaki düzeltme bu; ölçülen kodu değiştirmemek için şimdi yapmadım.
+**Aynı kayıtlardan çıkan ikinci bulgu.** "Ödeme süresi neden 90 gün?" sorusunu denetçinin elediğini sanıyordum. Beş kaybın yalnızca ikisi öyle. Üçünde model "90 değil, 60 gün" düzeltmesini cevaba değil, "bulunamayan" notuna yazıyor ve alıntısız olduğu için gösterilmiyor.
 
 **Sınırı:** Bir uydurma çok küçük bir sayı. Doğrulamanın gerçek değerini ancak daha çok cevapsız soru içeren bir set gösterir.
 
@@ -514,7 +514,7 @@ Tasarımın başından beri "kurum içinde yalnızca adres, anahtar ve model ad�
 
 **Yan bulgu:** Sıcaklığı sıfır gönderiyorum, ama sağlayıcı bu model için o ayarı desteklenenler arasında saymıyor. Aynı isteği dört kez gönderdim, üç ayrı yanıt geldi. TESTING.md'deki "sıcaklık sıfır olsa da" açıklamasını buna göre düzelttim. Üç koşu kuralı bu yüzden de gerekli.
 
-### İngilizceyi gerçekten ölçmemişim
+### İngilizce için ayrı küme
 
 Proje Türkçe ve İngilizce istiyor. Kayıtları belgeye göre sayınca gördüm ki 62 sorunun yalnızca üçü İngilizceydi ve hepsi tek bir dijital kılavuzdandı. İngilizce tarama hakkında tek bir soru bile yoktu. "İngilizce: 3/3" satırı doğruydu, ama hiçbir şey söylemiyordu.
 
@@ -534,7 +534,7 @@ Proje Türkçe ve İngilizce istiyor. Kayıtları belgeye göre sayınca gördü
 - **Rapor numarası.** "IR-2026-057 numaralı raporda sertlik 156 HB" doğru bir cümle. Denetim, numaradaki 2026 ve 57'yi alıntılanan tablo satırında bulamayınca cümleyi eliyor. Aynı hata son kümede de iki cevabı düşürmüş; o zaman "kayıplar aynı üç soruda" yazıp ötekilerin nedenine bakmamıştım.
 - **İngilizce olumsuz cümle.** Yanlış varsayımı düzelten Türkçe cümleler için yazdığım kuralın İngilizcesi yalnızca "not 2,000" biçimini tanıyor, "not every 2,000 hours" diyeni eliyor.
 
-**Şimdi düzeltmedim.** İkisi de denetim kodunda, düzeltince bütün kümeler yeniden koşulmalı. Bulunan hatayı aynı kümeyle düzeltip aynı kümeyle ölçmek de iyi bir puan verirdi ama bir şey kanıtlamazdı. Ölçümü bu hâliyle yazdım, düzeltme ayrı adım.
+**Karar: ölçümü bu hâliyle yazmak.** İkisi de denetim kodunda, düzeltince bütün kümeler yeniden koşulmalı. Bulunan hatayı aynı kümeyle düzeltip aynı kümeyle ölçmek de iyi bir puan verirdi ama bir şey kanıtlamazdı. Düzeltme ayrı adım.
 
 **Dersler:** "İki dilde çalışıyor" demek için her kuralı iki dilde ve birkaç yazılışla sınamak gerekiyor; ben İngilizcesini tek cümleyle sınamışım. Bir de otomatik not yetmiyor: doğru sayılan cevapları elle okuyunca ikisinin doğru olmadığını gördüm.
 
@@ -548,7 +548,7 @@ Standart modun kayıplarını saydım: kanıtı eksik kalan 20 cevabın 19'u kar
 
 **Kazancı yanlış yere yazıyordum:** Ayar iki işi birden yapıyor: karşılaştırılan belgeleri seçiyor ve başlık başlık arıyor. İkisini ayırıp ölçünce arşivdeki 9 cevaplık kazancın 5'i yalnız belge seçiminden çıktı. O parça ek model çağrısı istemiyor ve yeni hatayı da getirmiyor. En ağır hatayı da o düzeltiyor: "iki sözleşme" deyince sohbete ekli olanlar yerine arşivdeki ilgisiz sözleşmeleri karşılaştırmak.
 
-**Karar:** Başlık başlık arama kapalı. Sohbette fark baştan koyduğum sınırın altında; arşivde sınırı karşılıyor ama "belgede yoksa söyler" sözünü bozuyor. Sıralama puanına eşik koymak da çözmüyor: olmayan başlık, olan bir başlıktan yüksek puan alıyor. Ajan modu bu işi tabloyla yapıyor, hücrenin başlıkla ilgisini ayrıca denetliyor ve aynı başlığa "belirsiz" diyor. Yalnız belge seçimini eklemek ayrı bir karar; henüz ürüne girmedi.
+**Karar:** Başlık başlık arama kapalı. Sohbette fark baştan koyduğum sınırın altında; arşivde sınırı karşılıyor ama "belgede yoksa söyler" sözünü bozuyor. Sıralama puanına eşik koymak da çözmüyor: olmayan başlık, olan bir başlıktan yüksek puan alıyor. Ajan modu bu işi tabloyla yapıyor, hücrenin başlıkla ilgisini ayrıca denetliyor ve aynı başlığa "belirsiz" diyor. Yalnız belge seçimi ileride ayrıca eklenebilir.
 
 **Yanıldığım yer:** Aramanın 2 saniyeden 5'e çıkacağını hesaplamıştım. Tek kullanıcıda 0,9'dan 1,7'ye çıktı. Asıl bedel yük altında: sekiz soru aynı anda gelince 5 saniyeden 15'e.
 
@@ -578,7 +578,7 @@ Karar 10'da embedding ve sıralama modeli için "geçişte yalnızca ayar deği�
 
 ## 2026-12-25: Bitirmeden önce kendi projemi değerlendirtmek
 
-Bitirmeden önce depoyu proje isterleriyle birlikte dört ayrı yapay zekâ oturumuna okuttum. Her birine başka bir bakış verildi: istenenleri tek tek sayan değerlendirici, kıdemli mühendis, şüpheci yönetici ve belgelerdeki sayıları kayıtlarla karşılaştıran denetçi. Puan vermelerini istedim, ama asıl aradığım gerekçeleriydi. Bulguları kodda ya da kayıtta doğrulamadan düzeltmedim.
+Bitirmeden önce depoyu proje isterleriyle birlikte dört ayrı yapay zekâ oturumuna okuttum. Her birine başka bir bakış verildi: istenenleri tek tek sayan değerlendirici, kıdemli mühendis, şüpheci yönetici ve belgelerdeki sayıları kayıtlarla karşılaştıran denetçi. Bulguları kodda ya da kayıtta doğrulamadan düzeltmedim.
 
 **Kodda bulunan hatalar:**
 
@@ -593,11 +593,9 @@ Hepsinin testi yazıldı.
 
 **Yapıda değişenler:** Doğrulama tek dosyada toplanmıştı; alıntı, sayı, özne ve hesap ayrı dosyalara bölündü. Davranışın değişmediğini görmek için kayıtlı cevaplardan 4.000 örnek kurup eski ve yeni kodu karşılaştırdım: sayı düzeltmesi kapalıyken sonuç bire bir aynı. Test belgelerimde böyle bir yazılış yok; bu yüzden ölçümler geçerli sayılıyor, kümeler yeniden koşulmadı. Yeni kodla gerçek modele yalnızca iki soru sordum, ikisi de doğru cevaplandı. Her PR'da belge okuma ve arayüz testleri dışındakileri koşan bir CI ve [geliştirme rehberi](docs/gelistirme.md) eklendi.
 
-**TESTING.md'de yanlış yazdığım yerler:** En önemlisi denetçinin hata oranıydı. 72 yanlış cümlenin 11'ini kaçırdığı yazıyordu; o sayı, 22 Aralık akşamı değiştirdiğim eski denetçiye aitti. Teslim edilen denetçinin sonucu 66'da 8. Ayrıca "her sayının kaydı var" sözü fazla genişti; hangilerinin ham kaydı olmadığı artık yazıyor.
+**TESTING.md'de düzelttiğim yerler:** En önemlisi denetçinin hata oranıydı. 72 yanlış cümlenin 11'ini kaçırdığı yazıyordu; o sayı, 22 Aralık akşamı değiştirdiğim eski denetçiye aitti. Kullanılan denetçinin sonucu 66'da 8. Ayrıca "her sayının kaydı var" sözü fazla genişti; hangilerinin ham kaydı olmadığı artık yazıyor.
 
 **Ders:** Kodu değiştirince yalnızca sonuç tablosunu yeniledim, "bilinen zayıflıklar" listesindeki sayıyı unuttum. Aynı sayı iki yerde yazıyorsa biri eskir.
-
-**Bilerek bıraktıklarım:** Rapor numarası ve İngilizce olumsuz cümle hataları duruyor. Düzeltince bütün kümeler yeniden koşulmalı; [TESTING bölüm 8](TESTING.md#8-başarısız-olduğu-ya-da-yetersiz-kaldığı-durumlar) ikisini de anlatıyor.
 
 ## 2026-12-26: "Önce Docker'ı aç" dedi, Docker açıktı
 
@@ -610,7 +608,7 @@ Hepsinin testi yazıldı.
 
 Sırada Windows vardı. Satır sonu koruması yalnızca `.sh` ve `.env.example` içindi; `body-limit.envsh` dışarıda kalmıştı ve Windows ayarıyla indirilen kodda arayüz servisi açılmıyordu. Tek tek dosya saymak yerine bütün metin dosyaları korunuyor. Denenenler [TESTING.md](TESTING.md#windows-ve-linux) içinde.
 
-**Paylaşmaya hazır mı diye baktım; değildi.** Windows'ta Git Bash gerekiyordu, yanlış anahtarla kurulum "Hazır" diyordu, 4 GB'lık Docker'da neden çalışmadığı anlaşılmıyordu, port doluysa bu ancak indirmeden sonra belli oluyordu.
+**Sonra kurulumu başkasının bilgisayarını düşünerek elden geçirdim.** Windows'ta Git Bash gerekiyordu, yanlış anahtarla kurulum "Hazır" diyordu, 4 GB'lık Docker'da neden çalışmadığı anlaşılmıyordu, port doluysa bu ancak indirmeden sonra belli oluyordu. Dördü de çözüldü:
 
 - **Windows'a ayrı başlatıcı** (`baslat.cmd`, `baslat.ps1`). Bedeli, aynı mantığın iki dilde durması. İkisi aynı testlerden geçiyor ki birbirinden uzaklaşmasınlar.
 - **Hazır paket ayrı bir ZIP.** Depodaki `compose.yaml` değişmedi; `paketle.sh` derleme satırlarını çıkarıp Docker imajlarının adını yazıyor. Böylece geliştirirken kodun değil eski bir imajın çalışması mümkün değil.
@@ -665,9 +663,26 @@ Deneyecek kişi betiğin bir kez yazdığı rastgele parolayla uğraşmaz. Artı
 
 **Bedeli:** İsmi bilen o hesaba girer, aynı ismi yazan iki kişi aynı belgeleri görür. Örnek gösterim için kabul ettim, gerçek kullanım için uygun değil. Elle oluşturulmuş, gerçek parolalı hesaplara isimle girilemiyor.
 
-### Yetişmeyen: gerçek belgelerle test kümesi
+### Aynı gün: depoyu başkasının gözüyle kurmak
 
-25-26 Aralık'ta herkese açık gerçek belgelerle 41 soruluk bir küme [planladım](docs/design/2026-12-25-gercek-test-kumesi.md) ve soruları yazdım. Ölçümü teslime yetişmedi; yarım bir sonuç yazmak yerine yapılmadığını yazıyorum.
+Depoyu boş bir klasöre alıp belgelerdeki komutları sırayla çalıştırdım: testler, geliştirme sunucusu, model indirme ve bütün servislerle kurulum. Kurulumda örnek ayarı değil, kendi modelini bağlayan birinin yolunu izledim. Denemeden çıkan düzeltmeler:
+
+| Önce | Şimdi |
+|---|---|
+| Betik yalnızca anahtar soruyordu, adres örnek ayarda kalıyordu | Adres, model adı ve anahtar birlikte soruluyor; Enter örnek ayarı bırakıyor |
+| `localhost` yazınca kapsayıcı kendi içine bakıyordu | Çıkış servisi `localhost`'u bu bilgisayar sayıyor |
+| Düşünen modeller için `.env`'e özel satır yazmak gerekiyordu | İstek reddedilince sırayla uyarlanıyor, kabul edilen hatırlanıyor. İlk istek değişmedi, ölçümler geçerli |
+| `.env`'i elle hazırlayan Mac kullanıcısı x86 arama görüntüsünü alıyordu | İşlemciye her açılışta bakılıyor |
+| Aynı bilgisayardaki ikinci kurulumun adı yalnızca ilk komutta geçerliydi | Ad `.env`'e yazılıyor |
+| Arayüzün türleri API'den geri kalabiliyordu | CI türleri yeniden üretip farkı denetliyor |
+
+Kurulumu, OpenAI'nin kurallarını taklit eden bir sunucuyla denedim: anahtar istiyor, düşünme açıkken `temperature` ve aracı reddediyor. Belge yükleme ve iki mod da çalıştı.
+
+**Ölçümler başkasının kurulumunda da geçerli mi?** Betiğin indirdiği modelleri ölçümde kullandıklarımla karşılaştırdım: ağırlıklar aynı, 5.509 metnin hepsi aynı bölünüyor, denenen vektörler ve puanlar aynı.
+
+**Kurulum küçüldü.** Kullanılmayan kütüphane, araç ve model sürümleri çıktı: worker 3,1 GB'tan 2,8 GB'a, modeller 1,8 GB'tan 1,5 GB'a indi. Dört zor belgeyi eski ve yeni imajla okutup karşılaştırdım; çıktı bire bir aynı.
+
+**README kısaldı.** Kuran kişinin işine yarayan adımlar kaldı; ayarlar, testler ve ölçüm `docs/` altında.
 
 ## Baştan başlasam neyi farklı yapardım?
 

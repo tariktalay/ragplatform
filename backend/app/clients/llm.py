@@ -1,11 +1,14 @@
 """Dil modeli istemcisi. OpenAI'nin Chat Completions arayüzünü sunan her adresle konuşur.
 
 Modelden istenenler: JSON yanıt (her cevap), araç çağrısı (ajan modu), görüntü girişi (okunamayan sayfalar).
-JSON biçimini sunucular farklı destekler; reddedilirse sıradaki biçime geçilir. Bir model uygun mu: python -m evaluation.model_check
+Sunucuların kabul ettiği JSON biçimi ve alanlar farklıdır; istek reddedilirse sıradaki denenir, kabul edilen hatırlanır.
+Bir model uygun mu: python -m evaluation.model_check
 """
 
 import asyncio
 import json
+import logging
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any, Literal, TypeVar
 
@@ -15,7 +18,10 @@ from pydantic import BaseModel, ValidationError
 
 from app.config import Settings
 
-T = TypeVar("T", bound=BaseModel)
+log = logging.getLogger(__name__)
+
+M = TypeVar("M", bound=BaseModel)
+T = TypeVar("T")
 Pool = Literal["chat", "agent", "vision"]
 Role = Literal["main", "helper", "verifier"]
 
@@ -87,6 +93,19 @@ def strict_schema(node: Any) -> Any:
 _FORMATS: dict[Role, tuple[str, ...]] = {"main": ("json_schema", "prompt"), "verifier": ("json_schema", "prompt"),
                                          "helper": ("json_object", "json_schema", "prompt")}
 
+# İlki ölçümlerin yapıldığı istektir. OpenAI'nin düşünen modelleri temperature'ı ve araçları ancak düşünme kapalıyken kabul eder;
+# düşünmesi kapatılamayan modele temperature hiç gönderilmez (None alanı istekten çıkarır).
+_ADJUSTMENTS: tuple[dict[str, Any], ...] = ({}, {"reasoning_effort": "none"}, {"temperature": None})
+
+
+def _adjusted(extra: dict[str, Any]) -> list[dict[str, Any]]:
+    """Kullanıcının .env'e yazdığı alan hep geçerlidir; uyarlama onu değiştirmez."""
+    out: list[dict[str, Any]] = []
+    for change in _ADJUSTMENTS:
+        if (fields := change | extra) not in out:
+            out.append(fields)
+    return out
+
 
 def _with_schema(messages: list[dict], schema: dict) -> list[dict]:
     """Şemayı sistem mesajının sonuna ekler; bazı modeller ikinci bir sistem mesajını kabul etmez."""
@@ -109,8 +128,8 @@ class LLM:
             return openai.AsyncOpenAI(base_url=base_url, api_key="gateway", http_client=http, max_retries=0)
 
         extra = json.loads(settings.llm_extra_body or "{}")
-        self._extra = {"main": extra, "verifier": extra,
-                       "helper": json.loads(settings.helper_extra_body or "{}") if settings.helper_model else extra}
+        self._extras = {"main": _adjusted(extra), "verifier": _adjusted(extra),
+                        "helper": _adjusted(json.loads(settings.helper_extra_body or "{}") if settings.helper_model else extra)}
         self._formats = dict(_FORMATS)
         main = client(settings.llm_base_url)
         self._targets = {
@@ -120,9 +139,24 @@ class LLM:
             "verifier": (main, settings.verifier_model or settings.llm_model),
         }
 
-    async def _create(self, role: Role, pool: Pool, timeout: float, attempts: int, **kwargs):
+    async def _accepted(self, role: Role, ask: Callable[[dict[str, Any]], Awaitable[T]]) -> T:
+        """Sunucu isteği reddettikçe sıradaki uyarlamayla yeniden sorar; kabul edileni sonraki istekler için hatırlar."""
+        extras = self._extras[role]
+        for i, extra in enumerate(extras):
+            try:
+                answer = await ask(extra)
+            except RequestRefused:
+                if i == len(extras) - 1:
+                    raise
+                continue
+            if i:
+                log.warning("model refused the usual request, role=%s now uses %s", role, extra)
+                self._extras[role] = extras[i:]
+            return answer
+        raise AssertionError("en az bir istek vardır")
+
+    async def _create(self, role: Role, pool: Pool, timeout: float, attempts: int, extra: dict[str, Any], **kwargs):
         client, model = self._targets[role]
-        extra = self._extra[role]
         kwargs = {k: v for k, v in kwargs.items() if k not in extra}
         extra_body = {k: v for k, v in extra.items() if v is not None}
         for attempt in range(1, attempts + 1):
@@ -143,12 +177,15 @@ class LLM:
                 if attempt == attempts:
                     raise ModelUnavailable("Modele ulaşılamadı") from e
 
-    async def structured(self, messages: list[dict], schema: type[T], *, pool: Pool, role: Role = "main",
-                         timeout: float = 60) -> tuple[T, Usage]:
+    async def structured(self, messages: list[dict], schema: type[M], *, pool: Pool, role: Role = "main",
+                         timeout: float = 60) -> tuple[M, Usage]:
+        return await self._accepted(role, lambda extra: self._any_format(messages, schema, pool, role, timeout, extra))
+
+    async def _any_format(self, messages: list[dict], schema: type[M], pool: Pool, role: Role, timeout: float, extra: dict[str, Any]) -> tuple[M, Usage]:
         choices = self._formats[role]
         for i, form in enumerate(choices):
             try:
-                result = await self._structured(messages, schema, form, pool, role, timeout)
+                result = await self._structured(messages, schema, form, pool, role, timeout, extra)
             except RequestRefused:
                 if form == choices[-1]:
                     raise
@@ -157,7 +194,8 @@ class LLM:
             return result
         raise AssertionError("en az bir biçim vardır")
 
-    async def _structured(self, messages: list[dict], schema: type[T], form: str, pool: Pool, role: Role, timeout: float) -> tuple[T, Usage]:
+    async def _structured(self, messages: list[dict], schema: type[M], form: str, pool: Pool, role: Role, timeout: float,
+                          extra: dict[str, Any]) -> tuple[M, Usage]:
         usage, messages, request = Usage(), list(messages), {}
         if form == "json_object":
             request["response_format"] = {"type": "json_object"}
@@ -169,7 +207,7 @@ class LLM:
                 messages = _with_schema(messages, strict)
         tries = 1 if role == "helper" else 2
         for _ in range(tries):
-            response = await self._create(role, pool, timeout, tries, messages=messages, **request, temperature=0)
+            response = await self._create(role, pool, timeout, tries, extra, messages=messages, **request, temperature=0)
             usage += _usage(response)
             content = response.choices[0].message.content or ""
             if form == "prompt" and "{" in content:  # zorlanmayan yanıtın çevresinde açıklama ya da ``` olabilir
@@ -183,7 +221,7 @@ class LLM:
         raise InvalidModelOutput(error)
 
     async def with_tools(self, messages: list[dict], tools: list[dict], *, pool: Pool, timeout: float = 60) -> ToolTurn:
-        response = await self._create("main", pool, timeout, 2, messages=messages, tools=tools, temperature=0)
+        response = await self._accepted("main", lambda extra: self._create("main", pool, timeout, 2, extra, messages=messages, tools=tools, temperature=0))
         message = response.choices[0].message
         calls = []
         for call in message.tool_calls or []:
@@ -200,6 +238,6 @@ class LLM:
         return ToolTurn(raw, calls, _usage(response))
 
     async def read_image(self, prompt: str, image_url: str, *, timeout: float = 90) -> tuple[str, Usage]:
-        response = await self._create("main", "vision", timeout, 2, messages=[{"role": "user", "content": [
+        response = await self._create("main", "vision", timeout, 2, self._extras["main"][0], messages=[{"role": "user", "content": [
             {"type": "text", "text": prompt}, {"type": "image_url", "image_url": {"url": image_url}}]}])
         return response.choices[0].message.content or "", _usage(response)

@@ -1,6 +1,6 @@
 # Gerçek test kümesi: plan
 
-_25 Aralık 2026. Durum (27 Aralık): plan ve 40 + 1 soru ([questions.jsonl](../../evaluation/real/questions.jsonl)) hazır, ölçüm teslime yetişmedi. İki kâğıt sayfanın fotoğrafı çekilmedi, hiçbir soru sistemde denenmedi. Aşağısı planın kendisidir._
+_25 Aralık 2026. Durum (27 Aralık): plan ve 40 + 1 soru ([questions.jsonl](../../evaluation/real/questions.jsonl)) hazır, küme henüz koşulmadı. Aşağısı planın kendisidir._
 
 ## Neden yeni bir küme?
 

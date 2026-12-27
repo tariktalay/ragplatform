@@ -62,8 +62,8 @@ async def test_a_ranking_model_whose_scores_do_not_fit_the_threshold_is_noticed(
     assert not result["Sıralama modeli"] and result["Arama modeli"]
 
 
-@pytest.mark.parametrize("field, lost", [("tools", {"Ajan modu"}), ("temperature", {"Standart mod", "Ajan modu"})])
-async def test_an_unsupported_field_is_reported_for_the_jobs_that_need_it(monkeypatch, field, lost):
+@pytest.mark.parametrize("field, lost", [("tools", {"Ajan modu"}), ("temperature", set())])
+async def test_an_unsupported_field_costs_only_the_jobs_that_can_not_do_without_it(monkeypatch, field, lost):
     result = await outcomes(monkeypatch, lambda body: field in body)
     assert {name for name in ("Standart mod", "Ajan modu") if not result[name]} == lost
 

@@ -208,7 +208,7 @@ async def test_format_is_not_blamed_when_every_form_is_refused():
     for _ in range(2):
         with pytest.raises(ModelUnavailable):
             await client.structured(MESSAGES, Reply, pool="chat")
-    assert formats(server) == ["json_schema", "yok"] * 2
+    assert formats(server) == ["json_schema", "yok"] * 3 * 2  # üç uyarlamanın her biri iki biçimle denenir
 
 
 async def test_broken_output_in_the_prompt_form_still_gets_one_correction():
@@ -228,3 +228,43 @@ async def test_second_attempt_waits_a_little(monkeypatch):
     server = Server(httpx.ConnectError("yok"), reply(GOOD))
     result, _ = await llm(server).structured(MESSAGES, Reply, pool="chat")
     assert result.items and len(waits) == 1 and 0.5 <= waits[0] <= 3
+
+
+class Strict:
+    """OpenAI'nin düşünen modelleri gibi: düşünme açıkken temperature ve araç kabul etmez. can_stop: düşünme kapatılabiliyor mu?"""
+
+    def __init__(self, can_stop: bool):
+        self.can_stop, self.requests = can_stop, []
+
+    async def __call__(self, request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        self.requests.append(body)
+        stopped = body.get("reasoning_effort") == "none"
+        refused = "temperature" in body and not stopped or stopped and not self.can_stop or self.can_stop and "tools" in body and not stopped
+        return httpx.Response(400, json={"error": "x"}) if refused else reply(GOOD)
+
+
+@pytest.mark.parametrize("can_stop", [True, False])
+async def test_thinking_model_works_without_extra_settings(can_stop):
+    server = Strict(can_stop)
+    client = llm(server)
+    assert (await client.structured(MESSAGES, Reply, pool="chat"))[0].items
+    assert server.requests[-1]["response_format"]["type"] == "json_schema"  # biçim suçlanıp bırakılmaz
+    before = len(server.requests)
+    await client.with_tools(MESSAGES, TOOL, pool="agent")
+    await client.structured(MESSAGES, Reply, pool="chat")
+    assert len(server.requests) == before + 2  # kabul edilen istek hatırlanır, her soruda yeniden aranmaz
+
+
+async def test_the_users_own_setting_is_never_replaced():
+    server = Strict(can_stop=True)
+    with pytest.raises(ModelUnavailable):
+        await llm(server, llm_extra_body='{"temperature": 1, "reasoning_effort": "high"}').with_tools(MESSAGES, TOOL, pool="agent")
+    assert [(b["temperature"], b["reasoning_effort"]) for b in server.requests] == [(1, "high")]
+
+
+async def test_refused_image_is_sent_once():
+    server = Server(httpx.Response(400, json={"error": "x"}))
+    with pytest.raises(ModelUnavailable):
+        await llm(server).read_image("oku", "data:image/png;base64,AA==")
+    assert len(server.requests) == 1

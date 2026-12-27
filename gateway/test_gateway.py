@@ -196,3 +196,21 @@ async def test_full_search_pool_does_not_block_chat(tmp_path):
         assert not any(t.done() for t in search)
         release.set()
         assert all(r.status_code == 200 for r in await asyncio.gather(*search))
+
+
+@pytest.mark.parametrize("written, asked", [
+    ("http://localhost:11434/v1", "http://host.docker.internal:11434/v1/chat/completions"),
+    ("http://127.0.0.1:8000/v1/", "http://host.docker.internal:8000/v1/chat/completions"),
+    ("https://localhost.example.com/v1", "https://localhost.example.com/v1/chat/completions"),
+])
+async def test_localhost_means_the_users_computer(written, asked, tmp_path):
+    """Kapsayıcının içinde localhost kapsayıcının kendisidir; .env'e yazan ise kendi bilgisayarındaki modeli kasteder."""
+    seen = []
+
+    async def handler(request):
+        seen.append(str(request.url))
+        return httpx.Response(200, json=OK)
+
+    async with make(handler, tmp_path, llm_base_url=written) as c:
+        assert (await c.post("/llm/v1/chat/completions", json=BODY)).status_code == 200
+    assert seen == [asked]
