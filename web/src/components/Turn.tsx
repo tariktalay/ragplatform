@@ -16,6 +16,11 @@ export function Turn({ question, answer, live, waitingFor, last, source, onSourc
   const asked = question.content as unknown as QuestionContent
   return (
     <article className="mesaj">
+      {!!asked.documents?.length && (
+        <ul className="ekler soru-ekleri" aria-label="Soruyla eklenen belgeler">
+          {asked.documents.map((d) => <li className="ek" key={d.id}><Icon name="document" size={16} /><span>{d.name}</span></li>)}
+        </ul>
+      )}
       <div className="soru-satiri">
         <p className="soru"><span className="gizli">Sen: </span>{asked.text}</p>
         {last && <button type="button" className="simge" onClick={onEdit} aria-label="Soruyu düzenle" title="Soruyu düzenle"><Icon name="write" size={16} /></button>}

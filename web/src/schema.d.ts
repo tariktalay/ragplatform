@@ -498,6 +498,11 @@ export interface components {
              * @default false
              */
             agent: boolean;
+            /**
+             * Documents
+             * @default []
+             */
+            documents: string[];
             /** Replaces */
             replaces?: string | null;
         };

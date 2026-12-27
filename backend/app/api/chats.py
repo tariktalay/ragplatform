@@ -30,6 +30,7 @@ class NewQuestion(BaseModel):
     text: Annotated[str, Field(max_length=4000), AfterValidator(_question)]
     wide: bool = False
     agent: bool = False
+    documents: Annotated[list[UUID], Field(max_length=50)] = []  # bu soruyla eklenenler; yalnızca gösterilir, aramayı etkilemez
     replaces: UUID | None = None  # düzenlenen ya da yeniden denenen sorunun koşusu; eski soru ve cevabı kalkar
 
 
@@ -188,8 +189,13 @@ async def ask(chat_id: UUID, body: NewQuestion, user: CurrentUser, db: Db) -> St
             # clock_timestamp: aynı sohbetin soruları kilit sırasıyla sıralanır, işlem başlangıcıyla değil.
             """INSERT INTO runs (user_id, conversation_id, question, wide, agent, created_at) VALUES (%s, %s, %s, %s, %s, clock_timestamp())
                RETURNING id""", (user.id, chat_id, body.text, body.wide, body.agent))).fetchone())[0]
+        added = await (await c.execute(
+            """SELECT d.id, d.name FROM conversation_documents cd JOIN documents d ON d.id = cd.document_id
+               WHERE cd.conversation_id = %(chat)s AND d.id = ANY(%(ids)s) ORDER BY array_position(%(ids)s, d.id)""",
+            {"chat": chat_id, "ids": body.documents})).fetchall()
+        content = {"text": body.text, "wide": body.wide, "agent": body.agent, "documents": [{"id": str(i), "name": name} for i, name in added]}
         await c.execute("INSERT INTO messages (conversation_id, user_id, run_id, role, content, created_at) VALUES (%s, %s, %s, 'user', %s, clock_timestamp())",
-                        (chat_id, user.id, run, Jsonb({"text": body.text, "wide": body.wide, "agent": body.agent})))
+                        (chat_id, user.id, run, Jsonb(content)))
         await audit(c, user.id, "question", run, wide=body.wide, agent=body.agent)
         await c.execute("SELECT pg_notify('runs', '')")
     return Started(run_id=run)

@@ -122,6 +122,8 @@ td.yok span { padding: 1px 6px; background: var(--zemin); font-weight: 400; }
 .ek span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ek small { color: var(--kursun); white-space: nowrap; }
 .ek .simge { min-width: 26px; min-height: 26px; }
+.soru-ekleri { justify-content: flex-end; padding: 0 0 8px; }
+.soru-ekleri .ek { padding-right: 12px; }
 .ek.hata, .ek.hata small, .hata-metni { color: var(--hata); }
 textarea { display: block; field-sizing: content; width: 100%; height: auto; min-block-size: calc(1lh + 20px); max-block-size: 9lh; padding: 14px 18px 6px; border: 0; background: none; resize: none; }
 textarea:focus-visible { outline: none; }
@@ -134,8 +136,14 @@ textarea::placeholder, .ara::placeholder { color: var(--kursun); opacity: 1; }
 .gonder:disabled { background: var(--dolgu); color: var(--kursun); cursor: default; }
 .dugme:disabled { opacity: .6; cursor: default; }
 .ne-olacak { padding: 8px 16px 0; text-align: center; font-size: .88rem; color: var(--kursun); }
+.bag { padding: 0; border: 0; background: none; color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; }
+.bag:hover { color: var(--murekkep); }
 .ne-olacak.uyari { color: var(--hata); font-weight: 600; }
 
+#sohbet-belgeleri { position-area: block-start; max-width: min(420px, 90vw); max-height: 300px; overflow-y: auto; margin-bottom: 8px; inset: auto; }
+#sohbet-belgeleri .ek { max-width: none; background: none; }
+#sohbet-belgeleri .simge { margin-left: auto; }
+@supports not (position-area: block-start) { #sohbet-belgeleri { position: fixed; inset: auto auto 50px 50%; translate: -50% 0; } }
 .acilir { margin: 0; padding: 6px; min-width: 250px; border: 1px solid var(--cizgi); border-radius: 14px; background: var(--yuzey); color: inherit; box-shadow: 0 8px 28px rgb(0 0 0 / .16); }
 #ek-menu { position-area: block-start span-inline-end; margin-bottom: 8px; inset: auto; }
 @supports not (position-area: block-start) { #ek-menu { position: fixed; inset: auto auto 130px 50%; } }

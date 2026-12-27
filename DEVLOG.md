@@ -653,6 +653,12 @@ Aynı resme aynı soruyu iki kez sordum. İlki doğru cevaplandı, ikincisi "yal
 
 **Bekleme görünür oldu.** Belge işlenirken sorulan soru zaten sırada bekliyordu, ama yalnızca düz bir yazı vardı. Artık belge adının ve sorunun yanında dönen işaret var.
 
+### Ek kutuda kalınca yeniden gönderiliyor gibi duruyordu
+
+Belge ekleyip soru sorunca ek, soru kutusunda kalıyordu; her soruda yeniden yükleniyormuş gibi görünüyordu. Open WebUI eki sorunun üstüne taşıyor, belge de sohbette geçerli kalıyor. Bizde arama zaten öyle çalışıyordu, yalnızca gösterim yanlıştı.
+
+**Karar:** Ek artık sorusunun üstünde duruyor. Open WebUI sohbetin belgelerini ayrı bir panelde tutuyor; ben kutunun altındaki "Sohbetteki 2 belgede aranır" yazısına bağladım, çünkü burada cevabın hangi belgelerden geldiği ürünün asıl sözü. Her soruya onunla eklenen belgelerin adı yazılıyor. Eski sorularda bu bilgi yok; o sohbetlerde belge yalnızca listede görünüyor.
+
 ## Baştan başlasam neyi farklı yapardım?
 
 - **Büyük arşivle başlardım.** 13 belgede her ayar aynı sonucu verdi. Ayırt edici ölçüm ancak 150 dolgu belgeden sonra mümkün oldu; ondan önce yaptığım ayar denemeleri boşa gitti.
