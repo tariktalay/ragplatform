@@ -1,6 +1,6 @@
 # Gerçek test kümesi: plan
 
-_25 Aralık 2026. Durum: plan onaylandı. 40 + 1 soru ([questions.jsonl](../../evaluation/real/questions.jsonl)), 33/40 sınırı ve uydurma tanımı 26 Aralık'ta onaylandı. Kilit için iki fotoğraf ve kullanıcının kendi soruları bekleniyor. Hiçbir soru sistemde denenmedi, ölçüm yapılmadı._
+_25 Aralık 2026. Durum (27 Aralık): plan ve 40 + 1 soru ([questions.jsonl](../../evaluation/real/questions.jsonl)) hazır, ölçüm teslime yetişmedi. İki kâğıt sayfanın fotoğrafı çekilmedi, hiçbir soru sistemde denenmedi. Aşağısı planın kendisidir._
 
 ## Neden yeni bir küme?
 
@@ -30,8 +30,8 @@ Hepsi herkese açık belgeler. İki kâğıt sayfanın içeriği uydurma olacak,
 | `BRSA_Main_Indicators_2026_June.pdf` | EN | 47 | Grafik ağırlıklı belge | Hayır, adresten |
 | `BRSA_Information_Systems_Regulation.pdf` | EN | 66 | Uzun ve düz kural metni | Hayır, adresten |
 | `NASA_Fastener_Design_Manual.pdf` | EN | 100 | 1990 kâğıdının taraması. 41. sayfadan itibaren 55 sayfada metin katmanı yok, görülen örnekler yan yatmış tablo | Evet |
-| Kaşeli ve imzalı dilekçe, telefon fotoğrafı | TR | 1 | Gerçek fotoğraf | Evet |
-| Elle doldurulmuş bakım formu, telefon fotoğrafı | EN | 1 | Gerçek fotoğraf, el yazısı | Evet |
+| Kaşeli ve imzalı dilekçe, telefon fotoğrafı | TR | 1 | Gerçek fotoğraf | Hayır, çekilmedi |
+| Elle doldurulmuş bakım formu, telefon fotoğrafı | EN | 1 | Gerçek fotoğraf, el yazısı | Hayır, çekilmedi |
 
 - **Kanun belgesi kesildi.** Resmî Gazete'nin 64 sayfasından yalnızca ilk 29'u alındı. Kanun orada bitiyor; 34. sayfadan itibaren kişi adları geçen mahkeme ilanları var. 29. sayfanın altında başka iki kanunun başı da görünüyor. Kesilen dosyanın metni aslıyla aynı.
 - **BDDK dosyaları depoya konmaz.** Sitenin kullanım şartları yalnızca kaynak göstererek kısmi alıntıya izin veriyor. Depoda adres ve dosya özeti durur, dosyayı betik indirir. BDDK adresleri değişebiliyor; özet tutmazsa betik durur.
@@ -145,7 +145,7 @@ Bu turun puanı ayrı yazılır, 40 sorunun puanına katılmaz. Dolgu belgeler k
 | Ölçüt | Sınır |
 |---|---|
 | Uydurma, cevapsız soruda ve cevabın içinde | 0 |
-| Doğru cevap, standart ve ajan, her koşuda | en az 33/40 (ilk sınır 29/36'ydı; dört soru eklenince oran korunup yukarı yuvarlandı; kullanıcının soruları eklenince de aynı oran uygulanır) |
+| Doğru cevap, standart ve ajan, her koşuda | en az 33/40 (ilk sınır 29/36'ydı; dört soru eklenince oran korunup yukarı yuvarlandı; yeni soru eklenirse de aynı oran uygulanır) |
 | Cevapta doğru sayfa | en az %90 |
 
 Resim ve grafik soruları da puana girer. Koda göre resmin içindeki yazı büyük olasılıkla aramaya girmiyor; bu sorularda kayıp bekliyorum. Sonuç ne çıkarsa çıksın TESTING.md'ye olduğu gibi yazılır.
@@ -159,13 +159,11 @@ Resim ve grafik soruları da puana girer. Koda göre resmin içindeki yazı büy
 | Okunamayan taranmış sayfaların görsel modele gitmesi (yüklerken, bir kez) | en çok 0,20 |
 | **Toplam** | **en çok 1** |
 
-Yüklemeden ve koşudan önce ayrıca onay alınır. Bugüne kadar yaklaşık 2,65 dolar harcandı; 8 dolarda durulur, sınır 10 dolar.
-
 ## Sıra
 
 1. İki kâğıt sayfanın metni yazılır; basılır, elle doldurulur, fotoğraflanır (JPG ya da PNG). Formdaki "Next check due" alanı bilerek boş bırakılır. Fotoğrafta bir değer farklı çıkarsa beklenen cevap değişmez, sayfa yeniden yazılır.
-2. Sorular ve beklenen cevaplar yazılır. Her sohbette en az iki soru benden gelir. Hiçbiri sistemde denenmez.
-3. Sorular onaylanır ve commit ile kilitlenir.
+2. Sorular ve beklenen cevaplar yazılır. Hiçbiri sistemde denenmez.
+3. Sorular commit ile kilitlenir.
 4. **Kilitten sonra** bilinen iki doğrulama hatası düzeltilir: rapor numarasının aranacak değer sanılması ve İngilizce "not every 2,000 hours" düzeltmesinin tanınmaması. BDDK metinleri "11605 sayılı Karar" gibi numaralarla dolu; sorular bu hatadan kaçacak biçimde seçilmez.
 5. Eski ve yeni kümeler son kodla koşulur, sonuçlar TESTING.md'ye yazılır.
 6. İsteğe bağlı: Projeyi bilmeyen biri arayüzde 15 dakika kendi sorularını sorar. Puana katılmaz, çıkan olduğu gibi yazılır.

@@ -34,7 +34,7 @@ Bu ölçümün sınırları:
 
 - 163 belgeden fazlasında doğruluğu ölçmedim. 30.000 parçaya kadar yalnızca **süreyi** ölçtüm (0,83 saniye).
 - Dolgu belgeler kurgu ve tek tip.
-- Doğru cevap satırlarında sorunun belgesi sohbete ekliydi ve ona sonuçlarda yer ayrılıyordu. Hiçbir belge eklemeden ortak listeden sormayı uçtan uca ölçmedim. [Yeni test kümesi](design/2026-12-25-gercek-test-kumesi.md) bunu iki gerçek belgeyle deneyecek.
+- Doğru cevap satırlarında sorunun belgesi sohbete ekliydi ve ona sonuçlarda yer ayrılıyordu. Hiçbir belge eklemeden ortak listeden sormayı uçtan uca ölçmedim. [Yeni test kümesi](design/2026-12-25-gercek-test-kumesi.md) bunu iki gerçek belgeyle denemek için hazırlandı, henüz koşulmadı.
 - Çok sayıda kullanıcının kişisel belgesi varken arama süresini ölçmedim.
 
 Sayıların kaynağı [TESTING.md](../TESTING.md) bölüm 5 ve [DEVLOG.md](../DEVLOG.md) Görev 7.
@@ -72,7 +72,7 @@ Bunlar öneri, hiçbiri kurulmadı. Sıra, önce belge sayısını azaltmak, son
 |---|---|---|---|---|
 | 1 | **Ekip bazlı paylaşım.** Belge herkese değil, ilgili ekibe açılır | Kişinin aradığı liste küçülür, yetki de düzelir | Yargı | Yeni yetki kuralı ve ekip bilgisinin kurum dizininden gelmesi |
 | 2 | **Herkese açık liste küçük kalır.** Yalnızca yetkili kişi ekler; her belgenin sahibi ve gözden geçirme tarihi olur | Yanlış, eski ve yinelenen belge azalır | Yargı | Birinin bu işi üstlenmesi |
-| 3 | **Geçerli sürüm.** "Bu belge şunun yerini aldı" bilgisi tutulur; eski sürüm ancak sorulunca gelir | Eski kuralın cevap olarak verilmesi önlenir | Yargı; yeni kümede iki BDDK kararıyla sınanacak | Yüklerken bir alan daha |
+| 3 | **Geçerli sürüm.** "Bu belge şunun yerini aldı" bilgisi tutulur; eski sürüm ancak sorulunca gelir | Eski kuralın cevap olarak verilmesi önlenir | Yargı; yeni kümede iki BDDK kararıyla sınanması planlandı | Yüklerken bir alan daha |
 | 4 | **Belge bilgisiyle öncelik.** Tür, tarih ve birimi sistem önerir, ekleyen onaylar. Arama uygun belgeleri öne alır, ötekileri tümüyle elemez | Benzer belgeler birbirinden ayrılır | Birinci ve üçüncü çalışma | Yanlış bilgi yanlış öncelik verir; ölçmek gerekir |
 | 5 | **Önce belge, sonra bölüm.** Arama önce doğru belgeleri seçer, sonra içlerinde arar | Yanlış belgeden gelen cevap azalır | Kendi ölçümüm: 8/24'ten 13/24'e | Belge yanlış seçilirse cevap hiç bulunmaz |
 | 6 | **Sürekli ölçüm.** Sabit bir soru kümesi belge sayısı arttıkça yeniden koşulur | Düşüş kullanıcıdan önce görülür | Kendi ölçümüm: 13 belgede hiçbir ayar farkı görünmüyordu, 163'te göründü | Soru kümesini güncel tutmak |
