@@ -48,8 +48,8 @@ def install(request, tmp_path):
         clean = {k: v for k, v in os.environ.items() if k not in ("WEB_PORT", "COMPOSE_PROJECT_NAME", "DENETIMSIZ")}
         if WINDOWS:  # kurulu Docker Desktop'ı açmasın
             clean["LOCALAPPDATA"] = clean["PROGRAMFILES"] = str(tmp_path)
-        done = subprocess.run(command, cwd=folder, stdin=subprocess.DEVNULL, capture_output=True, timeout=120,
-                              env=clean | {"PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}", "SAHTE_GUNLUK": str(log), "CI": "1", **env})
+        run.env = clean | {"PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}", "SAHTE_GUNLUK": str(log), "CI": "1", **env}
+        done = subprocess.run(command, cwd=folder, stdin=subprocess.DEVNULL, capture_output=True, timeout=120, env=run.env)
         return done.returncode, (done.stdout + done.stderr).decode("utf-8", "replace")
 
     run.folder, run.log = folder, log
@@ -89,6 +89,20 @@ def test_second_run_keeps_settings(install):
 def test_arm_gets_arm_search_image(install):
     install(SAHTE_ISLEMCI="aarch64")
     assert install.setting("TEI_TAG") == "cpu-arm64-1.10"
+
+
+def test_arm_gets_arm_search_image_with_a_hand_made_env(install):
+    """.env'i önceden kendisi hazırlayan da doğru görüntüyü almalı."""
+    install()
+    assert install.setting("TEI_TAG") == "cpu-1.10"
+    install(SAHTE_ISLEMCI="aarch64")
+    assert install.setting("TEI_TAG") == "cpu-arm64-1.10"
+
+
+def test_second_install_keeps_its_own_name(install):
+    """Ad yalnızca ilk komutta kalsaydı sonraki docker compose komutları öteki kurulumun servislerine giderdi."""
+    assert install(COMPOSE_PROJECT_NAME="belge-yeni")[0] == 0
+    assert install.setting("COMPOSE_PROJECT_NAME") == "belge-yeni"
 
 
 def test_package_pulls_instead_of_building(install):
@@ -135,6 +149,27 @@ def test_busy_port_moves_to_a_free_one(install):
         code, out = install()
     assert code == 0 and int(install.setting("WEB_PORT")) > port
     assert f"http://localhost:{install.setting('WEB_PORT')}" in out
+
+
+@pytest.mark.skipif(WINDOWS, reason="pty yok")
+@pytest.mark.parametrize("typed, expected", [
+    (["http://localhost:9/v1/chat/completions", "", "qwen3:8b", ""], ("http://localhost:9/v1", "qwen3:8b", "")),  # yerel model: anahtarsız; boş model adı yeniden sorulur
+    (["", "", "yok"], None),  # Enter: örnek ayar olduğu gibi kalır
+])
+def test_first_run_asks_for_address_model_and_key(install, typed, expected):
+    import pty
+
+    install()  # klasörü ve sahte docker'ı hazırlar
+    (install.folder / ".env").unlink()
+    example = (ROOT / ".env.example").read_text(encoding="utf-8")
+    (install.folder / ".env.example").write_text(example.replace("WEB_PORT=8080", f"WEB_PORT={free_port()}"), encoding="utf-8")
+    ours, theirs = pty.openpty()
+    run = subprocess.Popen(["sh", "baslat.sh"], cwd=install.folder, env=install.env, stdin=theirs, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    os.write(ours, "".join(line + "\n" for line in typed).encode())
+    out = run.communicate(timeout=60)[0].decode()
+    assert run.returncode == 0 and "Hazır:" in out, out
+    sample = tuple(re.search(f"(?m)^{n}=(.*)$", example).group(1) for n in ("LLM_BASE_URL", "LLM_MODEL"))
+    assert tuple(install.setting(n) for n in ("LLM_BASE_URL", "LLM_MODEL", "LLM_API_KEY")) == (expected or (*sample, "yok"))
 
 
 @pytest.mark.skipif(not WINDOWS, reason="yalnızca Windows")

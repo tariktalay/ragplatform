@@ -73,9 +73,12 @@ if (-not (Test-Path -LiteralPath $envFile)) {
       '  $env:COMPOSE_PROJECT_NAME = "belge-yeni"; .\baslat.cmd'
   }
   [IO.File]::WriteAllText($envFile, ([IO.File]::ReadAllText((Join-Path $PSScriptRoot '.env.example'), $utf8) -replace "`r", ''), $utf8)
-  if ((Get-Docker info --format '{{.Architecture}}') -match '^(arm64|aarch64)$') { Save-Setting TEI_TAG cpu-arm64-1.10 }
+  # Ad .env'de durmazsa bu klasördeki sonraki docker compose komutları öteki kurulumun servislerine gider.
+  if ($env:COMPOSE_PROJECT_NAME) { Save-Setting COMPOSE_PROJECT_NAME $env:COMPOSE_PROJECT_NAME }
   Write-Host '.env oluşturuldu.'
 }
+# .env'i elle hazırlayan da işlemcisine uyan arama görüntüsünü alır.
+if ((Get-Setting TEI_TAG) -eq 'cpu-1.10' -and (Get-Docker info --format '{{.Architecture}}') -match '^(arm64|aarch64)$') { Save-Setting TEI_TAG cpu-arm64-1.10 }
 foreach ($name in 'POSTGRES_PASSWORD', 'APP_DB_PASSWORD', 'RUNNER_DB_PASSWORD', 'WORKER_DB_PASSWORD') {
   if (-not (Get-Setting $name)) {
     $bytes = New-Object byte[] 24
@@ -85,8 +88,8 @@ foreach ($name in 'POSTGRES_PASSWORD', 'APP_DB_PASSWORD', 'RUNNER_DB_PASSWORD', 
   }
 }
 
-# --- API anahtarı: indirmeden önce, ücretsiz bir istekle (/models) denetlenir. Yalnızca 401 kurulumu durdurur. ---
-function Get-KeyStatus {
+# --- Dil modeli: bağlantı indirmeden önce, ücretsiz bir istekle (/models) denetlenir. Yalnızca 401 kurulumu durdurur. ---
+function Get-ModelStatus {
   try {
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
     $ProgressPreference = 'SilentlyContinue'
@@ -97,28 +100,41 @@ function Get-KeyStatus {
     return 0
   }
 }
-function Request-Key {
-  Write-Host "Dil modeli: $(Get-Setting LLM_BASE_URL)"
-  $secure = Read-Host 'API anahtarını yapıştır (sağ tık yapıştırır, yıldız görünür), sonra Enter' -AsSecureString
-  $key = (New-Object Net.NetworkCredential('', $secure)).Password -replace '[^!-~]', ''  # kopyalarken karışan boşluk ve görünmez karakterler atılır
-  if (-not $key) { Stop-With 'Anahtar girilmedi. Hazır olunca bu dosyayı yeniden çalıştır.' }
-  Save-Setting LLM_API_KEY $key
+function Remove-Hidden([string]$text) { return $text -replace '[^!-~]', '' }  # kopyalarken karışan boşluk ve görünmez karakterler atılır
+function Request-Model {
+  $old = Get-Setting LLM_BASE_URL
+  $name = Get-Setting LLM_MODEL
+  Write-Host 'Dil modelini bağla: OpenAI uyumlu (Chat Completions) her adres olur, ör. https://api.openai.com/v1 ya da http://localhost:11434/v1'
+  Write-Host 'Köşeli parantezdekini kullanmak için Enter''a bas.'
+  $url = Remove-Hidden (Read-Host "Adres [$old]")
+  if (-not $url) { $url = $old }
+  $url = $url.TrimEnd('/') -replace '/chat/completions$', ''
+  if ($url -ne $old) { $name = '' }
+  $label = if ($name) { "Model adı [$name]" } else { 'Model adı' }
+  $answer = Remove-Hidden (Read-Host $label)
+  while (-not $answer -and -not $name) { $answer = Remove-Hidden (Read-Host 'Model adı boş olamaz') }
+  if ($answer) { $name = $answer }
+  $secure = Read-Host 'API anahtarı (sağ tık yapıştırır, yıldız görünür; istemeyen yerel modelde boş bırak)' -AsSecureString
+  Save-Setting LLM_BASE_URL $url
+  Save-Setting LLM_MODEL $name
+  Save-Setting LLM_API_KEY (Remove-Hidden (New-Object Net.NetworkCredential('', $secure)).Password)
 }
-if ((Get-Setting LLM_BASE_URL) -like 'https://*') {
-  if (-not (Get-Setting LLM_API_KEY)) {
-    if (-not $interactive) { Stop-With 'Dil modeli anahtarı boş. .env dosyasında LLM_API_KEY satırını doldurup yeniden çalıştır.' }
-    Request-Key
+if (-not (Get-Setting LLM_API_KEY) -and (Get-Setting LLM_BASE_URL) -like 'https://*') {
+  if ($interactive) { Request-Model }
+  if (-not (Get-Setting LLM_API_KEY) -and (Get-Setting LLM_BASE_URL) -like 'https://*') {
+    Stop-With 'Dil modeli anahtarı boş. .env dosyasında LLM_BASE_URL, LLM_MODEL ve LLM_API_KEY satırlarını doldurup yeniden çalıştır.', 'Kurum içi model anahtar istemiyorsa LLM_API_KEY=yok yaz.'
   }
-  if ((Get-Setting LLM_API_KEY) -ne 'yok') {
-    while (($status = Get-KeyStatus) -eq 401) {
-      Write-Host 'Bu API anahtarı kabul edilmedi (401). Eksik ya da yanlış kopyalanmış olabilir.'
-      if (-not $interactive) { Stop-With '.env dosyasında LLM_API_KEY satırını düzeltip yeniden çalıştır.' }
-      Request-Key
-    }
-    if ($status -ge 200 -and $status -lt 300) { Write-Host 'API anahtarı çalışıyor.' }
-    elseif ($status -eq 0) { Write-Host 'Uyarı: dil modelinin adresine ulaşılamadı, anahtar denetlenemedi.' }
-    else { Write-Host "Uyarı: anahtar denetlenemedi (yanıt $status)." }
+}
+if ((Get-Setting LLM_API_KEY) -ne 'yok') {
+  while (($status = Get-ModelStatus) -eq 401) {
+    Write-Host "Bu API anahtarı bu adreste kabul edilmedi (401): $(Get-Setting LLM_BASE_URL)"
+    if (-not $interactive) { Stop-With '.env dosyasında LLM_BASE_URL ve LLM_API_KEY satırlarını düzeltip yeniden çalıştır.' }
+    Request-Model
   }
+  if ($status -ge 200 -and $status -lt 300) { Write-Host 'Dil modeline bağlanıldı.' }
+  elseif ($status -eq 0) { Write-Host 'Uyarı: dil modelinin adresine ulaşılamadı, bağlantı denetlenemedi.' }
+  elseif ($status -eq 404) { Write-Host 'Uyarı: adres yanıt verdi ama model listesi bulunamadı (404). Adres çoğu sağlayıcıda /v1 ile biter.' }
+  else { Write-Host "Uyarı: bağlantı denetlenemedi (yanıt $status)." }
 }
 
 # --- Bellek, disk, port: uygulama zaten açıksa atlanır ---

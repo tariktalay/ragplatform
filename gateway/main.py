@@ -8,6 +8,7 @@ API anahtarını ekler, iş türlerine ayrı eşzamanlılık payı verir ve harc
 import asyncio
 import json
 import logging
+import re
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -49,6 +50,11 @@ class Settings(BaseSettings):
     llm_budget_usd: float = 0  # 0: sınır yok
 
 
+def _from_container(url: str) -> str:
+    """.env'e localhost yazan kendi bilgisayarını kasteder; kapsayıcının içinde o ad kapsayıcının kendisidir."""
+    return re.sub(r"^(https?://)(localhost|127\.0\.0\.1)(?=[:/]|$)", r"\1host.docker.internal", url)
+
+
 def _spent(path: Path) -> float:
     if not path.exists():
         return 0.0
@@ -60,6 +66,7 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
     client = httpx.AsyncClient(transport=transport, timeout=httpx.Timeout(s.timeout_seconds, connect=10))
     pools = {"chat": asyncio.Semaphore(s.pool_chat), "agent": asyncio.Semaphore(s.pool_agent),
              "vision": asyncio.Semaphore(s.pool_vision), "search": asyncio.Semaphore(s.pool_search)}
+    s = s.model_copy(update={name: _from_container(getattr(s, name)) for name in ("llm_base_url", "helper_base_url", "embed_base_url", "rerank_base_url")})
     main = (s.llm_base_url, s.llm_api_key)
     helper = (s.helper_base_url, s.helper_api_key) if s.helper_base_url else main
     spent = _spent(s.usage_file)
