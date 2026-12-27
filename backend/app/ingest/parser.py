@@ -57,6 +57,7 @@ class ParsedPage:
     low_quality: bool = False
     image: bytes = b""  # WebP
     pictures: list[Box] = field(default_factory=list)
+    picture_letters: int = 0  # text'in resimlerin içinden okunan kısmı
 
 
 @dataclass
@@ -146,7 +147,8 @@ class LocalParser:
         finally:
             pdf.close()
         for page, layer, is_broken in zip(doc.pages, layers, broken, strict=True):
-            if not is_broken and layer.strip() and len(layer.strip()) >= 0.5 * len(page.text):
+            # Resmin içindeki yazı metin katmanında olmaz; metinli sayfa bu yüzden taranmış sayılmasın.
+            if not is_broken and layer.strip() and len(layer.strip()) >= 0.5 * (len(page.text) - page.picture_letters):
                 page.method, page.confidence = "text", None
             else:
                 page.method = "ocr"
@@ -178,6 +180,8 @@ class LocalParser:
             page.confidence = None if math.isnan(score) else round(score, 3)
         for number, box in reader.pictures:
             doc.pages[number - 1].pictures.append(box)
+        for number, letters in reader.picture_letters.items():
+            doc.pages[number - 1].picture_letters = letters
         doc.blocks += reader.blocks
 
 
@@ -191,6 +195,7 @@ class _Reader:
         self.blocks: list[Block] = []
         self.page_texts: dict[int, list[str]] = {}
         self.pictures: list[tuple[int, Box]] = []
+        self.picture_letters: dict[int, int] = {}
         self._headings: list[tuple[int, str]] = []
         self._orphan: tuple[str, Span] | None = None  # altında metin olmayan başlık
 
@@ -208,6 +213,7 @@ class _Reader:
                 continue
             if isinstance(item, PictureItem):
                 self.pictures.append((item.prov[0].page_no, self._box(item.prov[0].page_no, item.prov[0].bbox)))
+                self._picture_text(item)
             elif isinstance(item, (SectionHeaderItem, TitleItem)):
                 self._heading(item)
             elif isinstance(item, TableItem):
@@ -224,6 +230,25 @@ class _Reader:
             if prov.page_no not in self._images:
                 self._images[prov.page_no] = Image.open(io.BytesIO(self._pages[prov.page_no - 1].image)).convert("L")
         return bool(item.text.strip()) and all(is_invisible(self._images[p.page_no], self._box(p.page_no, p.bbox)) for p in item.prov)
+
+    def _picture_text(self, picture) -> None:
+        """Resmin içinden okunan yazı tek blok olur, her satırın yeri ayrı tutulur. Yinelenen resim (logo) bir kez alınır."""
+        from docling_core.types.doc import TextItem
+
+        captions = {c.cref for c in picture.captions}  # resim altı yazısı ayrı bir öğe olarak zaten geziliyor
+        inside = [i for i, _ in self.document.iterate_items(root=picture, traverse_pictures=True)
+                  if isinstance(i, TextItem) and i.self_ref not in captions and i.prov and i.text.strip() and not self._hidden(i)]
+        lines = [" ".join(i.text.split()) for i in inside]
+        text = "\n".join(lines)
+        if not text or text in self._seen:
+            return
+        self._seen.add(text)
+        page, spans, at = picture.prov[0].page_no, [], 0
+        for item, line in zip(inside, lines, strict=True):
+            spans.append(Span(at, at + len(line), page, self._box(page, item.prov[0].bbox)))
+            at += len(line) + 1
+        self.picture_letters[page] = self.picture_letters.get(page, 0) + len(text)
+        self._add(Block("text", text, page, spans, [h for _, h in self._headings]))
 
     def _furniture(self, item) -> None:
         """Sayfa üstü ve altı yazısı bir kez alınır: belge numarası çoğu zaman yalnızca oradadır."""

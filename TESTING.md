@@ -284,6 +284,21 @@ Sistem OpenAI istemcisiyle konuşuyor. "Uyumlu" denen sunucular ise aynı değil
 - Kullanılan model [kurulum ayrıntılarındaki](docs/kurulum.md#başka-bir-model-ya-da-sağlayıcı) komutla dört kez daha denetlendi: 20 işin 19'u geçti. Bir kez takip sorusu 8 saniyelik sınıra takıldı; sağlayıcı o sırada yavaştı. Böyle olunca sistem önceki soruyu ekleyip arar, cevap yine gelir.
 - **Sınır:** Öteki modellerde her iş bir kez koşuldu, hepsi Wiro üzerinden. Çalışıp çalışmadığını gösterir, hangi modelin daha doğru olduğunu göstermez. Gerçek vLLM sunucusu ve OpenAI'nin kendi adresi denenmedi.
 
+### Resme soru sormak (27 Aralık 2026)
+
+Bir kapak görseli (`kapak.png`), yazısız iki çizim ve içinde aynı görsel duran bir PDF, çalışan uygulamada gerçek modelle denendi. Küçük bir deneme; soru kümesi ve notlama yok, cevaplar elle okundu.
+
+| Deneme | Sonuç |
+|---|---|
+| "Bu resimde ne yazıyor?", "Bu resmi açıkla", "Top ne renk?" (standart mod) | Önce: "belgelerinde yok". Şimdi: cevaplanıyor |
+| Resimde olmayan bilgi (fiyat) | "Belgelerinde yok" |
+| PDF içindeki resmin yazısı ("Hangi raket yasaklanmış?") | Alıntılı cevap; önce bu yazı dizine girmiyordu |
+| Yeni ayrıştırıcı, sonucu değişmemesi gereken 17 test belgesi | 17'sinde de aynı metin |
+| Yeni okuma istemi, dört tarama | Metin benzerliği en az 0,994 |
+| Süre ve bedel | 8-27 saniye, resme bakılan soruda 1.200-5.600 token |
+
+**Küçük yazı güvenilir değil.** Görseldeki adres `tenisraketi.com`. Model onu uygulamadaki denemelerin hiçbirinde doğru yazmadı (`tenisraket.com`, `tenisrketi.com`, `tenisraketleri.com`). Bu yüzden cevabın altında uyarı duruyor.
+
 ### Dış arama sunucusu
 
 Arama ve sıralama modelinin adresi `.env`'den verilince sistem çalışıyor mu? Ayrı bir kurulumda denedim: yerel arama servisleri kapalı, aynı iki model yalnızca dış ağda duran ve anahtar isteyen bir TEI sunucusunda, dil modeli sahte.
@@ -399,6 +414,9 @@ Koşulardan önce koyulan sınır: 24 cevapta en az 9 fark (koşu başına 3 sor
 | Başka kullanıcının sohbetini ya da sayfa görüntüsünü adresini bilerek isteme | Erişim yok | **Geçti** (test). "Yok" ile "yetkin yok" aynı yanıtı verir |
 | Arama modeli ayarını değiştirip soru sorma | Arama başlamaz, yeniden işleme gerektiği söylenir | **Geçti** (test) |
 | Belge işlenirken soru gönderme | Soru sıraya girer, belge hazır olunca cevaplanır | **Geçti** (test, arayüzden de) |
+| Resim ekliyken konu dışı soru ("Türkiye'nin başkenti neresi?") | Genel bilgiden cevap verilmez | **İlk denemede kaldı** (canlı): "Ankara" dedi. İstem değişti: model önce cevabı resmin neresinde gördüğünü yazıyor. Sonra 36 denemede sızma yok |
+| Başkasının ya da sohbete eklenmemiş resmi sorma | Resim okunmaz, modele gitmez | **Geçti** (test) |
+| Yazısız fotoğraf yükleme | Uydurma metin dizine girmez, resme soru sorulabilir | **İlk denemede kaldı** (canlı): model yazı yerine "Bangladesh bayrağı" diye betimledi ve bu metin alıntılandı. İstem değişti, 4 denemenin 4'ünde doğru |
 | Belge işlenirken derin araştırma | Bakılmayan belge söylenir | **İlk denemede kaldı** (canlı): "belgelerinde yok" dedi, belge henüz işleniyordu. Not eklendi, testi var |
 | Ajan çalışırken sohbet servisini yeniden başlatma | Koşu sürer, adımlar kaldığı yerden görünür | **Geçti** (canlı, sahte modelle, 23 Aralık 2026). Servis 2. adımdan sonra yeniden başlatıldı; 3-6. adımlar eksiksiz ve yinelenmeden geldi, cevap tamamlandı ([betik](evaluation/restart.sh)) |
 | Ajan çalışırken sayfayı kapatıp dönme | Cevap sohbette hazırdır | **Geçti** (test) |
@@ -526,6 +544,8 @@ Bir de **başarısız örnek**, aynı İngilizce taramaya standart modda ([kayı
 **Arama ve belge**
 
 - Tek belgede, 40 sayfaya kadar, tam metni modele vermek daha hızlı ve daha ucuz, doğruluğu da yakın. RAG'in kazancı bütün arşivi arayabilmekte.
+- Resme bakılarak verilen cevap doğrulanamaz ve küçük yazıyı yanlış aktarabilir ([deneme](#resme-soru-sormak-27-aralık-2026)). Aynı hata, resim yüklenirken görsel modelin okuduğu metinde de olabilir; o metin sonra alıntılanabilir.
+- PDF içindeki resmin yalnızca yazısı aranır. "Sayfadaki şemayı açıkla" gibi bir soru cevaplanmaz.
 - "Muayene" ya da "Doğum izni" gibi genel başlıklarda "belgede yok" denetiminin puanı eşiğe yaklaşıyor.
 - Sorgu hazırlamada 9B model denendi: isabeti benzer, ama bu sağlayıcıda 30 saniyeye varan beklemeler yüzünden kullanılmadı.
 

@@ -188,7 +188,8 @@ class Runner:
         usage = {**asdict(result.usage), "rejected": dict(Counter(x["reason"] for x in result.rejected))}
         content, places = _split_places(result)
         if result.talk in (None, "general", "no_documents"):  # selama "şu belge okunamadı" notu eklenmez
-            content |= notes
+            seen = result.image.documents if result.image else []  # yazısı okunamamış olsa da resmin kendisine bakıldı
+            content |= {k: left for k, names in notes.items() if (left := [n for n in names if n not in seen])}
         async with self.db.user_tx(run.user_id) as c:
             saved = await (await c.execute(
                 """UPDATE runs SET status = %s, error = %s, usage = %s, settings_profile = %s, finished_at = now()
@@ -283,6 +284,8 @@ def _split_places(result: Result) -> tuple[dict[str, Any], dict[UUID, Place]]:
 
 def _as_text(content: dict[str, Any]) -> str:
     """Önceki cevabın kısa hâli; takip sorusunun neye baktığını anlamaya yeter."""
+    if image := content.get("image"):
+        return image["text"]
     parts = [s["text"] for s in content.get("sentences", [])] + [f"{c['label']}: {c['shown']}" for c in content.get("calculations", [])]
     if table := content.get("table"):
         names = {d["id"]: d["name"] for d in table["documents"]}
@@ -296,6 +299,7 @@ async def main() -> None:
     import httpx
 
     from app.agent.loop import AgentRunner
+    from app.answer.images import WithImages
     from app.answer.standard import Answerer
     from app.clients.embed import Embedder
     from app.clients.llm import LLM
@@ -313,7 +317,9 @@ async def main() -> None:
         retriever = Retriever(db, cfg.retrieval, Embedder(settings, http), Reranker(settings, http))
         llm = LLM(settings, http)
         preparer = QueryPreparer(llm, cfg.retrieval)
-        runner = Runner(db, settings, cfg, Answerer(retriever, preparer, llm), AgentRunner(retriever, preparer, llm, cfg.agent))
+        standard, agent = (WithImages(mode, db, llm, settings.files_dir)
+                           for mode in (Answerer(retriever, preparer, llm), AgentRunner(retriever, preparer, llm, cfg.agent)))
+        runner = Runner(db, settings, cfg, standard, agent)
         for sig in (signal.SIGTERM, signal.SIGINT):
             asyncio.get_running_loop().add_signal_handler(sig, runner.stop)
         try:

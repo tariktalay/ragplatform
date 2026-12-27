@@ -39,6 +39,7 @@ export function stepText(s: Step, asked: string): string | null {
     if (!done) return s.rechecking ? `${s.rechecking} hücre belgelerde yeniden aranıyor` : 'Cevap kaynağıyla karşılaştırılıyor'
     return `${s.accepted ?? 0} bilgi kaynağıyla doğrulandı${s.dropped ? `, ${s.dropped} tanesi doğrulanamadı` : ''}`
   }
+  if (s.id === 'image') return `${!done ? 'Resme bakılıyor' : s.found ? 'Resme bakıldı' : 'Resimde cevap bulunamadı'}: ${names(s.documents)}`
   const what = { list_documents: 'Belgelere bakıldı', search: 'Arandı', find_text: 'Birebir arandı', read_pages: 'Okundu' }[s.name ?? ''] ?? 'Araç çalıştı'
   return `${what}${s.input ? `: ${s.input}` : ''}${done && s.failed ? ' (sonuç alınamadı)' : ''}`
 }

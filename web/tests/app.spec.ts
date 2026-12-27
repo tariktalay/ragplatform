@@ -337,6 +337,26 @@ test('yeni eklenen belge kaydedilmeden soru gönderilmez', async ({ page }) => {
   await expect.poll(() => order).toEqual(['belge', 'soru'])
 })
 
+test('yazısız fotoğrafa sorulan soru resme bakılarak cevaplanır ve doğrulanmadığı söylenir', async ({ page, context }) => {
+  await page.setContent('<div style="width:300px;height:300px;margin:80px;border-radius:50%;background:#d22"></div>')
+  const photo = await page.screenshot()
+  await login(page)
+  await page.locator('input[type=file]').setInputFiles({ name: 'Top.png', mimeType: 'image/png', buffer: photo })
+  await expect(page.getByRole('list', { name: 'Sohbetteki belgeler' })).toContainText('Top.png')
+  await ask(page, 'Top ne renk?')
+  await expect(answer(page)).toContainText('Top kırmızı.')
+  await expect(answer(page)).toContainText('Bu cevap resme bakılarak verildi (Top.png), alıntıyla doğrulanmadı. Küçük yazılar yanlış okunmuş olabilir.')
+  await expect(answer(page)).not.toContainText('belgelerinde yok')
+  await expect(answer(page)).not.toContainText('okunamayan belgeler')
+  await answer(page).locator('summary').click()
+  await expect(answer(page)).toContainText('Resme bakıldı: Top.png')
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await answer(page).getByRole('button', { name: 'Kopyala' }).click()
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('Top kırmızı.\n\nBu cevap resme bakılarak verildi (Top.png), alıntıyla doğrulanmadı. Küçük yazılar yanlış okunmuş olabilir.')
+  await ask(page, 'Topun fiyatı kaç lira?')
+  await expect(answer(page)).toContainText('Bu bilgi belgelerin')
+})
+
 test('okunamayan sayfalar listede ve cevapta söylenir', async ({ page }) => {
   await page.route('**/api/documents', async (route) => {
     if (route.request().method() !== 'GET') return route.continue()

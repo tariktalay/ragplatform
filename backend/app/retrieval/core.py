@@ -203,7 +203,7 @@ class Retriever:
         """"Bu belge ne anlatıyor?" gibi soruların kanıtı. Böyle bir soru hiçbir parçaya benzemez, bu yüzden benzerlikle aranmaz:
         belgenin başından sonuna, her başlıktan başlayarak bütçe kadar parça alınır. İkinci değer, belgenin tamamının sığıp sığmadığıdır."""
         documents = await self.list_documents(scope)
-        chosen = _mentioned(question, documents) or [d for d in documents if d.source == "chat"]
+        chosen = mentioned(question, documents) or [d for d in documents if d.source == "chat"]
         chosen = chosen[:MAX_OVERVIEW_DOCUMENTS]
         if not chosen:
             return [], True
@@ -228,7 +228,7 @@ class Retriever:
     async def comparable(self, scope: Scope, question: str) -> list[DocumentInfo]:
         """Karşılaştırılıyor olabilecek belgeler: önce soruda adı geçenler, sonra sohbete eklenenler."""
         documents = await self.list_documents(scope)
-        named = _mentioned(question, documents)
+        named = mentioned(question, documents)
         return [*named, *(d for d in documents if d.source == "chat" and d not in named)][:MAX_COMPARABLE]
 
     async def search(self, scope: Scope, question: str, queries: list[str], document_ids: list[UUID] | None = None,
@@ -395,7 +395,7 @@ def _words(text: str) -> set[str]:
     return {w for w in re.split(r"[^a-z0-9]+", fold(text)) if len(w) >= 4}
 
 
-def _mentioned(question: str, documents: list[DocumentInfo]) -> list[DocumentInfo]:
+def mentioned[D](question: str, documents: list[D]) -> list[D]:
     """Soruda adı geçen belgeler. Birden çok belgede ortak olan kelime ("sözleşmesi") ayırt edici sayılmaz."""
     names = [_words(d.name.rsplit(".", 1)[0]) for d in documents]
     asked = _words(question)

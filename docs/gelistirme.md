@@ -7,7 +7,8 @@ Kodu değiştirecek kişi için: ne nerede, nasıl çalıştırılır, yeni bir 
 1. `web` soruyu gönderir, `api` onu veritabanında sıraya koyar.
 2. `runner` soruyu alır; standart mod ya da ajan modu belgelerde arar.
 3. Modelin yazdığı her cümle denetlenir, geçmeyenler bir kez düzelttirilir.
-4. Sonuç veritabanına yazılır, `api` adımları ve cevabı canlı akışla ekrana taşır.
+4. Cevap çıkmadıysa ve sohbete resim ekliyse soru resmin kendisine sorulur.
+5. Sonuç veritabanına yazılır, `api` adımları ve cevabı canlı akışla ekrana taşır.
 
 ## Kodun haritası
 
@@ -19,6 +20,7 @@ Kodu değiştirecek kişi için: ne nerede, nasıl çalıştırılır, yeni bir 
 | `backend/app/ingest/` | Belge kabulü, okuma ve OCR, parçalama, vektör. `worker.py` ayrı serviste koşar |
 | `backend/app/retrieval/` | Arama ve sıralama (`core.py`), takip sorusunu düzenleme (`query_prep.py`) |
 | `backend/app/answer/standard.py` | Standart mod |
+| `backend/app/answer/images.py` | İki modu da sarar: cevap bulunamadıysa sohbete eklenen resme sorar |
 | `backend/app/answer/review.py` | Doğrulama turu: denetle, bir kez düzelttir, birleştir. İki mod da kullanır |
 | `backend/app/answer/quoting.py`, `check.py`, `subject.py`, `calculate.py`, `verify.py` | Sırayla: alıntı belgede var mı, sayı ve olumsuzluk, yabancı belge kuralı, hesap, modelin denetçiliği |
 | `backend/app/agent/` | Ajan döngüsü, araçları ve karşılaştırma tablosu |

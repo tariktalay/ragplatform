@@ -146,7 +146,9 @@ async def test_small_talk_does_not_start_the_agent(run):
 
 
 async def test_unrelated_message_stops_before_the_first_tool(run):
-    result, llm = await run({"queries": [], "message": "general"}, question="Bugün hava nasıl olacak?", threshold=1.0)
+    events = []
+    result, llm = await run({"queries": [], "message": "general"}, question="Bugün hava nasıl olacak?", threshold=1.0, events=events)
+    assert [(d["id"], d["state"]) for _, d in events] == [("prepare", "running"), ("prepare", "done")]  # resme sorulursa adımlar ekranda görünür
     assert result.talk == "general" and result.nearest == [] and [c["schema"] for c in llm.calls] == ["_Rewritten"]
 
 

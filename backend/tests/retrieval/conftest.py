@@ -73,12 +73,12 @@ def text_block(text, heading, page=1):
 @pytest.fixture
 def add(db, worker_db, rag, tmp_path):
     """Belgeyi gerçek kayıt yolundan geçirir; yalnızca ayrıştırma ve model sahtedir."""
-    async def go(user, name, sections, visibility="private"):
+    async def go(user, name, sections, visibility="private", mime="application/pdf"):
         blocks = [text_block(t, h, p) for h, t, p in sections]
         doc = ParsedDocument([ParsedPage(n, "\n".join(b.text for b in blocks if b.page == n), "text")
                               for n in range(1, max(b.page for b in blocks) + 1)], blocks)
         async with db.user_tx(user) as c:
-            doc_id, _ = await create_document(c, user, Accepted(name, "application/pdf", uuid.uuid4().hex, 1, b""), visibility)
+            doc_id, _ = await create_document(c, user, Accepted(name, mime, uuid.uuid4().hex, 1, b""), visibility)
         async with worker_db.tx() as c:
             job = (await (await c.execute(
                 "UPDATE ingestion_jobs SET status='running' WHERE document_id=%s RETURNING id", (doc_id,))).fetchone())[0]

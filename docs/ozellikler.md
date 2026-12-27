@@ -34,8 +34,8 @@ Tam metin bu küçük belge setinde hızlı, ucuz ve doğru. Üründe olmamasın
 
 | Alan | Var | Yok |
 |---|---|---|
-| Belge | PDF, JPG, PNG; taranmış ve eğik sayfa; tablo; Türkçe ve İngilizce; sürükle bırak; aynı dosyayı ikinci kez işlememe | Word, Excel, el yazısı (denenmedi) |
-| Soru | Takip sorusu, konu değişimi, Türkçe karaktersiz yazım, belge işlenirken sıraya alma, durdurma, son soruyu düzenleme, `#` ile belge seçme | Sesli soru |
+| Belge | PDF, JPG, PNG; taranmış ve eğik sayfa; tablo; PDF içindeki resmin yazısı; Türkçe ve İngilizce; sürükle bırak; aynı dosyayı ikinci kez işlememe | Word, Excel, el yazısı (denenmedi) |
+| Soru | Takip sorusu, konu değişimi, Türkçe karaktersiz yazım, belge işlenirken sıraya alma, durdurma, son soruyu düzenleme, `#` ile belge seçme, sohbete eklenen resme soru (tek soruda en çok 3 resim) | Sesli soru, PDF içindeki resmin görüntüsüne soru |
 | Cevap | Cümle başına kaynak, kaynağın sayfa görüntüsü ve işaretli yer, karşılaştırma tablosu, bulunamayanın ayrıca yazılması, kaç cümlenin elendiği | Harf harf akan cevap (bilerek) |
 | Sohbet | Selam, teşekkür, "ne yapabilirsin" ve belge dışı mesaja karşılık; her seferinde yalnızca belgelerden cevap verdiğini söyler | Genel bilgiyle cevap (bilerek) |
 | Paylaşım | Kişisel ve ortak belge, ekleyenin adı, belgenin kaldırılması | Grup ve bölüm yetkisi |
@@ -60,7 +60,7 @@ Case'in istemediği ama eklediklerim: ajan modu, ortak belgeler, satır düzeyin
 
 ## Hazır bir ürünle karşılaştırma: Open WebUI
 
-"Neden hazırını kurmadın?" sorusunun kısa cevabı bu tablo. Open WebUI sütunu 23 Aralık 2026'da kendi belgelerinden okundu ([belge özellikleri](https://docs.openwebui.com/features/knowledge/), [ayarlar](https://docs.openwebui.com/features/knowledge/document-settings), [yetki](https://docs.openwebui.com/features/authentication-access/)); yan yana koşulmuş bir ölçüm değildir. "Belgelerinde görmedim", özelliğin olmadığını kanıtlamaz.
+"Neden hazırını kurmadın?" sorusunun kısa cevabı bu tablo. Open WebUI sütunu 23 Aralık 2026'da kendi belgelerinden okundu ([belge özellikleri](https://docs.openwebui.com/features/knowledge/), [ayarlar](https://docs.openwebui.com/features/knowledge/document-settings), [yetki](https://docs.openwebui.com/features/authentication-access/)); yan yana koşulmuş bir ölçüm değildir. "Belgelerinde görmedim", özelliğin olmadığını kanıtlamaz. Resim satırları 27 Aralık'ta kaynak kodundan okundu (sürüm 0.14.3).
 
 | | Bu uygulama | Open WebUI |
 |---|---|---|
@@ -68,6 +68,8 @@ Case'in istemediği ama eklediklerim: ajan modu, ortak belgeler, satır düzeyin
 | Cümleyi göstermeden önce alıntıyla denetleme | Var | Belgelerinde görmedim |
 | Hücre hücre kaynaklı karşılaştırma tablosu | Var | Belgelerinde görmedim |
 | Kelime ve anlam araması, yeniden sıralama | Var | Var, baştan kapalı |
+| Sohbete eklenen resim | Önce yazısı aranır, cevap yoksa resim modele gider | Her soruda doğrudan modele gider |
+| PDF içindeki resmin yazısı | Dizine girer | Ayarı var, baştan kapalı |
 | Tam metni modele verme | Yok, yalnızca ölçüm tabanı | Var; 50.000 karaktere kadar kendiliğinden |
 | Modelin aramayı kendisinin yönetmesi | Ajan modunda | Var |
 | Genel sohbet | Yok, bilerek | Asıl kullanım alanı |

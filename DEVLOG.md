@@ -617,6 +617,27 @@ Sonra Windows'u sordum. Satır sonu koruması yalnızca `.sh` ve `.env.example` 
 - **Denetimler indirmeden önce.** Anahtar ücretsiz `/models` isteğiyle sınanıyor. Yalnızca 401 durduruyor; sağlayıcılar diğer kodları farklı kullanıyor.
 - **Görüntüden indirme önbelleği çıktı:** worker 5,0 GB'tan 3,1 GB'a indi.
 
+## 2026-12-27: "Bu resimde ne yazıyor?" sorusuna "belgelerinde yok" dedi
+
+Bir kapak görseli yükleyip ne yazdığını sordum, uygulama bilginin olmadığını söyledi. OCR'ın okuyamadığını sandım. Kayda bakınca başka çıktı: resmi zaten görsel model okumuştu. Sorun iki yerdeydi:
+
+- **Soru hiçbir metne benzemiyor.** "Bu resmi açıkla" resmin yazısıyla eşleşmez, arama eşiğinde elenir. Okuma ne kadar iyi olursa olsun değişmez.
+- **Okunan başlık kayboluyordu.** Altında metin olmayan başlık dizine girmiyordu; afişte yazının çoğu başlıktır.
+
+| Seçenek | Değerlendirme |
+|---|---|
+| Yüklerken betimleme üretmek, iki okumayı birleştirmek, küçük yazıyı büyütüp yeniden okumak | İlk planım buydu. Çok parçalı ve her yüklemede ücretli; betimleme sorulacak soruyu bilmez |
+| Open WebUI gibi resmi her soruda modele göndermek | En basiti. Ama yazılı resimde (servis formu) alıntılı cevap kaybolur, her soruda yaklaşık 2.300 token gider |
+| **Önce ara, cevap yoksa resme sor** | Alıntılı cevap korunur, resim yalnızca gerekince gider. Bedeli: bu cevap alıntıyla doğrulanamaz |
+
+**Karar:** Üçüncü yol. "Gösterilen her cümle doğrulanmıştır" sözünün ilk istisnası bu; o yüzden ayrı bir cevap türü oldu ve altında doğrulanmadığı yazıyor. Kural iki modu dışarıdan sarıyor, modların kodu değişmedi. `runner` dosyaları yalnızca okuyabiliyor.
+
+Aynı turda PDF içindeki resimlerin yazısı da dizine alındı: OCR onu zaten okuyordu, biz atıyorduk.
+
+**Testlerin göremediği iki hata gerçek modelle çıktı.** Resim ekliyken "Türkiye'nin başkenti?" sorusuna "Ankara" dedi; yazısız bir çizimi okurken de "Bangladesh bayrağı" yazdı ve bu, belgede yazıyormuş gibi alıntılandı. İki istemi değiştirdim, sonuçlar [TESTING](TESTING.md#resme-soru-sormak-27-aralık-2026) içinde. **Ders:** Sahte modelle geçen test, istemin işe yaradığını göstermez.
+
+**Eski belgeler:** `reindex` ölçüm için bilerek başka ayarla işlenmiş belgeleri de yenilerdi. Yalnızca iki örnek kullanıcının 6 belgesini yeniledim. Birinde, eski ayrıştırıcıdan kalan görünmez talimat hâlâ dizindeydi; o da temizlendi.
+
 ## Baştan başlasam neyi farklı yapardım?
 
 - **Büyük arşivle başlardım.** 13 belgede her ayar aynı sonucu verdi. Ayırt edici ölçüm ancak 150 dolgu belgeden sonra mümkün oldu; ondan önce yaptığım ayar denemeleri boşa gitti.
