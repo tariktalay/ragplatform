@@ -295,9 +295,13 @@ Bir kapak görseli (`kapak.png`), yazısız iki çizim ve içinde aynı görsel 
 | PDF içindeki resmin yazısı ("Hangi raket yasaklanmış?") | Alıntılı cevap; önce bu yazı dizine girmiyordu |
 | Yeni ayrıştırıcı, sonucu değişmemesi gereken 17 test belgesi | 17'sinde de aynı metin |
 | Yeni okuma istemi, dört tarama | Metin benzerliği en az 0,994 |
-| Süre ve bedel | 8-27 saniye, resme bakılan soruda 1.200-5.600 token |
+| Aynı soruyu aynı sohbette iki kez sorma ("bu resimde ne yazıyor") | **İlk denemede kaldı:** ikinci cevap eksikti, resme bakılmamıştı. Soru artık aranmadan resme gidiyor; üç sohbetin üçünde iki cevap da doğru (küçük yazı dışında) |
+| Taranmış servis formu, "Seri numarası nedir?" | Tek başınayken alıntılı cevap. Yanında `kapak.png` varken alıntısız, resme bakılarak; değer ikisinde de doğru |
+| Konu dışı soru, 64 deneme (4 soru, 2 resim) | Genel bilgiden cevap yok |
+| Resimle ilgili soru, 36 deneme (6 soru, 2 resim) | 36'sı cevaplandı, hepsi sorunun dilinde |
+| Süre ve bedel | Belge hazırken resme doğrudan sorulan soru 4-5 saniye, yaklaşık 2.300 token; önce arama yapılırken aynı soru 20 saniyeye kadar sürüyordu |
 
-**Küçük yazı güvenilir değil.** Görseldeki adres `tenisraketi.com`. Model onu uygulamadaki denemelerin hiçbirinde doğru yazmadı (`tenisraket.com`, `tenisrketi.com`, `tenisraketleri.com`). Bu yüzden cevabın altında uyarı duruyor.
+**Küçük yazı güvenilir değil.** Görseldeki adres `tenisraketi.com`. Model onu bazen doğru, çoğu zaman yanlış yazdı (`tenisraket.com`, `tenisrketi.com`, `tenisraketleri.com`). Cevabın altındaki uyarı kaldırıldı; bunu ekranda söyleyen bir not yok.
 
 ### Dış arama sunucusu
 
@@ -414,7 +418,7 @@ Koşulardan önce koyulan sınır: 24 cevapta en az 9 fark (koşu başına 3 sor
 | Başka kullanıcının sohbetini ya da sayfa görüntüsünü adresini bilerek isteme | Erişim yok | **Geçti** (test). "Yok" ile "yetkin yok" aynı yanıtı verir |
 | Arama modeli ayarını değiştirip soru sorma | Arama başlamaz, yeniden işleme gerektiği söylenir | **Geçti** (test) |
 | Belge işlenirken soru gönderme | Soru sıraya girer, belge hazır olunca cevaplanır | **Geçti** (test, arayüzden de) |
-| Resim ekliyken konu dışı soru ("Türkiye'nin başkenti neresi?") | Genel bilgiden cevap verilmez | **İlk denemede kaldı** (canlı): "Ankara" dedi. İstem değişti: model önce cevabı resmin neresinde gördüğünü yazıyor. Sonra 36 denemede sızma yok |
+| Resim ekliyken konu dışı soru ("Türkiye'nin başkenti neresi?") | Genel bilgiden cevap verilmez | **İlk denemede kaldı** (canlı): "Ankara" dedi. İstem değişti: model önce cevabı resmin neresinde gördüğünü yazıyor. Sorular doğrudan resme gitmeye başlayınca 76 denemenin 4'ünde yine sızdı; dayanağı görülebilen üçünde model oraya "Hayır", "Yok" ya da "Yanlış" yazmıştı. Artık böyle cevabı sunucu atıyor, sınır sorunun yanında da yazıyor. Sonra 64 denemede sızma yok |
 | Başkasının ya da sohbete eklenmemiş resmi sorma | Resim okunmaz, modele gitmez | **Geçti** (test) |
 | Yazısız fotoğraf yükleme | Uydurma metin dizine girmez, resme soru sorulabilir | **İlk denemede kaldı** (canlı): model yazı yerine "Bangladesh bayrağı" diye betimledi ve bu metin alıntılandı. İstem değişti, 4 denemenin 4'ünde doğru |
 | Belge işlenirken derin araştırma | Bakılmayan belge söylenir | **İlk denemede kaldı** (canlı): "belgelerinde yok" dedi, belge henüz işleniyordu. Not eklendi, testi var |

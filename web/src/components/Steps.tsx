@@ -24,7 +24,7 @@ export function Steps({ run, asked, seconds, tokens }: Props) {
     <details className="adimlar" onToggle={(e) => { if (e.currentTarget.open) load() }}>
       <summary>{mode}</summary>
       <ol>
-        {steps?.map((s) => { const text = stepText(s, asked.text); return text && <li key={`${s.id}${s.n ?? ''}`}>{text}</li> })}
+        {steps?.map((s) => { const text = stepText(s, asked); return text && <li key={`${s.id}${s.n ?? ''}`}>{text}</li> })}
         {tokens != null && <li>Harcanan: {count(tokens)} token</li>}
       </ol>
     </details>

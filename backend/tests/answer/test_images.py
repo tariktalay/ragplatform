@@ -11,7 +11,7 @@ from app.answer.schema import Result, ShownSentence
 from app.answer.standard import Answerer
 from app.clients.llm import ModelUnavailable, RequestRefused
 from app.ingest.paths import page_image_path
-from app.retrieval.query_prep import QueryPreparer
+from app.retrieval.query_prep import QueryPreparer, Turn
 from tests.fakes import FakeLLM
 from tests.retrieval.conftest import *  # noqa: F403  aynı sahte arama ortamı
 
@@ -24,16 +24,20 @@ class Fixed:
     """Aramadan sonra varılan sonuç; hangi moddan geldiği önemli değildir."""
 
     def __init__(self, result):
-        self.result = result
+        self.result, self.asked = result, 0
 
     async def answer(self, question, history, scope, emit):
+        self.asked += 1
         return self.result
 
 
 @pytest.fixture
-def picture(add, tmp_path):
-    async def go(user, name="kapak.png", mime="image/png"):
+def picture(add, worker_db, tmp_path):
+    """read: sayfayı kimin okuduğu. "ocr" taranmış belge gibidir, "vision" OCR'ın okuyamadığı fotoğraf ya da afiştir."""
+    async def go(user, name="kapak.png", mime="image/png", read="ocr", low_quality=False):
         doc = await add(user, name, [("Kapak", "tenisraketi.com", 1)], mime=mime)
+        async with worker_db.tx() as c:
+            await c.execute("UPDATE pages SET method = %s, low_quality = %s WHERE document_id = %s", (read, low_quality, doc))
         path = page_image_path(tmp_path, doc, 1)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(name.encode())
@@ -174,3 +178,83 @@ async def test_standard_mode_falls_through_to_the_image(db, make_retriever, rag,
     inner = Answerer(make_retriever(answer_threshold=1.0), QueryPreparer(llm, rag.retrieval), llm)
     result = await WithImages(inner, db, llm, tmp_path).answer(QUESTION, [], scope, emit)
     assert result.status == "image" and [c["schema"] for c in llm.calls] == ["_Rewritten", "ImageReply"]
+
+
+@pytest.fixture
+def direct(db, tmp_path):
+    """Arama yapılıp yapılmadığını da gösterir: ikinci değer iç modun kaç kez çağrıldığıdır."""
+    async def go(scope, question, *replies, history=(), result=None, events=None):
+        llm, inner = FakeLLM(*replies), Fixed(result or Result("not_found", question, suggestion="wide"))
+
+        async def emit(kind, data):
+            if events is not None:
+                events.append((data["id"], data["state"]))
+
+        return await WithImages(inner, db, llm, tmp_path).answer(question, list(history), scope, emit), inner.asked, llm
+    return go
+
+
+@pytest.mark.parametrize("read", [{"read": "vision"}, {"low_quality": True}], ids=["görsel model okudu", "hiç okunamadı"])
+async def test_picture_that_ocr_could_not_read_is_asked_without_searching(direct, picture, chat, make_user, read):
+    user, events = make_user(), []
+    scope = await chat(user, await picture(user, **read))
+    result, searched, _ = await direct(scope, QUESTION, SEEN, events=events)
+    assert (result.status, searched) == ("image", 0) and events == [("image", "running"), ("image", "done")]
+
+
+async def test_scanned_document_is_still_searched_so_its_answer_has_a_quote(direct, picture, chat, make_user):
+    user = make_user()
+    scope = await chat(user, await picture(user, "Servis_Formu.png"))
+    quoted = Result("answered", "soru", [ShownSentence("Kaynaklı cevap.", [])])
+    result, searched, llm = await direct(scope, "Seri numarası nedir?", result=quoted)
+    assert (result, searched, llm.calls) == (quoted, 1, [])
+
+
+async def test_documents_beside_the_picture_or_wide_search_are_not_skipped(direct, picture, add, chat, make_user):
+    user = make_user()
+    photo, pdf = await picture(user, read="vision"), await add(user, "belge.pdf", [("Madde 1", "Metin.", 1)])
+    quoted = Result("answered", "soru", [ShownSentence("Kaynaklı cevap.", [])])
+    for scope in (await chat(user, photo, pdf), dataclasses.replace(await chat(user, photo), wide=True)):
+        _, searched, llm = await direct(scope, "Teslim süresi?", result=quoted)
+        assert (searched, llm.calls) == (1, [])
+
+
+async def test_small_talk_does_not_send_the_picture(direct, picture, chat, make_user):
+    user = make_user()
+    scope = await chat(user, await picture(user, read="vision"))
+    _, searched, llm = await direct(scope, "naber", result=Result("chat", "naber", talk="greeting", reply="Merhaba!"))
+    assert (searched, llm.calls) == (1, [])
+
+
+async def test_what_the_picture_does_not_show_is_searched_once_and_not_asked_again(direct, picture, chat, make_user):
+    user = make_user()
+    scope = await chat(user, await picture(user, read="vision"))
+    result, searched, llm = await direct(scope, "Fiyatı ne kadar?", UNSEEN)
+    assert (result.status, searched, len(llm.calls), result.usage.calls) == ("not_found", 1, 1, 1)
+
+
+async def test_repeated_question_reaches_the_picture_in_the_users_own_words(direct, look, picture, chat, make_user):
+    """Aynı soru ikinci kez sorulunca "RAKET REHBERİ belgesinde raketle ilgili ne yazıyor?" diye değiştirilip aranıyordu."""
+    user = make_user()
+    scope = await chat(user, await picture(user, read="vision"))
+    _, _, llm = await direct(scope, QUESTION, SEEN, history=[Turn("Top ne renk?", "Top sarı.")])
+    parts = [p["text"] for p in llm.calls[0]["messages"][-1]["content"] if p["type"] == "text"]
+    assert parts[-1].endswith(f": {QUESTION}") and "Top sarı." in parts[-2]
+
+
+@pytest.mark.parametrize("question, language", [("Bu resimde ne var?", "Türkçe"), ("What is in this picture?", "İngilizce")])
+async def test_answer_language_is_told_by_the_server(direct, picture, chat, make_user, question, language):
+    """Model "sorunun dilinde yaz" kuralına rağmen Türkçe soruya İngilizce cevap verebiliyor."""
+    user = make_user()
+    scope = await chat(user, await picture(user, read="vision"))
+    _, _, llm = await direct(scope, question, SEEN)
+    assert llm.calls[0]["messages"][-1]["content"][-1]["text"] == f"Soru (yalnızca resimde görünene göre, {language} cevapla): {question}"
+
+
+@pytest.mark.parametrize("ground", ["Hayır", "Yok.", "yanlış", "", "No"])
+async def test_answer_whose_ground_says_it_is_not_there_is_dropped(direct, picture, chat, make_user, ground):
+    """Gerçek modelde görüldü: dayanağa "Hayır" yazıp found true ile "başkent Ankara'dır" diyor."""
+    user = make_user()
+    scope = await chat(user, await picture(user, read="vision"))
+    result, _, _ = await direct(scope, "Türkiye'nin başkenti neresi?", {"seen_in_image": ground, "found": True, "answer": "Ankara'dır."})
+    assert (result.status, result.image) == ("not_found", None)

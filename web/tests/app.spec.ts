@@ -101,6 +101,8 @@ test('yükleme sürerken gönderilen soru bekler, yazmaya devam edilirse gönder
   await page.getByLabel('Belge dosyası').setInputFiles({ name: 'Kabul.pdf', mimeType: 'application/pdf', buffer: pdf('Toplam 7 adet par\xe7a kabul edildi.') })
   await ask(page, 'Kaç adet?')
   await expect(page.getByText('Belge yüklenince sorun kendiliğinden gönderilir')).toBeVisible()
+  await expect(page.locator('.ek .donen')).toBeVisible()
+  await expect(page.locator('.ne-olacak .donen')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Sor', exact: true })).toBeDisabled()
   await box(page).pressSequentially(' Emin misin?')
   await expect(page.getByText('Belge yüklenince sorun kendiliğinden gönderilir')).toBeHidden()
@@ -108,6 +110,35 @@ test('yükleme sürerken gönderilen soru bekler, yazmaya devam edilirse gönder
   await expect(page.getByRole('button', { name: 'Kabul.pdf belgesini sohbetten çıkar' })).toBeVisible()
   await expect(box(page)).toHaveValue('Kaç adet? Emin misin?')
   await expect(page.locator('.mesaj')).toHaveCount(0)
+})
+
+test('belge işlenirken sorulan soru dönen işaretle bekler', async ({ page }) => {
+  await login(page, 'yeni')
+  // Belge listesi "işleniyor" der, soru sırada bekler: işlemenin ne kadar sürdüğüne bağlı kalmadan görülsün.
+  await page.route('**/api/documents', async (route) => {
+    if (route.request().method() !== 'GET') return route.continue()
+    const list = await (await route.fetch()).json()
+    await route.fulfill({ json: list.map((d: { name: string }) => (d.name === 'Bekleyen.pdf' ? { ...d, status: 'processing' } : d)) })
+  })
+  await page.route('**/api/runs/*/events', (route) => route.fulfill({ contentType: 'text/event-stream', body: 'event: queued\ndata: {"reason":"documents"}\n\n' }))
+  await page.getByLabel('Belge dosyası').setInputFiles({ name: 'Bekleyen.pdf', mimeType: 'application/pdf', buffer: pdf('Toplam 5 adet par\xe7a kabul edildi.') })
+  await expect(page.getByRole('list', { name: 'Sohbetteki belgeler' })).toContainText('İşleniyor')
+  await expect(page.locator('.ek .donen')).toBeVisible()
+  await ask(page, 'Kaç adet?')
+  await expect(answer(page).locator('.suruyor')).toHaveText('Bekleyen.pdf işleniyor, bitince sorun cevaplanacak')
+  await expect(answer(page).getByRole('button', { name: 'Vazgeç' })).toBeVisible()
+})
+
+test('arama adımı nerede arandığını söyler', async ({ page }) => {
+  await login(page)
+  await attach(page, K)
+  await page.route('**/api/runs/*/events', (route) => route.fulfill({ contentType: 'text/event-stream', body: 'id: 1\nevent: step\ndata: {"id":"search","state":"running"}\n\n' }))
+  await ask(page, 'Garanti ne kadar sürüyor?')
+  await expect(answer(page)).toContainText('Sohbete eklenen belgede aranıyor')
+  await page.getByRole('button', { name: 'Yeni sohbet' }).click()
+  await page.getByRole('switch', { name: 'Derin araştırma' }).click()
+  await ask(page, 'Garanti ne kadar sürüyor?')
+  await expect(answer(page)).toContainText('Tüm belgelerinde ve ortak belgelerde aranıyor')
 })
 
 test('ajan modu alıntılı karşılaştırma tablosu çıkarır', async ({ page }) => {
@@ -337,7 +368,7 @@ test('yeni eklenen belge kaydedilmeden soru gönderilmez', async ({ page }) => {
   await expect.poll(() => order).toEqual(['belge', 'soru'])
 })
 
-test('yazısız fotoğrafa sorulan soru resme bakılarak cevaplanır ve doğrulanmadığı söylenir', async ({ page, context }) => {
+test('yazısız fotoğrafa sorulan soru resme bakılarak cevaplanır', async ({ page, context }) => {
   await page.setContent('<div style="width:300px;height:300px;margin:80px;border-radius:50%;background:#d22"></div>')
   const photo = await page.screenshot()
   await login(page)
@@ -345,14 +376,15 @@ test('yazısız fotoğrafa sorulan soru resme bakılarak cevaplanır ve doğrula
   await expect(page.getByRole('list', { name: 'Sohbetteki belgeler' })).toContainText('Top.png')
   await ask(page, 'Top ne renk?')
   await expect(answer(page)).toContainText('Top kırmızı.')
-  await expect(answer(page)).toContainText('Bu cevap resme bakılarak verildi (Top.png), alıntıyla doğrulanmadı. Küçük yazılar yanlış okunmuş olabilir.')
+  await expect(answer(page)).not.toContainText('doğrulanmadı')
   await expect(answer(page)).not.toContainText('belgelerinde yok')
   await expect(answer(page)).not.toContainText('okunamayan belgeler')
   await answer(page).locator('summary').click()
   await expect(answer(page)).toContainText('Resme bakıldı: Top.png')
+  await expect(answer(page)).not.toContainText('ilgili bölüm')  // yalnız resim varken belge araması yapılmaz
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await answer(page).getByRole('button', { name: 'Kopyala' }).click()
-  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('Top kırmızı.\n\nBu cevap resme bakılarak verildi (Top.png), alıntıyla doğrulanmadı. Küçük yazılar yanlış okunmuş olabilir.')
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('Top kırmızı.')
   await ask(page, 'Topun fiyatı kaç lira?')
   await expect(answer(page)).toContainText('Bu bilgi belgelerin')
 })

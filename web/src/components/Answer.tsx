@@ -43,7 +43,7 @@ export function Answer({ message, asked, last, source, onSource, onRetry, say }:
       {c.status === 'chat' ? <p>{c.reply}</p> : <Steps run={message.run_id!} asked={asked} seconds={message.seconds} tokens={message.tokens} />}
       {c.status === 'error' && <p role="alert">{errorText(c.error ?? '')}</p>}
       {c.status === 'not_found' && <p><strong>{notFound(c)}</strong>{sure(c) ? c.missing && ` ${c.missing}` : ' Bilgi belgelerinde olabilir: aşağıdaki bölümlere bak ya da soruyu daralt.'}</p>}
-      {c.image && <>{c.image.text.split(/\n+/).map((x, i) => <p key={i}>{x}</p>)}<p className="sessiz">{fromImage(c.image)}</p></>}
+      {c.image?.text.split(/\n+/).map((x, i) => <p key={i}>{x}</p>)}
       {written.length > 3 ? written.map((s, i) => <p key={i}>{s}</p>) : written.length > 0 && <p>{written}</p>}
       {c.calculations.map((x) => (
         <p key={x.label}>{x.label}: <strong>{x.shown}</strong> {cite(x.citations)}<br /><span className="sessiz">Sunucuda hesaplandı: {x.formula}</span></p>
@@ -92,8 +92,6 @@ function Action({ name, label, pressed, onClick }: { name: 'copy' | 'retry' | 'l
 const sure = (c: AnswerContent) => !c.incomplete && !c.dropped
 const notFound = (c: AnswerContent) => (c.incomplete ? 'Süre yetmedi, soru cevaplanamadı.' : c.dropped ? 'Doğrulanabilen bir cevap çıkmadı.' : c.pending_documents ? 'Bu bilgi işlenmesi biten belgelerinde yok.' : c.partly_read_documents ? 'Bu bilgi belgelerinin okunabilen sayfalarında yok.' : 'Bu bilgi belgelerinde yok.')
 
-const fromImage = (i: NonNullable<AnswerContent['image']>) => `Bu cevap resme bakılarak verildi (${i.documents.join(', ')}), alıntıyla doğrulanmadı. Küçük yazılar yanlış okunmuş olabilir.`
-
 function asText(c: AnswerContent, m: Message, numbers: Map<string, number>): string {
   const marks = (ids: string[]) => ids.filter((id) => numbers.has(id)).map((id) => `[${numbers.get(id)}]`).join('')
   const lines = [...c.sentences.map((s) => `${s.text} ${marks(s.citations)}`), ...c.calculations.map((x) => `${x.label}: ${x.shown} (${x.formula}) ${marks(x.citations)}`)]
@@ -108,7 +106,7 @@ function asText(c: AnswerContent, m: Message, numbers: Map<string, number>): str
     }
   }
   if (c.reply) lines.push(c.reply)
-  if (c.image) lines.push(c.image.text, '', fromImage(c.image))
+  if (c.image) lines.push(c.image.text)
   if (!lines.length) lines.push([notFound(c), sure(c) && c.missing].filter(Boolean).join(' '))
   const sources = [...numbers].map(([id, n]) => `[${n}] ${m.citations![id]!.document_name}, sayfa ${m.citations![id]!.page}`)
   return [...lines, ...(sources.length ? ['', ...sources] : [])].join('\n')

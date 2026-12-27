@@ -1,6 +1,6 @@
 import { type DragEvent, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { addStep, api, type ApiError, type Cited, type Doc, type Message, type QuestionContent, type RunEvent, type Step, watchRun } from '../api'
-import { rejection } from '../text'
+import { isWaiting, rejection } from '../text'
 import { Composer } from './Composer'
 import { type MenuButton, ShowMenu } from './Sidebar'
 import { Turn } from './Turn'
@@ -222,6 +222,7 @@ export function ChatView({ id, title, maxMb, startWith, documents, source, menuB
     input.current?.focus()
   }
   const empty = loaded && !turns.length
+  const waitingFor = shown.filter(isWaiting).map((d) => d.name)
 
   return (
     <main className={`ana${empty ? ' yeni' : ''}${dropping ? ' surukleniyor' : ''}`} id="icerik" tabIndex={-1} {...drag}>
@@ -230,7 +231,7 @@ export function ChatView({ id, title, maxMb, startWith, documents, source, menuB
         <div className="sutun">
           {empty && <section className="bos"><h1>Belgelerine sor</h1><p>Her cevap dayandığı sayfayla gelir. Belgede yoksa “yok” der.</p></section>}
           {turns.map(({ q, a }) => (
-            <Turn key={q.id} question={q} answer={a} live={runs.includes(q.run_id!) ? live[q.run_id!] ?? { steps: [] } : undefined} last={q === last?.q && !runs.length}
+            <Turn key={q.id} question={q} answer={a} live={runs.includes(q.run_id!) ? live[q.run_id!] ?? { steps: [] } : undefined} waitingFor={waitingFor} last={q === last?.q && !runs.length}
               source={source} onSource={onSource} onEdit={edit} onStop={stop} say={say}
               onRetry={(changes) => ask({ ...(q.content as unknown as QuestionContent), ...changes }, changes ? undefined : q.run_id!)} />
           ))}

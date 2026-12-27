@@ -3,13 +3,13 @@
 Belgelerine Türkçe ya da İngilizce soru sorarsın; cevap yalnızca belgelerden gelir ve her cümle kaynağındaki sayfayı açar; tek istisna, resme bakılarak verilen cevaptır. Belgede olmayan bilgi için "belgelerinde yok" der. Ölçümde kalan hatalar [TESTING.md](TESTING.md#8-başarısız-olduğu-ya-da-yetersiz-kaldığı-durumlar) içinde.
 
 - PDF, JPG ve PNG okur, taranmış sayfaları tanır.
-- Sohbete eklenen bir **resme** soru sorulabilir ("bu resmi açıkla"). Cevap belgelerdeki yazıda yoksa resmin kendisine bakılır; bu cevabın alıntısı yoktur ve altında "alıntıyla doğrulanmadı" yazar.
+- Sohbete eklenen bir **resme** soru sorulabilir ("bu resmi açıkla"). Soru doğrudan resme gider ve cevabın alıntısı olmaz. Taranmış belgede önce yazı aranır, cevap alıntılı gelir.
 - **Standart mod** sabit adımlarla cevaplar. **Ajan modu** belgeleri kendisi araştırır ve belgeleri tablo hâlinde karşılaştırır.
-- **Derin araştırma** açıkken yalnızca sohbetteki belgeler değil, erişebildiğin bütün belgeler aranır.
+- Sorular **yalnızca o sohbetteki belgelerden** cevaplanır; ajan modu bunu değiştirmez. **Derin araştırma** açılınca kendi belgelerinin ve ortak belgelerin tamamı da aranır. [Hangi mod nereye bakar?](docs/ozellikler.md#hangi-mod-nereye-bakar)
 - Selam, teşekkür ya da belge dışı bir mesaja da karşılık verir, ama **yalnızca belgelerden cevap verdiğini söyler**. Bu cevapların metni sabittir, model yazmaz.
 - Kurum içinde, internete kapalı çalışacak biçimde kuruldu. Belge ve soru içeriği yalnızca dil modelinin (yazıldıysa dış arama sunucusunun) adresine gider; o da kurum içindeki bir modele çevrilebilir.
 
-> Dil modeli adresi dışarıdaysa (örnek ayarda Wiro) soruyla ilgili belge bölümleri, iyi okunamayan sayfaların görüntüleri ve belgelerde cevap bulunamayınca sohbete eklenen resimler o adrese gider. Gizli belgeleri yalnızca kurum içi modelle kullan.
+> Dil modeli adresi dışarıdaysa (örnek ayarda Wiro) soruyla ilgili belge bölümleri, iyi okunamayan sayfaların görüntüleri ve sohbete eklenen resimler o adrese gider. Gizli belgeleri yalnızca kurum içi modelle kullan.
 
 ![Ajan modunda iki sözleşmenin karşılaştırması; kaynağa basınca sayfadaki yeri işaretli açılıyor](docs/ekran.png)
 

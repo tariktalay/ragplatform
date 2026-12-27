@@ -73,7 +73,7 @@ svg { flex: none; display: block; }
 .canli li { display: grid; grid-template-columns: 18px 1fr; gap: 10px; align-items: baseline; }
 .canli li::before { content: "✓"; }
 .canli .suruyor { color: var(--murekkep); font-weight: 600; }
-.canli .suruyor::before { content: ""; width: 12px; height: 12px; align-self: center; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: don 1s linear infinite; }
+.canli .suruyor::before, .donen { content: ""; display: inline-block; flex: none; width: 12px; height: 12px; align-self: center; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: don 1s linear infinite; }
 @keyframes don { to { rotate: 1turn; } }
 
 /* Kaynak numarası: dosyaya yapıştırılan fosforlu ayraç */
@@ -236,5 +236,5 @@ dialog form { display: flex; justify-content: flex-end; gap: 10px; margin-top: 2
   .gec svg { display: none; }
 }
 @media (pointer: coarse) { .kn { min-width: 32px; min-height: 32px; } .soru-satiri .simge { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .canli .suruyor::before { animation-duration: 3s; } }
+@media (prefers-reduced-motion: reduce) { .canli .suruyor::before, .donen { animation-duration: 3s; } }
 @media (forced-colors: active) { .kn, .gec, .gonder { border: 1px solid ButtonText; } .gec[aria-checked="true"] { outline: 2px solid Highlight; } .isaret { mix-blend-mode: normal; background: none; outline: 3px solid Highlight; } }
