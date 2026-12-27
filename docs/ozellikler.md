@@ -2,6 +2,22 @@
 
 Uygulamada bugün ne var, modlar neyde ayrılıyor, case ne istiyordu? Sayılar [TESTING.md](../TESTING.md) dosyasındaki ölçümlerden gelir.
 
+## Hangi mod nereye bakar?
+
+Nereye bakılacağını yalnızca **Derin araştırma** belirler. **Ajan modu** nasıl aranacağını değiştirir, kapsamı genişletmez.
+
+| Derin araştırma | Ajan modu | Bakılan belgeler | Çalışma biçimi |
+|---|---|---|---|
+| Kapalı | Kapalı | Yalnızca bu sohbettekiler | Sabit adımlar, hızlı cevap |
+| Kapalı | Açık | Yalnızca bu sohbettekiler | Model aramaları kendisi seçer |
+| Açık | Kapalı | Sohbettekiler, kendi belgelerinin tamamı ve ortak belgeler | Sabit adımlar, hızlı cevap |
+| Açık | Açık | Sohbettekiler, kendi belgelerinin tamamı ve ortak belgeler | Model aramaları kendisi seçer |
+
+- Sohbete eklenen belge sonraki sorularda da geçerlidir, her soruda yeniden eklenmez. Sohbetten çıkarılınca artık bakılmaz.
+- Sohbette belge yoksa ve Derin araştırma kapalıysa cevap verilmez; belge eklemesi ya da Derin araştırmayı açması söylenir.
+- Hiçbir mod internete ya da başka bir kullanıcının kişisel belgesine bakmaz. İkincisini veritabanındaki yetki kuralı engeller.
+- Bir resmin kendisine ancak o sohbete ekliyse bakılır. Derin araştırma öteki resimlerin yalnızca okunmuş yazısında arar.
+
 ## Modların karşılaştırması
 
 İki anahtar var. **Ajan modu** nasıl aranacağını, **Derin araştırma** nerede aranacağını belirler; ayrı ayrı açılırlar. Son sütun üründe yoktur: belgenin tamamını modele vermek nasıl sonuç verirdi diye ölçtüğüm karşılaştırma tabanıdır.
@@ -34,8 +50,8 @@ Tam metin bu küçük belge setinde hızlı, ucuz ve doğru. Üründe olmamasın
 
 | Alan | Var | Yok |
 |---|---|---|
-| Belge | PDF, JPG, PNG; taranmış ve eğik sayfa; tablo; Türkçe ve İngilizce; sürükle bırak; aynı dosyayı ikinci kez işlememe | Word, Excel, el yazısı (denenmedi) |
-| Soru | Takip sorusu, konu değişimi, Türkçe karaktersiz yazım, belge işlenirken sıraya alma, durdurma, son soruyu düzenleme, `#` ile belge seçme | Sesli soru |
+| Belge | PDF, JPG, PNG; taranmış ve eğik sayfa; tablo; PDF içindeki resmin yazısı; Türkçe ve İngilizce; sürükle bırak; aynı dosyayı ikinci kez işlememe | Word, Excel, el yazısı (denenmedi) |
+| Soru | Takip sorusu, konu değişimi, Türkçe karaktersiz yazım, belge işlenirken sıraya alma, durdurma, son soruyu düzenleme, `#` ile belge seçme, sohbete eklenen resme soru (tek soruda en çok 3 resim) | Sesli soru, PDF içindeki resmin görüntüsüne soru |
 | Cevap | Cümle başına kaynak, kaynağın sayfa görüntüsü ve işaretli yer, karşılaştırma tablosu, bulunamayanın ayrıca yazılması, kaç cümlenin elendiği | Harf harf akan cevap (bilerek) |
 | Sohbet | Selam, teşekkür, "ne yapabilirsin" ve belge dışı mesaja karşılık; her seferinde yalnızca belgelerden cevap verdiğini söyler | Genel bilgiyle cevap (bilerek) |
 | Paylaşım | Kişisel ve ortak belge, ekleyenin adı, belgenin kaldırılması | Grup ve bölüm yetkisi |
@@ -60,7 +76,7 @@ Case'in istemediği ama eklediklerim: ajan modu, ortak belgeler, satır düzeyin
 
 ## Hazır bir ürünle karşılaştırma: Open WebUI
 
-"Neden hazırını kurmadın?" sorusunun kısa cevabı bu tablo. Open WebUI sütunu 23 Aralık 2026'da kendi belgelerinden okundu ([belge özellikleri](https://docs.openwebui.com/features/knowledge/), [ayarlar](https://docs.openwebui.com/features/knowledge/document-settings), [yetki](https://docs.openwebui.com/features/authentication-access/)); yan yana koşulmuş bir ölçüm değildir. "Belgelerinde görmedim", özelliğin olmadığını kanıtlamaz.
+"Neden hazırını kurmadın?" sorusunun kısa cevabı bu tablo. Open WebUI sütunu 23 Aralık 2026'da kendi belgelerinden okundu ([belge özellikleri](https://docs.openwebui.com/features/knowledge/), [ayarlar](https://docs.openwebui.com/features/knowledge/document-settings), [yetki](https://docs.openwebui.com/features/authentication-access/)); yan yana koşulmuş bir ölçüm değildir. "Belgelerinde görmedim", özelliğin olmadığını kanıtlamaz. Resim satırları ve aşağıdaki sohbet belgesi tablosu 27 Aralık'ta kaynak kodundan okundu (sürüm 0.14.3, baştan gelen ayarlar).
 
 | | Bu uygulama | Open WebUI |
 |---|---|---|
@@ -68,10 +84,25 @@ Case'in istemediği ama eklediklerim: ajan modu, ortak belgeler, satır düzeyin
 | Cümleyi göstermeden önce alıntıyla denetleme | Var | Belgelerinde görmedim |
 | Hücre hücre kaynaklı karşılaştırma tablosu | Var | Belgelerinde görmedim |
 | Kelime ve anlam araması, yeniden sıralama | Var | Var, baştan kapalı |
+| Sohbete eklenen resim | Fotoğraf ve afiş doğrudan modele gider; taranmış belgede önce yazı aranır | Her soruda doğrudan modele gider |
+| PDF içindeki resmin yazısı | Dizine girer | Ayarı var, baştan kapalı |
 | Tam metni modele verme | Yok, yalnızca ölçüm tabanı | Var; 50.000 karaktere kadar kendiliğinden |
 | Modelin aramayı kendisinin yönetmesi | Ajan modunda | Var |
 | Genel sohbet | Yok, bilerek | Asıl kullanım alanı |
 | Word, Excel ve başka biçimler | **Yok** | Var |
 | Grup yetkisi, LDAP, OIDC | **Yok** | Var |
+
+### Sohbete eklenen belgeyle ne yapılıyor?
+
+| | Bu uygulama | Open WebUI |
+|---|---|---|
+| Belgeye bakma kararı | Sunucu her belge sorusunda arar | Modele belgenin adı ve arama araçları verilir; bakıp bakmayacağına model karar verir |
+| Kapsam | Derin araştırma kapalıyken yalnızca sohbettekiler; sınırı veritabanı sorgusu koyar | Sohbet belgesi araçları sohbetle sınırlıdır. Modele bilgi bankası bağlanmamışsa, kullanıcının erişebildiği bütün bilgi bankalarında arama araçları da aynı anda açıktır |
+| Kısa belge | Yine aranır, ilgili bölümler gider | Arama aracı 50.000 karaktere kadar metnin tamamını verir |
+| Uzun belge | Anlam ve kelime araması, yeniden sıralama, en çok 3.000 token kanıt | Anlam araması, en çok 10 parça; kelime araması ve sıralama baştan kapalı |
+| Sonraki sorular | Belge sohbette kalır | Belge sohbette kalır |
+| Cevap belgede yoksa | "Belgelerinde yok" | İstem, bulunmadığını söyleyip genel bilgiyle cevaplamaya izin verir |
+| Belge hazır değilken soru | Sırada bekler | Sırada bekler |
+| Eski yöntem (`legacy`) | | Model seçmez; sunucu her soruda arayıp bulduğunu isteğe ekler. Bizim standart moda en çok benzeyen bu |
 
 Kaynak denetimi gerekmeyen genel bir kurum içi sohbet için Open WebUI daha doğru seçim olurdu. Bu uygulamanın farkı, denetlenmemiş cümleyi göstermemesi.

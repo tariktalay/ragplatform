@@ -8,7 +8,9 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
-PARSER_VERSION = 2  # app/ingest/parser.py belgeden çıkan metni değiştirince artırılır. 2: görünmeyen yazı elenir
+# app/ingest içindeki kod belgeden çıkan metni değiştirince artırılır. 2: görünmeyen yazı elenir.
+# 3: resmin içindeki yazı ve altında metin olmayan başlık saklanır
+PARSER_VERSION = 3
 RERANKER_LIMIT = 512
 QUESTION_AND_PREFIX_TOKENS = 50  # soru, dosya adı ve başlık için ayrılan pay
 

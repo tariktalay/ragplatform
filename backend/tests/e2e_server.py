@@ -18,6 +18,7 @@ import psycopg
 import uvicorn
 
 from app.agent.loop import AgentRunner
+from app.answer.images import WithImages
 from app.answer.standard import Answerer
 from app.api.main import create_app
 from app.clients.llm import ToolCall, ToolTurn, Usage
@@ -63,6 +64,9 @@ class RuleLLM:
         text = messages[-1]["content"]
         if schema.__name__ in ("_Support", "_Relevance"):
             reply = {"results": [{"n": r["n"], "supported": True} for r in json.loads(text)["satirlar"]]}
+        elif schema.__name__ == "ImageReply":
+            seen = "renk" in text[-1]["text"] and any(part["type"] == "image_url" for part in text)
+            reply = {"seen_in_image": "top" if seen else "", "found": seen, "answer": "Top kırmızı." if seen else ""}
         elif schema.__name__ == "_Prepared":
             reply = {"question": re.findall(r"[^\n:>]+\?", text)[-1].strip(), "queries": [], "kind": "single"}
         elif schema.__name__ == "Answer":
@@ -135,7 +139,8 @@ async def main(port: int) -> None:
         llm = RuleLLM()
         retriever = Retriever(databases["runner"], rag.retrieval, FakeEmbedder(), FakeReranker())
         preparer = QueryPreparer(llm, rag.retrieval)
-        runner = Runner(databases["runner"], settings, rag, Answerer(retriever, preparer, llm), AgentRunner(retriever, preparer, llm, rag.agent), poll=0.5)
+        modes = (Answerer(retriever, preparer, llm), AgentRunner(retriever, preparer, llm, rag.agent))
+        runner = Runner(databases["runner"], settings, rag, *(WithImages(m, databases["runner"], llm, settings.files_dir) for m in modes), poll=0.5)
         process = ParserProcess(partial(LocalParser, settings.models_dir, rag.parsing, 4))
         worker = Worker(databases["worker"], settings, rag, process, FakeEmbedder().embed, read_image, lambda t: len(t.split()), retry_wait=0)
         app = create_app(settings, databases["app"])

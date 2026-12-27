@@ -85,7 +85,15 @@ class Calculated:
     citations: list[Place]
 
 
-Status = Literal["answered", "partial", "not_found", "chat", "error"]  # chat: belge sorusu değil, sabit cevap
+@dataclass
+class ImageAnswer:
+    """Resme bakılarak verilen cevap. Alıntısı olmadığı için doğrulanamaz; doğrulanmış cümlelerle karıştırılmaz."""
+    text: str
+    documents: list[str]  # bakılan resimlerin adları
+
+
+# chat: belge sorusu değil, sabit cevap. image: belgelerde yoktu, sohbete eklenen resme bakıldı
+Status = Literal["answered", "partial", "not_found", "chat", "image", "error"]
 Suggestion = Literal["agent", "wide"]
 Error = Literal["model_unavailable", "budget_exceeded", "invalid_output", "search_unavailable"]
 
@@ -103,6 +111,7 @@ class Result:
     error: Error | None = None
     talk: Talk | None = None
     reply: str | None = None  # app.talk içindeki sabit metin; model yazmaz
+    image: ImageAnswer | None = None  # yalnızca status "image" iken doludur
     table: dict[str, Any] | None = None  # karşılaştırma tablosu (ajan modu)
     incomplete: bool = False  # sınır yüzünden eksik olabilir: ajan yarıda kesildi ya da özet belgenin bir kısmından çıkarıldı
     usage: Usage = field(default_factory=Usage)

@@ -140,7 +140,7 @@ services:
     environment:
       <<: *app-env
       DATABASE_URL: postgresql://runner:${RUNNER_DB_PASSWORD}@postgres/belge
-    volumes: ["./config:/config:ro"]
+    volumes: ["dosyalar:/data/files:ro", "./config:/config:ro"]  # dosyalar: sohbete eklenen resme bakmak için, yalnızca okunur
     depends_on:
       migrate: { condition: service_completed_successfully }
       embed: { condition: service_healthy }

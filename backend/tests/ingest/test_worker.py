@@ -100,6 +100,27 @@ async def test_document_becomes_searchable(make_worker, worker_db, upload, proce
     assert await make_worker(process).run_once() is False
 
 
+@pytest.mark.parametrize(("mime", "outcome"), [("image/jpeg", ("ready", 0)), ("application/pdf", ("processing", 0))])
+async def test_photo_without_any_text_is_accepted_but_an_empty_pdf_is_not(make_worker, worker_db, upload, admin_url, tmp_path, mime, outcome):
+    """Yazısız fotoğrafta aranacak bir şey yoktur ama resmin kendisi sorulabilir."""
+    import psycopg
+
+    class Empty:
+        async def parse(self, path, pages):
+            return ParsedDocument([ParsedPage(1, "", "ocr", coverage=1.0, image=b"RIFFx")], [])
+
+    async def no_embedding(texts):
+        assert texts, "boş istek"
+        return []
+
+    _, doc = await upload("foto")
+    with psycopg.connect(admin_url, autocommit=True) as c:
+        c.execute("UPDATE documents SET mime = %s WHERE id = %s", (mime, doc))
+    await make_worker(Empty(), embed=no_embedding).run_once()
+    assert await one(worker_db, "SELECT status, (SELECT count(*) FROM chunks WHERE document_id = d.id) FROM documents d WHERE id = %s", doc) == outcome
+    assert (tmp_path / "pages" / str(doc) / "1.webp").exists() is (outcome[0] == "ready")
+
+
 async def test_two_workers_never_take_the_same_job(make_worker, worker_db, upload, process):
     docs = {(await upload(f"iyi {i}"))[1] for i in range(6)}
     workers = [make_worker(process), make_worker(process)]

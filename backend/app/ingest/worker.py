@@ -194,15 +194,15 @@ class Worker:
 
     async def _process(self, job: Job) -> None:
         async with self.db.tx() as c:
-            row = await (await c.execute("SELECT name, page_count FROM documents WHERE id = %s", (job.document_id,))).fetchone()
+            row = await (await c.execute("SELECT name, page_count, mime FROM documents WHERE id = %s", (job.document_id,))).fetchone()
         if row is None:
             return
         doc = await self.process.parse(original_path(self.settings.files_dir, job.document_id), row[1] or 1)
         await apply_vision(doc, self.read_image, self.cfg.parsing)
         chunks = chunk(doc, self.cfg.chunking, row[0], self.count_tokens)
-        if not chunks:
+        if not chunks and not row[2].startswith("image/"):  # yazısız fotoğraf aranamaz ama resmin kendisi sorulabilir
             raise ParseFailed("belgede okunabilir metin yok")
-        vectors = await self.embed([f"{c.prefix}\n{c.text}".strip() for c in chunks])
+        vectors = await self.embed([f"{c.prefix}\n{c.text}".strip() for c in chunks]) if chunks else []
         await asyncio.to_thread(self._write_images, job.document_id, doc)
         if not await self._save(job, doc, chunks, vectors):
             await asyncio.to_thread(shutil.rmtree, page_image_path(self.settings.files_dir, job.document_id, 1).parent, True)

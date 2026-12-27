@@ -617,6 +617,42 @@ Sonra Windows'u sordum. Satır sonu koruması yalnızca `.sh` ve `.env.example` 
 - **Denetimler indirmeden önce.** Anahtar ücretsiz `/models` isteğiyle sınanıyor. Yalnızca 401 durduruyor; sağlayıcılar diğer kodları farklı kullanıyor.
 - **Görüntüden indirme önbelleği çıktı:** worker 5,0 GB'tan 3,1 GB'a indi.
 
+## 2026-12-27: "Bu resimde ne yazıyor?" sorusuna "belgelerinde yok" dedi
+
+Bir kapak görseli yükleyip ne yazdığını sordum, uygulama bilginin olmadığını söyledi. OCR'ın okuyamadığını sandım. Kayda bakınca başka çıktı: resmi zaten görsel model okumuştu. Sorun iki yerdeydi:
+
+- **Soru hiçbir metne benzemiyor.** "Bu resmi açıkla" resmin yazısıyla eşleşmez, arama eşiğinde elenir. Okuma ne kadar iyi olursa olsun değişmez.
+- **Okunan başlık kayboluyordu.** Altında metin olmayan başlık dizine girmiyordu; afişte yazının çoğu başlıktır.
+
+| Seçenek | Değerlendirme |
+|---|---|
+| Yüklerken betimleme üretmek, iki okumayı birleştirmek, küçük yazıyı büyütüp yeniden okumak | İlk planım buydu. Çok parçalı ve her yüklemede ücretli; betimleme sorulacak soruyu bilmez |
+| Open WebUI gibi resmi her soruda modele göndermek | En basiti. Ama yazılı resimde (servis formu) alıntılı cevap kaybolur, her soruda yaklaşık 2.300 token gider |
+| **Önce ara, cevap yoksa resme sor** | Alıntılı cevap korunur, resim yalnızca gerekince gider. Bedeli: bu cevap alıntıyla doğrulanamaz |
+
+**Karar:** Üçüncü yol. "Gösterilen her cümle doğrulanmıştır" sözünün ilk istisnası bu; o yüzden ayrı bir cevap türü oldu. Kural iki modu dışarıdan sarıyor, modların kodu değişmedi. `runner` dosyaları yalnızca okuyabiliyor.
+
+Aynı turda PDF içindeki resimlerin yazısı da dizine alındı: OCR onu zaten okuyordu, biz atıyorduk.
+
+**Testlerin göremediği iki hata gerçek modelle çıktı.** Resim ekliyken "Türkiye'nin başkenti?" sorusuna "Ankara" dedi; yazısız bir çizimi okurken de "Bangladesh bayrağı" yazdı ve bu, belgede yazıyormuş gibi alıntılandı. İki istemi değiştirdim, sonuçlar [TESTING](TESTING.md#resme-soru-sormak-27-aralık-2026) içinde. **Ders:** Sahte modelle geçen test, istemin işe yaradığını göstermez.
+
+**Eski belgeler:** `reindex` ölçüm için bilerek başka ayarla işlenmiş belgeleri de yenilerdi. Yalnızca iki örnek kullanıcının 6 belgesini yeniledim. Birinde, eski ayrıştırıcıdan kalan görünmez talimat hâlâ dizindeydi; o da temizlendi.
+
+### Aynı gün: "neden arama yapıyor?"
+
+Aynı resme aynı soruyu iki kez sordum. İlki doğru cevaplandı, ikincisi "yalnızca RAKET REHBERİ başlığını içeriyor" dedi. Ekranda da "Belgelerde aranıyor" yazıyordu; öteki belgelerime de bakıyor sandım. Kayıt başka şey gösterdi:
+
+- **Öteki belgelere bakılmamıştı.** Arama yalnızca `kapak.png` içindeydi, yazı yanıltıyordu. Artık "Sohbete eklenen belgede aranıyor" ya da "Tüm belgelerinde ve ortak belgelerde aranıyor" yazıyor.
+- **Soru değiştirilmişti.** Takip sorusunu düzenleyen adım "bu resimde ne yazıyor" sorusunu önceki cevaba bakıp "RAKET REHBERİ belgesinde spaghetti raketle ilgili ne yazıyor?" yapmış. Yarım bir cevap çıkınca resme hiç bakılmamış.
+
+**Karar değişti:** Sohbette yalnızca OCR'ın okuyamadığı resimler varsa soru aranmadan, kullanıcının kendi sözüyle resme gidiyor. Ayrımı yeni bir kural değil, yükleme sırasında zaten kaydedilen bilgi yapıyor: sayfayı OCR mı okudu, görsel model mi? Görsel modelin okuduğu resimde alıntı da aynı modelin okumasına dayanıyor, yani önce aramak ek bir denetim sağlamıyordu. Servis formu gibi taranmış belgeler eskisi gibi alıntılı cevaplanıyor.
+
+**Bedeli de vardı.** Her soru önce resme gidince konu dışı sorularda "Ankara" yeniden sızdı. Modelin dayanak alanına "Hayır" yazıp cevabı yine de verdiğini gördüm. Sınırı sorunun yanına yazdım, dayanağı "yok" diyen cevabı da sunucu atıyor. Bir kez de Türkçe soruya İngilizce cevap geldi; dili artık sunucu söylüyor. O hatayı ölçümde yeniden üretemedim, yani düzeltmenin payını bilmiyorum.
+
+**Uyarı kalktı.** Resme bakılarak verilen cevabın altındaki "alıntıyla doğrulanmadı" notunu gereksiz bulup kaldırdım. Resme bakıldığı, cevabın üstündeki adımlarda yazıyor.
+
+**Bekleme görünür oldu.** Belge işlenirken sorulan soru zaten sırada bekliyordu, ama yalnızca düz bir yazı vardı. Artık belge adının ve sorunun yanında dönen işaret var.
+
 ## Baştan başlasam neyi farklı yapardım?
 
 - **Büyük arşivle başlardım.** 13 belgede her ayar aynı sonucu verdi. Ayırt edici ölçüm ancak 150 dolgu belgeden sonra mümkün oldu; ondan önce yaptığım ayar denemeleri boşa gitti.

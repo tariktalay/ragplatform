@@ -2,7 +2,7 @@ import asyncio
 
 import psycopg
 
-from app.answer.schema import Result, ShownSentence
+from app.answer.schema import ImageAnswer, Result, ShownSentence
 from tests.api.test_flow import answered, ask, events, new_chat, place
 
 
@@ -209,3 +209,22 @@ async def test_small_talk_is_stored_but_not_remembered_as_a_question(login, cont
         await events(c, await ask(c, chat, "soru 1"))
         await events(c, await ask(c, chat, "soru 2"))
     assert [[t.question for t in h] for _, h, _ in r.standard.calls] == [[], [], ["soru 1"]]
+
+
+async def test_answer_from_an_image_is_stored_and_remembered(login, contracts_for, runner, admin_url):
+    """Takip sorusu resimden gelen cevabı da bilir. Bakılan resim için "okunamayan sayfası var" notu düşülmez."""
+    async def reply(question, history, scope, emit):
+        return Result("image", question, image=ImageAnswer("Kapakta bir raket var.", ["Karayel_Sozlesmesi.pdf"]))
+
+    c = await login()
+    doc = await contracts_for(c.user)
+    with psycopg.connect(admin_url, autocommit=True) as admin:
+        admin.execute("UPDATE pages SET low_quality = true WHERE document_id = %s AND number = 1", (doc,))
+    chat = await new_chat(c, doc)
+    async with runner(reply) as r:
+        kind, message, *_ = (await events(c, await ask(c, chat, "Resimde ne var?")))[-1]
+        await events(c, await ask(c, chat, "Rengi ne?"))
+    content = message["content"]
+    assert kind == "result" and content["status"] == "image" and "partly_read_documents" not in content
+    assert content["image"] == {"text": "Kapakta bir raket var.", "documents": ["Karayel_Sozlesmesi.pdf"]}
+    assert [(t.question, t.answer) for t in r.standard.calls[1][1]] == [("Resimde ne var?", "Kapakta bir raket var.")]

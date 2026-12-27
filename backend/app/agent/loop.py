@@ -92,6 +92,7 @@ class AgentRunner:
                 _, talk, used = await self.preparer.rewrite(result.question, [result.question])
                 result.usage += used
             if talk:
+                await emit("step", {"id": "prepare", "state": "done", "question": question})
                 result.question = question
                 return set_talk(result, talk, scope)
         await emit("step", {"id": "prepare", "state": "done", "question": result.question})

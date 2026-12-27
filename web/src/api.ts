@@ -11,7 +11,7 @@ export type Found = Schemas['Found']
 
 /** Cevabın içeriği. Alıntılar kimlikle durur; ayrıntıları mesajın citations alanındadır. */
 export interface AnswerContent {
-  status: 'answered' | 'partial' | 'not_found' | 'chat' | 'error'
+  status: 'answered' | 'partial' | 'not_found' | 'chat' | 'image' | 'error'
   sentences: { text: string; citations: string[] }[]
   calculations: { label: string; shown: string; formula: string; citations: string[] }[]
   missing: string | null
@@ -21,6 +21,8 @@ export interface AnswerContent {
   error: string | null
   /** Belge sorusu olmayan mesajın sabit cevabı; yalnızca status 'chat' iken doludur. */
   reply?: string | null
+  /** Belgelerde cevap yokken sohbete eklenen resme bakılarak verilen cevap; yalnızca status 'image' iken doludur. */
+  image?: { text: string; documents: string[] } | null
   table: Table | null
   incomplete: boolean
   unread_documents?: string[]
@@ -88,7 +90,7 @@ export const pageImage = (c: Cited) => `/api/documents/${c.document_id}/pages/${
 /* Sorunun adımları ---------------------------------------------------------------- */
 
 export interface Step {
-  id: 'prepare' | 'search' | 'write' | 'verify' | 'tool'
+  id: 'prepare' | 'search' | 'write' | 'verify' | 'tool' | 'image'
   n?: number
   state: 'running' | 'done'
   question?: string
@@ -100,6 +102,7 @@ export interface Step {
   name?: string
   input?: string
   failed?: boolean
+  found?: boolean
 }
 
 export type RunEvent =

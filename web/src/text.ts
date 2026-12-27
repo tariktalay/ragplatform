@@ -1,4 +1,4 @@
-import type { Cited, Doc, Step } from './api'
+import type { Cited, Doc, QuestionContent, Step } from './api'
 
 export const lower = (s: string) => s.toLocaleLowerCase('tr')
 const FOLD: Record<string, string> = { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', â: 'a', î: 'i', û: 'u' }
@@ -30,15 +30,17 @@ export const errorText = (code: string) => ERRORS[code] ?? 'Beklenmeyen bir hata
 const names = (documents: string[] = []) => (documents.length > 2 ? `${documents.slice(0, 2).join(', ')} ve ${documents.length - 2} belge daha` : documents.join(', '))
 
 /** Adımın ekrandaki cümlesi. null: göstermeye değmez. */
-export function stepText(s: Step, asked: string): string | null {
+export function stepText(s: Step, asked: QuestionContent): string | null {
   const done = s.state === 'done'
-  if (s.id === 'prepare') return !done ? 'Soru hazırlanıyor' : s.question && s.question !== asked ? `Soru şöyle anlaşıldı: ${s.question}` : null
-  if (s.id === 'search') return !done ? 'Belgelerde aranıyor' : s.sections ? `${s.sections} bölüm bulundu: ${names(s.documents)}` : 'Belgelerde ilgili bölüm bulunamadı'
+  const where = asked.wide ? 'Tüm belgelerinde ve ortak belgelerde' : 'Sohbete eklenen belgede'
+  if (s.id === 'prepare') return !done ? 'Soru hazırlanıyor' : s.question && s.question !== asked.text ? `Soru şöyle anlaşıldı: ${s.question}` : null
+  if (s.id === 'search') return !done ? `${where} aranıyor` : s.sections ? `${s.sections} bölüm bulundu: ${names(s.documents)}` : `${where} ilgili bölüm bulunamadı`
   if (s.id === 'write') return done ? 'Cevap yazıldı' : 'Cevap yazılıyor'
   if (s.id === 'verify') {
     if (!done) return s.rechecking ? `${s.rechecking} hücre belgelerde yeniden aranıyor` : 'Cevap kaynağıyla karşılaştırılıyor'
     return `${s.accepted ?? 0} bilgi kaynağıyla doğrulandı${s.dropped ? `, ${s.dropped} tanesi doğrulanamadı` : ''}`
   }
+  if (s.id === 'image') return `${!done ? 'Resme bakılıyor' : s.found ? 'Resme bakıldı' : 'Resimde cevap bulunamadı'}: ${names(s.documents)}`
   const what = { list_documents: 'Belgelere bakıldı', search: 'Arandı', find_text: 'Birebir arandı', read_pages: 'Okundu' }[s.name ?? ''] ?? 'Araç çalıştı'
   return `${what}${s.input ? `: ${s.input}` : ''}${done && s.failed ? ' (sonuç alınamadı)' : ''}`
 }

@@ -77,12 +77,12 @@ export function Composer(p: Props) {
             <ul className="ekler" aria-label="Sohbetteki belgeler">
               {p.attached.map((d) => (
                 <li className={`ek${d.status === 'error' ? ' hata' : ''}`} key={d.id} title={d.error ?? undefined}>
-                  <Icon name="document" size={16} /><span>{d.name}</span>
+                  {isWaiting(d) ? <i className="donen" /> : <Icon name="document" size={16} />}<span>{d.name}</span>
                   {isWaiting(d) && <small>İşleniyor</small>}{d.status === 'error' && <small>Okunamadı</small>}
                   <button type="button" className="simge" onClick={() => p.onDetach(d.id)} aria-label={`${d.name} belgesini sohbetten çıkar`}><Icon name="close" size={14} /></button>
                 </li>
               ))}
-              {p.uploading.map((name, i) => <li className="ek" key={`${name}${i}`}><Icon name="upload" size={16} /><span>{name}</span><small>Yükleniyor</small></li>)}
+              {p.uploading.map((name, i) => <li className="ek" key={`${name}${i}`}><i className="donen" /><span>{name}</span><small>Yükleniyor</small></li>)}
             </ul>
           )}
           <label className="gizli" htmlFor="metin">Sorun</label>
@@ -105,7 +105,7 @@ export function Composer(p: Props) {
               : <button type="submit" className="gonder" key="sor" disabled={!draft.text.trim() || p.sending} aria-label="Sor"><Icon name="send" size={20} /></button>}
           </div>
         </form>
-        <p className={`ne-olacak${p.warning ? ' uyari' : ''}`} id="ne-olacak" role={p.warning ? 'alert' : undefined}>{p.warning || (p.later ? 'Belge yüklenince sorun kendiliğinden gönderilir' : what)}</p>
+        <p className={`ne-olacak${p.warning ? ' uyari' : ''}`} id="ne-olacak" role={p.warning ? 'alert' : undefined}>{p.warning || (p.later ? <><i className="donen" /> Belge yüklenince sorun kendiliğinden gönderilir</> : what)}</p>
         {p.examples.length > 0 && (
           <div className="ornek">
             {p.examples.map((x) => <button type="button" className="dugme" key={x.text} onClick={() => { change(x); input.current!.focus() }}>{x.text}</button>)}
